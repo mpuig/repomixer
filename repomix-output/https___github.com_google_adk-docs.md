@@ -24215,12 +24215,11 @@ function, and the final agent reports the information.
 
 === "Kotlin"
 
-    In ADK Kotlin, the `workflow` builder declares the graph's edges,
-    and `chain` connects `Start` and each node in order. An `LlmAgent` is a
-    node, so it goes straight into the graph. The `node()` function wraps a
-    code step as a typed node and can set its `inputSchema` and
-    `outputSchema` contracts. Each node's output is passed to the next node
-    as its input, so you do not need to write to session state.
+    In ADK Kotlin, the `workflow` function builds a `Workflow` from the edges
+    its block declares, and `chain` connects `Start` and each node in order.
+    An `LlmAgent` is a node, and `node` wraps a function as a node with a
+    typed input and output. Each node's output is passed to the next node as
+    its input; an agent node receives its input as a user message.
 
     ```kotlin
     --8<-- "examples/kotlin/snippets/graphs/index/GetStarted.kt:get-started"
@@ -24332,11 +24331,11 @@ translated into a graph-based agent:
 
 === "Kotlin"
 
-    In ADK Kotlin, a router node selects its routes by setting
+    In ADK Kotlin, a router node selects its outgoing edges by setting
     `context.routes`, and a `route { }` block maps each route value to the
-    node that handles it. Selecting more than one route dispatches to every
-    matching branch, which lets the classifier in this example return more
-    than one category.
+    node that handles it. Setting more than one route runs every matching
+    branch, which lets the classifier in this example return more than one
+    category.
 
     ```kotlin
     --8<-- "examples/kotlin/snippets/graphs/index/ProcessPipeline.kt:process-pipeline"
@@ -64459,6 +64458,44 @@ This example sets up an ADK agent that connects to a local MCP file system serve
         fmt.Printf("Successfully created agent: %s\n", ag.Name())
     }
     ```
+
+=== "Kotlin"
+
+    ```kotlin
+    import com.google.adk.kt.agents.Instruction
+    import com.google.adk.kt.agents.LlmAgent
+    import com.google.adk.kt.models.Gemini
+    import com.google.adk.kt.tools.ToolFilter
+    import com.google.adk.kt.tools.mcp.McpConnectionParameters
+    import com.google.adk.kt.tools.mcp.McpToolset
+    // ServerParameters is part of the MCP Java SDK. Add io.modelcontextprotocol.sdk:mcp
+    // as a dependency, because ADK Kotlin does not expose it at compile time.
+    import io.modelcontextprotocol.client.transport.ServerParameters
+    import java.io.File
+
+    val TARGET_FOLDER: String = File("./accessible_files").absolutePath
+
+    val rootAgent =
+        LlmAgent(
+            name = "filesystem_assistant",
+            model = Gemini(name = "gemini-flash-latest"),
+            instruction = Instruction("Help users manage local files."),
+            toolsets =
+                listOf(
+                    McpToolset.McpToolsetConfig(
+                        stdioConnectionParams =
+                            McpConnectionParameters.Stdio(
+                                serverParameters =
+                                    ServerParameters.builder("npx")
+                                        .args("-y", "@modelcontextprotocol/server-filesystem", TARGET_FOLDER)
+                                        .build(),
+                            ),
+                        // Optional: Select specific tools exposed to the agent
+                        toolFilter = ToolFilter.allowList("list_directory", "read_file"),
+                    ).toToolset(),
+                ),
+        )
+    ```
     
 ---
 
@@ -64541,6 +64578,39 @@ Unlike the previous local process example, this pattern connects your agent to a
         ],
     });
     ```
+
+=== "Kotlin"
+
+    ```kotlin
+    import com.google.adk.kt.agents.Instruction
+    import com.google.adk.kt.agents.LlmAgent
+    import com.google.adk.kt.models.Gemini
+    import com.google.adk.kt.tools.mcp.McpConnectionParameters
+    import com.google.adk.kt.tools.mcp.McpToolset
+    import java.time.Duration
+
+    val API_KEY: String = System.getenv("GOOGLE_MAPS_API_KEY") ?: error("Set GOOGLE_MAPS_API_KEY")
+
+    val rootAgent =
+        LlmAgent(
+            name = "travel_planner",
+            model = Gemini(name = "gemini-flash-latest"),
+            instruction = Instruction("Plan travel routes and search locations using Google Maps."),
+            toolsets =
+                listOf(
+                    McpToolset.McpToolsetConfig(
+                        streamableHttpConnectionParams =
+                            McpConnectionParameters.StreamableHttp(
+                                url = "https://mapstools.googleapis.com/mcp",
+                                // The transport sets the Content-Type and Accept headers itself.
+                                headers = mapOf("X-Goog-Api-Key" to API_KEY),
+                                timeout = Duration.ofSeconds(5),
+                                readTimeout = Duration.ofSeconds(300),
+                            ),
+                    ).toToolset(),
+                ),
+        )
+    ```
      
 ---
 
@@ -64599,6 +64669,29 @@ When an MCP server requires authentication, `McpToolset` handles credential inje
         timeout: 5,
     });
     
+    ```
+
+=== "Kotlin"
+
+    ```kotlin
+    import com.google.adk.kt.tools.mcp.McpConnectionParameters
+    import com.google.adk.kt.tools.mcp.McpToolset
+    import java.time.Duration
+
+    // Configure Bearer Token Authentication via headers
+    val toolset =
+        McpToolset.McpToolsetConfig(
+            // Use Sse for servers on the older protocol; prefer StreamableHttp. 
+            // For tokens that expire, use toToolset(headerProvider = { ... }) 
+            // instead of fixed headers.
+            sseConnectionParams =
+                McpConnectionParameters.Sse(
+                    url = "https://mcp-server.example.com",
+                    sseEndpoint = "/sse",
+                    headers = mapOf("Authorization" to "Bearer ${System.getenv("MCP_AUTH_TOKEN")}"),
+                    timeout = Duration.ofSeconds(5),
+                ),
+        ).toToolset()
     ```
     
 ---
