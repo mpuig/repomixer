@@ -1626,19 +1626,26 @@ SDK는 컨테이너를 생성할 때 이러한 키-값 쌍을 Docker에 전달�
 
 마운트는 임시 작업 공간 항목으로 취급됩니다. 스냅샷 및 영속성 처리 과정에서는 마운트된 원격 스토리지를 저장된 작업 공간에 복사하지 않고 마운트된 경로를 분리하거나 건너뜁니다.
 
-일반 로컬/컨테이너 전략은 다음과 같습니다.
-
 <div class="sandbox-nowrap-first-column-table" markdown="1">
 
 | 전략 또는 패턴 | 사용하는 경우 | 참고 |
 | --- | --- | --- |
-| `InContainerMountStrategy(pattern=RcloneMountPattern(...))` | 샌드박스 이미지에서 `rclone`을 실행할 수 있는 경우 | S3, GCS, R2, Azure Blob, Box를 지원합니다. `RcloneMountPattern`은 `fuse` 모드 또는 `nfs` 모드로 실행할 수 있습니다. |
-| `InContainerMountStrategy(pattern=MountpointMountPattern(...))` | 이미지에 `mount-s3`가 있고 Mountpoint 방식의 S3 또는 S3 호환 접근을 사용하려는 경우 | `S3Mount`과 `GCSMount`를 지원합니다. |
-| `InContainerMountStrategy(pattern=FuseMountPattern(...))` | 이미지에 `blobfuse2`과 FUSE 지원이 있는 경우 | `AzureBlobMount`을 지원합니다. |
-| `InContainerMountStrategy(pattern=S3FilesMountPattern(...))` | 이미지에 `mount.s3files`가 있고 기존 S3 Files 마운트 대상에 접근할 수 있는 경우 | `S3FilesMount`을 지원합니다. |
-| `DockerVolumeMountStrategy(driver=...)` | 컨테이너가 시작되기 전에 Docker에서 볼륨 드라이버 기반 마운트를 연결해야 하는 경우 | Docker 전용입니다. S3, GCS, R2, Azure Blob, Box는 `rclone`를 통해 마운트할 수 있고, S3와 GCS는 `mountpoint`을 통해서도 마운트할 수 있습니다. |
+| `InContainerMountStrategy(pattern=RcloneMountPattern(...))` | Docker 이외의 호환 샌드박스에서 `rclone`을 실행할 수 있는 경우 | S3, GCS, R2, Azure Blob, Box를 지원합니다. `RcloneMountPattern`은 `fuse` 모드 또는 `nfs` 모드로 실행할 수 있습니다. |
+| `InContainerMountStrategy(pattern=MountpointMountPattern(...))` | Docker 이외의 호환 샌드박스에 `mount-s3`가 있고 Mountpoint 방식으로 S3 또는 S3 호환 스토리지에 접근해야 하는 경우 | `S3Mount`와 `GCSMount`를 지원합니다. |
+| `InContainerMountStrategy(pattern=FuseMountPattern(...))` | Docker 이외의 호환 샌드박스에 `blobfuse2`가 있고 FUSE를 지원하는 경우 | `AzureBlobMount`를 지원합니다. |
+| `InContainerMountStrategy(pattern=S3FilesMountPattern(...))` | Docker 이외의 호환 샌드박스에 `mount.s3files`가 있고 기존 S3 Files 마운트 대상에 접근할 수 있는 경우 | `S3FilesMount`를 지원합니다. |
+| `DockerVolumeMountStrategy(driver=...)` | 컨테이너가 시작되기 전에 `DockerSandboxClient`가 볼륨 드라이버를 통해 스토리지를 마운트해야 하는 경우 | 기본 제공 샌드박스 백엔드 중 Docker만 이 전략을 지원합니다. `rclone` 드라이버는 `S3Mount`, `GCSMount`, `R2Mount`, `AzureBlobMount`, `BoxMount`를 지원합니다. `mountpoint` 드라이버는 `S3Mount`와 `GCSMount`를 지원합니다. |
 
 </div>
+
+### Docker 스토리지 마운트 업그레이드 {#upgrade-docker-storage-mounts}
+
+v0.25.0에서 Docker와 함께 `InContainerMountStrategy`를 사용했다면 다음 세션을 만들기 전에 애플리케이션의 마운트 구성을 업데이트하세요. `DockerSandboxClient`는 세션을 생성할 때도 재개할 때도 이 전략을 거부합니다. 읽기 전용 마운트도 마찬가지입니다. SDK는 세션을 재개할 때 저장된 샌드박스 상태의 마운트 항목을 사용합니다. 마운트 전략을 변경하려면 업데이트한 매니페스트로 새 세션을 만드세요.
+
+1. 애플리케이션이 관리하는 `SandboxRunConfig.manifest` 또는 `SandboxAgent.default_manifest`의 매니페스트를 업데이트하세요. Docker가 스토리지에 접근하는 방식에 맞춰 다음 중 하나를 선택하세요.
+    - **Docker 볼륨 드라이버.** 항목의 `mount_strategy`를 `DockerVolumeMountStrategy`로 바꾸고, Docker 데몬에서 호환되는 볼륨 드라이버를 사용해 스토리지에 접근할 수 있도록 구성하세요. 항목의 `mount_path`와 `read_only` 설정은 유지하세요. 기존 헬퍼 패턴의 스토리지 설정은 해당 마운트 항목의 필드나 `DockerVolumeMountStrategy.driver_options`로 옮기세요. 예를 들어 `MountpointMountPattern.options`에 버킷 접두사를 설정했다면 샌드박스에서 계속 버킷의 같은 부분을 볼 수 있도록 해당 접두사도 옮기세요.
+    - **호스트 마운트.** S3 Files나 애플리케이션에서 관리하는 다른 스토리지의 경우, 신뢰할 수 있는 구성을 통해 호스트 경로에 대한 권한을 부여하세요. 샌드박스를 시작하기 전에 애플리케이션이나 관리자가 Docker 데몬이 실행되는 머신에 스토리지를 마운트해야 합니다. 기존 마운트 항목을 제거하고 신뢰할 수 있는 애플리케이션 구성에서 `Manifest.extra_path_grants`에 `SandboxPathGrant`를 추가하세요. `host_path`에는 Docker 호스트에 있는 마운트의 절대 경로를 지정하세요. `path`에는 컨테이너 내부의 절대 POSIX 경로를 지정하세요. 대상은 작업 공간 루트 외부에 있어야 하며 루트의 상위 경로 중 어느 것과도 같아서는 안 됩니다. 예를 들어 작업 공간 루트가 `/workspace`라면 `/mnt/data`를 사용하세요. 샌드박스에 읽기 권한만 필요하면 `read_only=True`를 설정하세요. 이전 마운트 대상을 참조하는 에이전트 지침과 애플리케이션 경로도 업데이트하세요. 자세한 내용은 [매니페스트 경로 권한 부여](guide.md#manifest)를 참조하세요.
+2. 업데이트한 매니페스트로 새 세션을 만드세요. 클라이언트를 직접 사용하는 경우 `DockerSandboxClient.create()`에 매니페스트를 전달하세요. 러너를 사용하는 경우 Docker 클라이언트로 새 실행을 시작하세요. 이때 이전 `session`과 `session_state`, 이전 샌드박스 세션 상태가 포함된 `RunState`는 전달하지 마세요. 저장된 작업 공간 파일을 새 컨테이너에 복원하려면 [작업 공간 스냅샷](guide.md#start-from-a-snapshot)을 사용하세요. 새 세션의 마운트와 경로 권한은 업데이트한 매니페스트에서 가져옵니다.
 
 ## 지원되는 호스티드 플랫폼 {#supported-hosted-platforms}
 
@@ -1654,10 +1661,10 @@ SDK는 컨테이너를 생성할 때 이러한 키-값 쌍을 Docker에 전달�
 | --- | --- | --- |
 | `BlaxelSandboxClient` | `openai-agents[blaxel]` | [Blaxel 실행 예제](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/extensions/blaxel_runner.py) |
 | `CloudflareSandboxClient` | `openai-agents[cloudflare]` | [Cloudflare 실행 예제](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/extensions/cloudflare_runner.py) |
+| `DatabricksSandboxClient` | `databricks-openai[sandbox]` | [Databricks 실행 예제](https://github.com/databricks/databricks-ai-bridge/blob/main/integrations/openai/examples/sandbox_runner.py) |
 | `DaytonaSandboxClient` | `openai-agents[daytona]` | [Daytona 실행 예제](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/extensions/daytona/daytona_runner.py) |
 | `E2BSandboxClient` | `openai-agents[e2b]` | [E2B 실행 예제](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/extensions/e2b_runner.py) |
 | `ModalSandboxClient` | `openai-agents[modal]` | [Modal 실행 예제](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/extensions/modal_runner.py) |
-| `RunloopSandboxClient` | `openai-agents[runloop]` | [Runloop 실행 예제](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/extensions/runloop/runner.py) |
 | `VercelSandboxClient` | `openai-agents[vercel]` | [Vercel 실행 예제](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/extensions/vercel_runner.py) |
 
 </div>
@@ -1684,20 +1691,20 @@ options = ModalSandboxClientOptions(
 
 | 백엔드 | 마운트 참고 사항 |
 | --- | --- |
-| Docker | `InContainerMountStrategy`, `DockerVolumeMountStrategy` 같은 로컬 전략과 함께 `S3Mount`, `GCSMount`, `R2Mount`, `AzureBlobMount`, `BoxMount`, `S3FilesMount`을 지원합니다. |
+| Docker | 지원되는 스토리지 항목에는 `DockerVolumeMountStrategy`를 사용합니다. Docker 호스트에 마운트된 스토리지에는 [신뢰할 수 있는 구성으로 부여한 호스트 경로 권한](#upgrade-docker-storage-mounts)을 사용합니다. |
 | `ModalSandboxClient` | `S3Mount`, `R2Mount`, HMAC 인증을 사용하는 `GCSMount`과 함께 `ModalCloudBucketMountStrategy`를 사용하여 클라우드 버킷 마운트를 지원합니다. 인라인 자격 증명이나 이름이 지정된 Modal Secret을 사용할 수 있습니다. |
 | `CloudflareSandboxClient` | `S3Mount`, `R2Mount`, HMAC 인증을 사용하는 `GCSMount`과 함께 `CloudflareBucketMountStrategy`을 사용하여 버킷 마운트를 지원합니다. |
 | `BlaxelSandboxClient` | `BlaxelCloudBucketMountStrategy`를 `S3Mount`, `R2Mount` 또는 `GCSMount` 항목과 함께 사용하여 클라우드 버킷 마운트를 지원합니다. 또한 `agents.extensions.sandbox.blaxel`에서 모두 제공되는 `BlaxelDriveMount`와 `BlaxelDriveMountStrategy`을 사용하여 영구 Blaxel Drive를 지원합니다. |
 | `DaytonaSandboxClient` | `DaytonaCloudBucketMountStrategy`를 사용하여 `rclone`을 통한 클라우드 스토리지 마운트를 지원합니다. `S3Mount`, `GCSMount`, `R2Mount`, `AzureBlobMount`, `BoxMount`와 함께 사용합니다. |
 | `E2BSandboxClient` | `E2BCloudBucketMountStrategy`를 사용하여 `rclone`을 통한 클라우드 스토리지 마운트를 지원합니다. `S3Mount`, `GCSMount`, `R2Mount`, `AzureBlobMount`, `BoxMount`과 함께 사용합니다. |
-| `RunloopSandboxClient` | `RunloopCloudBucketMountStrategy`을 사용하여 `rclone`를 통한 클라우드 스토리지 마운트를 지원합니다. `S3Mount`, `GCSMount`, `R2Mount`, `AzureBlobMount`, `BoxMount`와 함께 사용합니다. |
 | `VercelSandboxClient` | `VercelCloudBucketMountStrategy`을 `S3Mount` 항목과 함께 사용하여 생성 시점에만 S3 및 S3 호환 버킷 마운트를 지원합니다. 마운트된 세션은 재개할 수 없으며 인라인 자격 증명에는 `allow_s3_credential_exposure=True`가 필요합니다. |
+| `DatabricksSandboxClient` | [AWS](https://docs.databricks.com/aws/en/connect/unity-catalog/cloud-storage/), [Azure](https://learn.microsoft.com/en-us/azure/databricks/connect/unity-catalog/cloud-storage/), [GCP](https://docs.databricks.com/gcp/en/connect/unity-catalog/cloud-storage/) 또는 [Cloudflare R2](https://docs.databricks.com/aws/en/connect/unity-catalog/cloud-storage/external-locations-r2)의 클라우드 스토리지를 Unity Catalog 볼륨을 통해 마운트할 수 있습니다. SDK 마운트 전략을 명시적으로 지정할 필요가 없습니다. |
 
 </div>
 
 마운트 표는 각 백엔드에서 실행할 수 있는 스토리지 유형을 설명합니다. 확인 표시는 모델이 제어하는 샌드박스 내부에서 실행되는 마운트 헬퍼의 자격 증명 경계를 우회하지 않으며, 모든 전략이 자격 증명 없이 작동할 수 있다는 의미도 아닙니다. Agents SDK는 선택한 헬퍼가 보호된 권한 없이 작동할 수 있는 경우에만 확인 절차 없이 컨테이너 내부 마운트를 허용합니다. 보호된 권한이 필요한 마운트의 경우, 신뢰할 수 있는 애플리케이션 코드가 정확한 마운트 경로에 대한 노출을 명시적으로 확인하지 않으면 샌드박스 또는 마운트 헬퍼를 시작하기 전에 거부합니다.
 
-자격 증명이 없는 `rclone` 마운트는 S3, GCS, R2, Azure Blob으로 제한됩니다. 컨테이너 내부 Box 마운트에는 비대화형 인증 소스와 해당 소스에 맞는 확인이 필요합니다. `FuseMountPattern`에는 인라인 자격 증명이 구성되지 않은 경우에도 `blobfuse2`가 환경의 Azure 권한을 탐색하므로 광범위한 확인이 필요합니다. 마찬가지로 `S3FilesMountPattern`에도 `mount.s3files`가 환경의 IAM 권한을 사용하므로 광범위한 확인이 필요합니다. 이러한 요구 사항은 Docker가 백엔드인 경우에도 적용됩니다. 아래의 확인 표시는 해당 권한 경계가 충족된 후 Docker가 마운트를 실행할 수 있음을 나타냅니다.
+컨테이너 내부 마운트를 지원하는 백엔드에서 자격 증명이 없는 `rclone` 마운트는 S3, GCS, R2, Azure Blob으로 제한됩니다. 컨테이너 내부 Box 마운트에는 비대화형 인증 소스와 해당 소스에 맞는 확인이 필요합니다. `FuseMountPattern`에는 인라인 자격 증명이 구성되지 않은 경우에도 `blobfuse2`가 환경의 Azure 권한을 탐색하므로 광범위한 확인이 필요합니다. 마찬가지로 `S3FilesMountPattern`에도 `mount.s3files`가 환경의 IAM 권한을 사용하므로 광범위한 확인이 필요합니다.
 
 이름이 `"data"`인 마운트 항목의 경우 구성된 권한과 일치하는 확인에서 반환된 `Manifest`의 복사본을 보관합니다.
 
@@ -1719,18 +1726,147 @@ manifest = manifest.with_in_container_mount_broad_credential_exposure_acknowledg
 
 | 백엔드 | AWS S3 | Cloudflare R2 | GCS | Azure Blob Storage | Box | S3 Files |
 | --- | --- | --- | --- | --- | --- | --- |
-| Docker | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Docker | ✓ | ✓ | ✓ | ✓ | ✓ | - |
 | `ModalSandboxClient` | ✓ | ✓ | ✓ | - | - | - |
 | `CloudflareSandboxClient` | ✓ | ✓ | ✓ | - | - | - |
 | `BlaxelSandboxClient` | ✓ | ✓ | ✓ | - | - | - |
 | `DaytonaSandboxClient` | ✓ | ✓ | ✓ | ✓ | ✓ | - |
 | `E2BSandboxClient` | ✓ | ✓ | ✓ | ✓ | ✓ | - |
-| `RunloopSandboxClient` | ✓ | ✓ | ✓ | ✓ | ✓ | - |
 | `VercelSandboxClient` | ✓ | - | - | - | - | - |
+| `DatabricksSandboxClient` | ✓ | ✓ | ✓ | - | - | - |
 
 </div>
 
+Databricks 샌드박스는 Unity Catalog를 통해 [ADLS Gen2](https://learn.microsoft.com/en-us/azure/databricks/connect/unity-catalog/cloud-storage/external-locations-adls)의 Azure 스토리지에 접근합니다.
+
 더 많은 실행 가능한 예제를 보려면 로컬, 코딩, 메모리, 핸드오프, 에이전트 구성 패턴은 [examples/sandbox/](https://github.com/openai/openai-agents-python/tree/main/examples/sandbox)를, 호스티드 샌드박스 클라이언트는 [examples/sandbox/extensions/](https://github.com/openai/openai-agents-python/tree/main/examples/sandbox/extensions)를 살펴보세요.
+
+## 외부 공급자 {#external-providers}
+
+애플리케이션은 `SandboxRunConfig(client=...)`를 통해 별도로 설치한 패키지의 샌드박스 클라이언트를 지정할 수 있습니다. 공급자를 구현할 때 지켜야 하는 규약과 실행 가능한 외부 패키지 예제는 [샌드박스 제공자 만들기](custom-providers.md)를 참조하세요.
+
+================
+File: docs/ko/sandbox/custom-providers.md
+================
+---
+search:
+  exclude: true
+---
+# 샌드박스 제공자 만들기
+
+자체 Python 패키지로 샌드박스 클라이언트를 배포할 수 있습니다. 애플리케이션은 클라이언트를 임포트하고 인스턴스를 `SandboxRunConfig(client=...)`에 전달합니다. SDK가 패키지를 임포트하거나 `agents.extensions.sandbox`에 추가하거나 Python 진입점을 통해 패키지를 검색할 필요는 없습니다.
+
+이 가이드에서는 모델 제공자가 아닌 샌드박스 실행 제공자를 다룹니다. 외부 `Runner`가 여전히 모델 턴, 승인, 핸드오프, 실행 기록을 관리합니다. 클라이언트와 세션은 실행 환경을 구현합니다.
+
+## 실제로 동작하는 외부 패키지로 시작하기 {#start-with-a-working-external-package}
+
+[외부 제공자 코드 예제](https://github.com/openai/openai-agents-python/tree/main/examples/sandbox/external_provider)는 자체 `pyproject.toml`, 임포트용 패키지, 실행 가능한 데모를 갖춘 별도로 설치 가능한 배포 패키지입니다. SDK의 `DockerSandboxClient`를 구성 요소로 사용하여 `ExampleDockerClient`를 구현합니다. 이 예제는 실제 Docker 실행 환경을 통해 패키징 방식과 클라이언트의 역할 범위를 보여 줍니다. 새로운 컨테이너 엔진이나 공개된 서드파티 서비스는 아닙니다.
+
+예제 패키지를 설치한 후 애플리케이션 코드에서 클라이언트를 생성합니다.
+
+```python
+import docker
+from example_docker_provider import ExampleDockerClient, ExampleDockerOptions
+
+from agents import RunConfig
+from agents.sandbox import SandboxRunConfig
+from agents.sandbox.sandboxes.docker import DockerSandboxClient
+
+connection = docker.from_env()
+client = ExampleDockerClient(DockerSandboxClient(connection))
+run_config = RunConfig(
+    sandbox=SandboxRunConfig(
+        client=client,
+        options=ExampleDockerOptions(image="python:3.14-slim"),
+    ),
+)
+# Pass run_config to Runner.run(...).
+# Close connection after all runs using this client have finished.
+```
+
+[데모](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/external_provider/src/example_docker_provider/demo.py)는 `try`/`finally`를 사용한 연결의 전체 수명 주기를 보여 줍니다. `ScriptedModel`과 함께 실제 컨테이너를 사용하므로 데모에 모델 API 키나 모델 요청이 필요하지 않습니다. 러너는 샌드박스 세션을 생성하고 정리합니다. 애플리케이션이 생성한 Docker 연결은 애플리케이션이 닫습니다.
+
+이 예제에는 타입이 지정된 `ExampleDockerOptions` 인스턴스가 필요합니다. `SandboxRunConfig`에 전달된 딕셔너리 형식의 옵션은 클라이언트의 백엔드 ID에 따라 파싱되며, 이 예제에서도 백엔드 ID는 `docker`로 유지됩니다. 어댑터는 세션을 생성하기 전에 이렇게 파싱된 Docker 옵션을 거부합니다. 또한 자체 옵션 모델에서 알 수 없는 필드도 거부합니다. 어댑터는 허용된 설정을 그대로 유지하거나 위임하기 전에 지원하지 않는 입력을 거부해야 합니다. 특히 격리를 제어하는 설정에서 이 원칙이 중요합니다. Docker 네트워킹 및 기타 고급 옵션에는 `DockerSandboxClient`를 직접 사용하세요.
+
+기존 백엔드가 이미 필요한 런타임을 구현하고 있다면 컴포지션을 사용하세요. 위임 대상의 `SandboxSession`을 변경 없이 반환하고, 직렬화와 재개도 동일한 백엔드에 위임하세요. 이 예제에서는 기반 세션이 여전히 Docker 세션이므로 `backend_id = "docker"`와 Docker의 상태 타입을 유지합니다. 독립적인 영구 저장 상태 형식을 도입하거나 추가적인 격리를 제공한다고 주장하지 않습니다.
+
+## 새로운 실행 런타임 구현 {#implement-a-new-execution-runtime}
+
+마이크로 VM 서비스와 같은 다른 런타임을 위한 백엔드에는 자체 클라이언트와 세션 구현이 필요합니다. 관련 인터페이스는 `agents.sandbox.session`에서 내보냅니다.
+
+| 인터페이스 | 역할 |
+| --- | --- |
+| `BaseSandboxClient` | 세션을 생성, 재개, 삭제하고 백엔드 상태를 직렬화 및 역직렬화합니다. |
+| `BaseSandboxClientOptions` | 제공자별 생성 옵션을 검증하고 타입이 지정된 JSON 파싱을 지원합니다. |
+| `BaseSandboxSession` | 명령을 실행하고, 파일에 접근하고, 런타임 수명 주기를 관리하고, 작업 공간의 내용을 영구 저장하거나 복원합니다. |
+| `SandboxSessionState` | 재개에 필요한 제공자 식별 정보와 작업 공간 상태를 나타냅니다. |
+| `SandboxSession` | SDK의 계측 기능과 의존성 수명 주기 관리 기능으로 백엔드 세션을 감쌉니다. |
+
+클라이언트에 `create`, `resume`, `delete`, `deserialize_session_state`를 구현하세요. 완전히 새로운 런타임에는 고유하고 안정적인 `backend_id`를 지정하세요. 러너는 저장된 샌드박스 상태를 복원할 때 이 식별자를 확인합니다. 자격 증명, SDK 연결, 신뢰할 수 있는 실행 파일 선택에 관한 정보는 모델에 노출되는 옵션이나 직렬화된 상태에 넣지 말고 활성 클라이언트에서 관리하세요.
+
+`create` 메서드는 `manifest`, `snapshot` 및 개발자가 정의한 `options` 객체를 받습니다. 입력을 아무런 알림 없이 무시하지 말고 각 입력의 의미를 유지하세요. 가능하면 리소스를 할당하기 전에 지원하지 않는 옵션이 있는지 검증하고, 생성에 실패하면 리소스를 정리하세요. 백엔드 세션을 그대로 반환하지 말고 계측 기능이 적용된 `SandboxSession`을 반환하세요. 기존 클라이언트는 기본 클라이언트의 `_wrap_session` 훅을 사용하여 의존성 복제와 계측 기능을 유지합니다. 기존 클라이언트에 위임하는 어댑터는 반환된 래퍼를 다시 감싸지 말고 그대로 재사용해야 합니다.
+
+새로운 `BaseSandboxSession` 하위 클래스는 명령, 파일, 상태 및 아카이브 관련 추상 메서드인 `_exec_internal`, `read`, `write`, `running`, `persist_workspace`, `hydrate_workspace`를 구현해야 합니다. 추상 메서드를 모두 구현하는 것만으로는 정상적으로 동작하는 백엔드를 만들 수 없습니다. 세션은 런타임에 적합한 시작 및 종료 훅도 구현하고, 활성화된 기능과 상속받은 헬퍼에서 사용하는 명령을 지원하며, 파일 시스템과 프로세스의 경계를 강제해야 합니다. 어떤 작업을 상속받을지 결정하기 전에 [세션 구현](https://github.com/openai/openai-agents-python/blob/main/src/agents/sandbox/session/base_sandbox_session.py) 자체를 살펴보고, 구현하려는 백엔드와 유사한 기존 백엔드도 참조하세요.
+
+기본 클래스에 선언된 훅 중 이름이 밑줄로 시작하는 훅을 사용하면 해당 구현에 의존하게 됩니다. 패키지에서 지원하는 SDK 버전을 고정하고 테스트하세요. 다른 백엔드의 비공개 헬퍼를 복사하지 마세요. 또한 해당 백엔드의 명령 실행기만 변경하면 새 런타임에서도 파일 시스템, 영속성 또는 격리 동작이 동일할 것이라고 가정하지 마세요. 특히 VM 백엔드의 경우 로컬 백엔드에서 상속받은 호스트 파일 시스템 접근 기능의 신뢰 경계를 별도로 평가해야 합니다.
+
+백엔드에서 지원하는 기능을 명시하세요. 지원하지 않는 PTY 세션, 사용자, 노출 포트, 마운트 또는 매니페스트 항목은 대체 수단으로 호스트에서 실행하지 말고 명시적으로 거부하세요. 제공자에서 발생한 오류를 SDK의 샌드박스 오류 타입으로 변환하세요. 이때 유용한 오류 코드와 재시도 가능 여부는 유지하되, 자격 증명이나 가공되지 않은 민감한 응답을 노출하지 않도록 하세요.
+
+## 타입 임포트 시 등록 {#registration-happens-when-types-are-imported}
+
+클라이언트 선택과 직렬화된 타입의 등록은 별개의 작업입니다.
+
+- 애플리케이션은 `SandboxRunConfig`에 인스턴스를 전달하여 클라이언트를 선택합니다. 전역 클라이언트 팩토리나 진입점 검색 단계는 없습니다.
+- `BaseSandboxClientOptions`의 하위 클래스는 Python에서 해당 클래스를 정의할 때 `type`의 기본값이 비어 있지 않으면 그 값을 기반으로 자동 등록됩니다.
+- `SandboxSessionState`의 하위 클래스는 `type` 필드에 `Literal` 어노테이션이 있고 기본값이 비어 있지 않은 문자열이면 자동 등록됩니다.
+
+새로운 런타임의 경우 자체 패키지에서 관리하는 안정적인 타입 식별자를 정의하세요. 다음 선언은 타입 등록 메커니즘을 보여 주며, 실행 가능한 백엔드를 구현하지는 않습니다.
+
+```python
+from typing import Literal
+
+from agents.sandbox.session import BaseSandboxClientOptions, SandboxSessionState
+
+
+class AcmeOptions(BaseSandboxClientOptions):
+    type: Literal["acme_microvm"] = "acme_microvm"
+    image: str
+
+
+class AcmeState(SandboxSessionState):
+    type: Literal["acme_microvm"] = "acme_microvm"
+    provider_session_id: str
+```
+
+재개 작업을 수행하는 워커를 포함하여 이러한 타입의 직렬화된 값을 파싱하는 모든 프로세스에서 해당 클래스를 임포트하세요. 예를 들어 외부 예제 패키지를 임포트하면 `BaseSandboxClientOptions.parse({"type": "example_docker", "image": "python:3.14-slim"})`의 반환값은 `ExampleDockerOptions` 인스턴스입니다. 배포 패키지를 설치하는 것만으로는 이러한 임포트가 실행되지 않습니다. 레지스트리를 직접 수정하지 마세요. SDK나 다른 패키지의 타입과 충돌하지 않는 식별자를 선택하세요. 충돌 처리에 의존하여 패키지의 식별 정보를 검증하지 마세요.
+
+외부 Docker 예제에는 새로운 옵션 타입만 필요합니다. 세션 상태는 위임 대상이 임포트하여 처리할 수 있는 `DockerSandboxSessionState`로 유지됩니다. 패키지의 배포 이름, 임포트 이름, 옵션 타입, 실행 백엔드 ID는 각각 용도가 다르므로 서로 일치할 필요가 없습니다.
+
+## 수명 주기 및 재개 동작 유지 {#preserve-lifecycle-and-resume-semantics}
+
+애플리케이션이 `client=` 인수를 제공하면 러너가 생성하거나 재개하는 세션의 소유권은 러너에 있습니다. 러너는 세션을 시작하고, 세션의 기능을 사용하고, 정리 과정에서 스냅샷 기반 작업 공간의 내용을 영구 저장하고, 백엔드의 정리 로직을 호출합니다. 클라이언트는 호출자가 소유한 리소스를 삭제하지 않으면서 자신이 소유한 리소스를 해제해야 합니다. 정리 작업은 시작이 일부만 완료된 상태에서도, 여러 번 호출되는 경우에도 정상적으로 처리되어야 합니다.
+
+애플리케이션이 `session=` 인수로 활성 세션을 제공하면 해당 세션의 소유권은 애플리케이션에 있습니다. 러너는 세션을 사용할 수 있지만 전체 수명 주기를 관리하지는 않습니다. 호출자가 세션을 닫는 방법과 활성 제공자 연결을 닫는 방법을 문서화하세요. 두 가지 사용 패턴은 [세션 수명 주기](guide.md#sandbox-lifecycle)를 참조하세요.
+
+제공자의 세션 상태와 작업 공간 스냅샷은 서로 다릅니다. 상태는 재개할 수 있는 실행 환경을 식별하거나 설명합니다. 스냅샷에는 새로운 환경을 초기화하는 데 사용할 수 있는 작업 공간 데이터가 포함됩니다. 재개 시에는 가능하면 기존 환경에 다시 연결하거나, 백엔드에서 스냅샷 복원을 지원하는 경우 저장된 스냅샷으로 환경을 재구성해야 합니다. 주입되거나 재개된 작업 공간을 새 환경 생성용 입력으로 덮어쓰지 마세요.
+
+백엔드 세션을 복원할 때는 클라이언트의 직렬화/역직렬화 경로를 사용하세요. 범용 `SandboxSessionState.parse` 메서드는 등록된 타입을 선택합니다. 원격 세션을 인증하거나 호스트 경로, 자격 증명, 마운트 접근 또는 네트워크 정책을 승인하지는 않습니다. 영구 저장된 권한 부여 정보와 마운트 권한을 처리하는 SDK의 방식을 유지하고, 필요한 경우 신뢰할 수 있는 애플리케이션 설정을 통해 권한을 다시 연결하도록 하세요. 패키지 업그레이드 후에도 유지되는 직렬화 필드를 문서화하고, 지원 대상인 기존 저장 상태를 계속 사용할 수 있는지 테스트하세요.
+
+명령마다 VM을 사용하는 경우 다음 명령에서도 유지되는 파일이 무엇인지, 게스트 환경에 설치한 패키지가 유지되는지, 백그라운드 프로세스가 계속 실행될 수 있는지 명시하세요. 웜 VM 이미지와 SDK 작업 공간 스냅샷은 서로 대체할 수 없습니다.
+
+## 통합 패키징 및 테스트 {#package-and-test-the-integration}
+
+제공자 코드는 자체 임포트 네임스페이스에 두고, `openai-agents` 및 필요한 런타임 클라이언트 라이브러리를 패키지 의존성으로 선언하세요. 예제에서 선언한 의존성은 `openai-agents[docker]>=0.24.0,<0.25.0`입니다. 이는 예제의 호환 버전 범위이며, 모든 제공자가 테스트 없이 해당 범위의 모든 버전에서 동작한다는 보장은 아닙니다. `agents` 네임스페이스에 패키지를 배포하지 마세요. 또한 단순히 클라이언트를 노출하기 위해 SDK 포크를 요구하지 마세요.
+
+제공자를 배포하기 전에 다음 작업을 수행하세요.
+
+1. 배포 패키지를 빌드하여 깨끗한 환경에 설치하세요. 소스 디렉터리 외부에서 패키지를 임포트하고 `SandboxRunConfig(client=...)`를 사용하는 애플리케이션을 실행하세요.
+2. 새 인터프리터에서 패키지를 임포트한 후 옵션 파싱과 상태 직렬화를 테스트하세요. 정상적인 왕복 변환뿐만 아니라 지원하지 않는 입력과 형식이 잘못된 입력도 테스트하세요.
+3. `ScriptedModel`을 사용하여 공개 `Runner` 경로를 테스트하세요. 클라이언트가 소유하는 새 세션, 애플리케이션이 소유하는 활성 세션, 영구 저장된 상태에서의 Runner 재개를 모두 확인하세요. 성공, 도구 오류, 시간 초과, 취소, 시작이 일부만 완료된 경우에 리소스가 정리되는지 검증하세요.
+4. 작업 공간 스냅샷 복원과 지원되는 파일 작업을 테스트하세요. 오케스트레이션을 결정론적으로 검증하려면 프레임워크의 모의 객체나 SDK에서 제공하는 스크립트형 테스트 헬퍼를 사용하되, 제공자의 동작을 검증하는 실제 런타임 테스트도 유지하세요.
+5. 지원하는 각 런타임과 플랫폼 조합에서 실제 격리, 파일 시스템, 네트워크 및 프로세스 테스트를 실행하세요. 모의 객체를 사용한 테스트로는 이러한 속성을 검증할 수 없습니다. 위임 방식의 어댑터라면 기반 런타임의 동작 규약을 그대로 사용하고 어댑터가 해당 규약을 유지하는지 테스트하세요.
+
+예제의 README에는 설치 및 데모 실행 명령이 포함되어 있습니다. 이 예제에서는 새로운 VM 구현, 보안 정책, 런타임별 호환성 보장을 의도적으로 제공자 개발자의 몫으로 남겨 두었습니다.
 
 ================
 File: docs/ko/sandbox/guide.md
@@ -5229,6 +5365,8 @@ agent = Agent(
 4. `result.to_state()`을 사용해 결과를 `RunState`로 변환하고, `state.approve(...)` 또는 `state.reject(...)`를 호출한 다음, `Runner.run(agent, state)` 또는 `Runner.run_streamed(agent, state)`로 재개합니다. 여기서 `agent`는 해당 실행의 원래 최상위 에이전트입니다.
 5. 재개된 실행은 중단된 지점부터 계속되며, 새로운 승인이 필요하면 이 흐름으로 다시 진입합니다.
 
+`ScriptedModel`로 승인과 거부를 모두 테스트하는 실행 가능한 예제는 [도구 승인 및 거부 테스트](testing.md#test-tool-approval-and-rejection)를 참조하세요.
+
 `always_approve=True` 또는 `always_reject=True`로 생성된 지속 결정은 승인을 보유한 `RunContextWrapper`가 재사용되는 동안 계속 유효하며, 별도의 `Runner.run(...)` 또는 `Runner.run_streamed(...)` 호출 간에도 유지됩니다. 일반 애플리케이션 컨텍스트 객체를 새 실행에 전달하면 새로운 래퍼가 생성됩니다. 해당 객체만 재사용해서는 승인이 전달되지 않습니다. `RunState`도 지속 결정을 저장하므로, 나중에 일시 중지된 실행을 재개할 때 `state.to_string()` / `RunState.from_string(...)` 및 `state.to_json()` / `RunState.from_json(...)` 이후에도 유지됩니다.
 
 함수 도구에서 지속 결정은 승인을 요청한 에이전트에 한정됩니다. 다른 에이전트의 함수 도구는 이름이 같다는 이유만으로 결정을 상속하지 않습니다.
@@ -5393,6 +5531,14 @@ if __name__ == "__main__":
 [서버 측 승인 예제](https://github.com/openai/openai-agents-python/blob/main/examples/agent_patterns/human_in_the_loop_server.py)는 CLI 클라이언트 시뮬레이션과 단일 프로세스의 단일 이벤트 루프로 제한된 저장소를 사용하여 이 패턴을 보여 줍니다. 이 예제에서는 배치의 보류 중인 모든 호출에 대해 각각 하나의 결정이 필요합니다. 역직렬화 및 재개된 실행 전에 요청을 소비하므로 실패와 취소가 발생해도 요청이 소비됩니다. 프로덕션 애플리케이션은 인증, 요청 보호, 저장소 보존, 재시도 전에 도구의 부수 효과를 조정하는 복구 기능을 제공해야 합니다. 이 예제는 배포 가능한 HTTP 서비스가 아닙니다.
 
 `context`을 `context_override`로 교체하거나, `strict_context=True`을 설정하거나, 직렬화된 승인 레코드만 제거해도 신뢰할 수 없는 스냅샷이 안전해지지는 않습니다. 다른 필드가 여전히 재개된 실행을 제어하기 때문입니다. 애플리케이션이 전체 스냅샷을 클라이언트를 통해 전송하는 경우, 역직렬화 전에 무결성을 검증하고 권한이 있는 사용자 및 실행에 바인딩하며 재전송을 방지해야 합니다. 이러한 검증은 스냅샷을 암호화하거나 클라이언트에서 그 내용을 숨기지 않습니다.
+
+### 비정상 종료 후 복구 {#recovering-after-a-crash}
+
+도구 호출을 승인하면 해당 호출을 실행할 수 있지만, 정확히 한 번만 실행된다는 보장은 없습니다. 도구가 외부 작업을 수행한 뒤 애플리케이션이 업데이트된 실행 상태를 저장하기 전에 프로세스가 중단되면, 승인이 기록된 이전 스냅샷에서 재개할 때 도구가 다시 실행될 수 있습니다. 예를 들어 저장된 스냅샷에 결제 결과가 기록되어 있지 않아도 결제는 이미 완료되었을 수 있습니다.
+
+중요한 부수 효과를 일으키는 도구의 경우, 애플리케이션은 논리적 작업마다 고정된 멱등성 키를 할당하고 그 키를 사용해 중복 처리를 원자적으로 방지하는 대상 시스템에 전달해야 합니다. 재시도할 때는 같은 키와 작업 매개변수를 다시 사용하고 대상 시스템의 키 보존 기간과 재시도 규칙을 따르세요. 승인 결정이나 로컬 완료 플래그만으로는 외부 작업의 수행과 실행 상태 저장을 하나의 원자적 작업으로 묶을 수 없습니다.
+
+대상 시스템에서 멱등성을 보장하지 않거나 그 보장이 만료되었다면 재시도하기 전에 대상 시스템과 처리 결과를 대조하세요. 일반적인 조회에서 결과가 나오지 않았다고 해서 안전하게 재시도할 수 있는 것은 아닙니다. 조회 결과 반영이 늦어지거나 이전 요청이 나중에 완료될 수 있기 때문입니다. 신뢰할 수 있는 기록과 대조하여 이전 시도에서 작업이 수행되지 않았고 앞으로도 수행될 가능성이 없음을 확인한 경우에만 재시도하세요. 결과가 여전히 불확실하면 애플리케이션은 결과를 알 수 없음으로 기록하고 자동으로 다시 실행하지 않아야 합니다.
 
 ### 직렬화 옵션 {#serialization-options}
 
@@ -7703,6 +7849,36 @@ if result.interruptions:
 -   스트리밍 실행이 도구 승인을 위해 중지된 경우 이를 새 턴으로 취급하지 마세요. 스트림을 끝까지 소진하고 `result.interruptions`를 확인한 다음 `result.to_state()`에서 재개하세요.
 -   가져온 세션 기록과 새 사용자 입력이 다음 모델 호출 전에 병합되는 방식을 사용자 지정하려면 [`RunConfig.session_input_callback`][agents.run.RunConfig.session_input_callback]을 사용하세요. 여기에서 새 턴 항목을 다시 작성하면 다시 작성된 버전이 해당 턴에 영속화됩니다.
 
+### 이벤트 소비자가 일찍 종료될 때 실행 중지 {#stop-when-your-event-consumer-exits-early}
+
+백그라운드 실행과 이벤트 소비자의 수명 주기는 서로 다릅니다. 애플리케이션이 이벤트를 순회하는 `async for` 루프를 중간에 빠져나오거나, 이벤트 처리 중 예외가 발생하거나, 이벤트를 처리하는 중에 소비자가 취소되더라도 백그라운드 실행은 계속 모델과 도구를 호출할 수 있습니다. 이벤트 이터레이터에서 `aclose()`만 호출하면 실행이 끝날 때까지 기다리며, 취소를 요청하지는 않습니다. 반면 소비자가 다음 이벤트를 기다리는 도중에 취소되면 실행 취소도 요청됩니다. 원치 않는 작업을 중지할 때는 소비자가 어느 시점에 취소되는지에 의존하지 마세요.
+
+하나의 소비자가 실행을 전담한다면 중간에 종료할 때 명시적으로 실행을 취소하고 정리가 끝날 때까지 기다리세요. 다음 예제에서 `agent`는 사용 중인 에이전트이고 `forward(event)`는 애플리케이션의 비동기 이벤트 핸들러입니다.
+
+```python
+from agents import Runner
+
+result = Runner.run_streamed(agent, input="Please tell me 5 jokes.")
+events = result.stream_events()
+exhausted = False
+try:
+    async for event in events:
+        await forward(event)
+    else:
+        exhausted = True
+finally:
+    if not exhausted:
+        result.cancel()
+        await events.aclose()
+        # Use a fresh iterator in case cancellation already closed the original.
+        async for _event in result.stream_events():
+            pass
+```
+
+스트림을 정상적으로 끝까지 소비하면 결과는 그대로 유지됩니다. 도중에 `break`로 루프를 빠져나오거나, 핸들러에서 예외가 발생하거나, 소비자가 취소되면 정리 블록이 실행됩니다. `cancel()`은 취소를 요청하며, 정리용 스트림을 소비하면 SDK의 스트림 정리 코드가 실행됩니다. `result.is_complete` 값이나 정리용 스트림의 종료만으로는 도구 내부의 모든 비동기 정리 작업이 끝났다고 보장할 수 없습니다. 애플리케이션이 이러한 작업의 완료에 의존한다면 도구의 정리 작업을 별도로 추적하고 완료될 때까지 기다려야 합니다.
+
+이 예제는 소비자가 하나뿐이고 비동기 도구가 취소 요청에 협조하는 경우를 가정합니다. 정리 도중에 다시 취소되면 정리 블록이 중단될 수 있으며, 정리 중 발생한 오류가 원래 예외를 대체할 수 있습니다. 이런 경우까지 처리해야 하는 애플리케이션은 정리 태스크를 별도로 감독하고 명시적인 오류 처리 정책을 마련해야 합니다. 취소하더라도 도구가 이미 일으킨 효과를 되돌릴 수는 없습니다.
+
 ## 실행 항목 이벤트와 에이전트 이벤트 {#run-item-events-and-agent-events}
 
 [`RunItemStreamEvent`][agents.stream_events.RunItemStreamEvent]는 상위 수준 이벤트입니다. 항목이 완전히 생성되면 이를 알려줍니다. 따라서 각 토큰이 아니라 "메시지 생성됨", "도구 실행됨" 등의 수준에서 진행 상황 업데이트를 전달할 수 있습니다. 마찬가지로 [`AgentUpdatedStreamEvent`][agents.stream_events.AgentUpdatedStreamEvent]는 현재 에이전트가 변경될 때 업데이트를 제공합니다(예: 핸드오프의 결과로 변경되는 경우).
@@ -7803,6 +7979,7 @@ SDK는 에이전트 워크플로, 샌드박스 세션, Realtime 세션, Voice �
 | --- | --- | --- |
 | 고정된 최종 답변 반환 | `ScriptedModel` 및 `assistant_message()` | [고정 응답 반환](#return-a-fixed-response) |
 | 여러 턴의 도구 루프 실행 | `function_call()` 다음에 어시스턴트 응답 | [도구 워크플로 테스트](#test-a-tool-workflow) |
+| 승인이 필요한 도구 테스트 | `RunState.approve()` 및 `RunState.reject()` | [도구 승인 및 거부 테스트](#test-tool-approval-and-rejection) |
 | 요청에서 응답 선택 | `ModelStep.respond()` 또는 `responder` 매핑 | [요청에서 응답 도출](#derive-a-response-from-the-request) |
 | 실행기가 모델에 보낸 내용 검증 | `calls`, `first_call` 또는 `last_call` | [모델 호출 검사](#inspect-model-calls) |
 | 스트리밍 실행 테스트 | 일반 응답 단계 또는 정확한 이벤트를 위한 `ModelStep.stream()` | [스트리밍 테스트](#test-streaming) |
@@ -7900,6 +8077,59 @@ async def test_tool_workflow() -> None:
 ```
 
 이 패턴은 도구 입력 검증, 실행, 결과 변환, 훅, 가드레일 및 다음 모델 턴을 다룹니다. Python 함수를 직접 호출하면 이러한 SDK 동작을 우회하게 됩니다.
+
+### 도구 승인 및 거부 테스트 {#test-tool-approval-and-rejection}
+
+`ScriptedModel`을 사용해 `needs_approval=True`로 표시된 도구에 환불을 요청하세요. 도구가 실제로 환불하는 대신 목록에 주문 ID를 기록하도록 하세요. 실행을 재개할 때까지 목록이 비어 있고, 승인한 호출만 환불을 기록하는지 확인하세요.
+
+```python
+import pytest
+
+from agents import Agent, RunConfig, Runner
+from agents.decorators import tool
+from agents.testing import ScriptedModel, assistant_message, function_call
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("decision, expected_refunds", [("approve", ["A1"]), ("reject", [])])
+async def test_tool_approval_decision(decision: str, expected_refunds: list[str]) -> None:
+    refunds: list[str] = []
+
+    @tool(needs_approval=True)
+    def issue_refund(order_id: str) -> str:
+        """Refund an order."""
+        refunds.append(order_id)
+        return f"Refunded {order_id}"
+
+    model = ScriptedModel(
+        [
+            [function_call("issue_refund", {"order_id": "A1"}, call_id="call_1")],
+            [assistant_message("Done.")],
+        ]
+    )
+    agent = Agent(name="Support", model=model, tools=[issue_refund])
+    config = RunConfig(tracing_disabled=True)
+
+    first = await Runner.run(agent, "Refund order A1", run_config=config)
+
+    assert len(first.interruptions) == 1
+    interruption = first.interruptions[0]
+    assert interruption.tool_name == "issue_refund"
+    assert refunds == []
+
+    state = first.to_state()
+    if decision == "approve":
+        state.approve(interruption)
+    else:
+        state.reject(interruption)
+
+    assert refunds == []
+    resumed = await Runner.run(agent, state, run_config=config)
+
+    assert refunds == expected_refunds
+    assert resumed.final_output == "Done."
+    model.assert_complete()
+```
 
 ### 요청에서 응답 도출 {#derive-a-response-from-the-request}
 
@@ -17328,19 +17558,26 @@ SDK 在创建容器时会将这些键值对传递给 Docker，并将它们存储
 
 挂载被视为临时工作区条目。快照和持久化流程会分离或跳过已挂载路径，而不会将已挂载的远程存储复制到保存的工作区中。
 
-通用本地/容器策略：
-
 <div class="sandbox-nowrap-first-column-table" markdown="1">
 
 | 策略或模式 | 适用场景 | 说明 |
 | --- | --- | --- |
-| `InContainerMountStrategy(pattern=RcloneMountPattern(...))` | 沙箱镜像可以运行 `rclone`。 | 支持 S3、GCS、R2、Azure Blob 和 Box。`RcloneMountPattern` 可以在 `fuse` 模式或 `nfs` 模式下运行。 |
-| `InContainerMountStrategy(pattern=MountpointMountPattern(...))` | 镜像包含 `mount-s3`，并且需要 Mountpoint 风格的 S3 或 S3 兼容访问。 | 支持 `S3Mount` 和 `GCSMount`。 |
-| `InContainerMountStrategy(pattern=FuseMountPattern(...))` | 镜像包含 `blobfuse2` 并支持 FUSE。 | 支持 `AzureBlobMount`。 |
-| `InContainerMountStrategy(pattern=S3FilesMountPattern(...))` | 镜像包含 `mount.s3files`，并且可以访问现有的 S3 Files 挂载目标。 | 支持 `S3FilesMount`。 |
-| `DockerVolumeMountStrategy(driver=...)` | Docker 应在容器启动前附加由卷驱动程序支持的挂载。 | 仅适用于 Docker。S3、GCS、R2、Azure Blob 和 Box 可以通过 `rclone` 挂载；S3 和 GCS 也可以通过 `mountpoint` 挂载。 |
+| `InContainerMountStrategy(pattern=RcloneMountPattern(...))` | 兼容的非 Docker 沙箱可以运行 `rclone`。 | 支持 S3、GCS、R2、Azure Blob 和 Box。`RcloneMountPattern` 可以在 `fuse` 模式或 `nfs` 模式下运行。 |
+| `InContainerMountStrategy(pattern=MountpointMountPattern(...))` | 兼容的非 Docker 沙箱中装有 `mount-s3`，并且需要通过 Mountpoint 访问 S3 或兼容 S3 的存储。 | 支持 `S3Mount` 和 `GCSMount`。 |
+| `InContainerMountStrategy(pattern=FuseMountPattern(...))` | 兼容的非 Docker 沙箱中装有 `blobfuse2` 并支持 FUSE。 | 支持 `AzureBlobMount`。 |
+| `InContainerMountStrategy(pattern=S3FilesMountPattern(...))` | 兼容的非 Docker 沙箱中装有 `mount.s3files`，并且可以访问现有的 S3 Files 挂载目标。 | 支持 `S3FilesMount`。 |
+| `DockerVolumeMountStrategy(driver=...)` | `DockerSandboxClient` 需要在容器启动前通过卷驱动程序挂载存储。 | 在内置沙箱后端中，只有 Docker 支持此策略。`rclone` 驱动程序支持 `S3Mount`、`GCSMount`、`R2Mount`、`AzureBlobMount` 和 `BoxMount`。`mountpoint` 驱动程序支持 `S3Mount` 和 `GCSMount`。 |
 
 </div>
+
+### Docker 存储挂载迁移 {#upgrade-docker-storage-mounts}
+
+如果你在 v0.25.0 中将 `InContainerMountStrategy` 与 Docker 配合使用，请在创建下一次会话之前更新应用程序的挂载配置。`DockerSandboxClient` 在创建和恢复会话时都会拒绝此策略，即使挂载是只读的也不例外。SDK 恢复会话时会使用已保存的沙箱状态中的挂载条目。要更改挂载策略，请使用更新后的清单创建新会话。
+
+1. 更新应用程序为 `SandboxRunConfig.manifest` 或 `SandboxAgent.default_manifest` 提供的清单。根据 Docker 访问存储的方式选择以下一种做法。
+    - **Docker 卷驱动程序。** 将条目的 `mount_strategy` 替换为 `DockerVolumeMountStrategy`，为 Docker 守护进程配置兼容的卷驱动程序，并配置该驱动程序对存储的访问权限。保留条目的 `mount_path` 和 `read_only` 设置。将原挂载辅助程序模式中的存储设置迁移到挂载条目的相应字段或 `DockerVolumeMountStrategy.driver_options`。例如，如果你在 `MountpointMountPattern.options` 中设置了存储桶前缀，请一并迁移该前缀，以便沙箱继续访问存储桶中的同一部分内容。
+    - **主机挂载。** 对于 S3 Files 或由应用程序管理的其他存储，请使用可信的主机路径授权。启动沙箱前，由应用程序或管理员在运行 Docker 守护进程的主机上挂载存储。移除旧的挂载条目，根据可信的应用程序配置向 `Manifest.extra_path_grants` 添加 `SandboxPathGrant`。将 `host_path` 设为 Docker 主机上挂载点的绝对路径，将 `path` 设为容器内的绝对 POSIX 路径。目标必须位于工作区根目录之外，也不能是该根目录的任何上级目录。例如，如果工作区根目录是 `/workspace`，则可以使用 `/mnt/data` 作为目标。如果沙箱只需要读取权限，请设置 `read_only=True`。更新智能体的指令以及应用程序中所有引用旧挂载目标的路径。有关详情，请参阅[清单路径授权](guide.md#manifest)。
+2. 使用更新后的清单创建新会话。如果直接使用客户端，请将清单传入 `DockerSandboxClient.create()`。如果使用运行器，请用 Docker 客户端开始一次新的运行，不要传入先前的 `session`、`session_state`，也不要传入包含旧沙箱会话状态的任何 `RunState`。要将已保存的工作区文件恢复到新容器中，请使用[工作区快照](guide.md#start-from-a-snapshot)。新会话的挂载和路径授权由更新后的清单提供。
 
 ## 支持的托管平台 {#supported-hosted-platforms}
 
@@ -17356,10 +17593,10 @@ SDK 在创建容器时会将这些键值对传递给 Docker，并将它们存储
 | --- | --- | --- |
 | `BlaxelSandboxClient` | `openai-agents[blaxel]` | [Blaxel 运行器](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/extensions/blaxel_runner.py) |
 | `CloudflareSandboxClient` | `openai-agents[cloudflare]` | [Cloudflare 运行器](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/extensions/cloudflare_runner.py) |
+| `DatabricksSandboxClient` | `databricks-openai[sandbox]` | [Databricks 运行器](https://github.com/databricks/databricks-ai-bridge/blob/main/integrations/openai/examples/sandbox_runner.py) |
 | `DaytonaSandboxClient` | `openai-agents[daytona]` | [Daytona 运行器](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/extensions/daytona/daytona_runner.py) |
 | `E2BSandboxClient` | `openai-agents[e2b]` | [E2B 运行器](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/extensions/e2b_runner.py) |
 | `ModalSandboxClient` | `openai-agents[modal]` | [Modal 运行器](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/extensions/modal_runner.py) |
-| `RunloopSandboxClient` | `openai-agents[runloop]` | [Runloop 运行器](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/extensions/runloop/runner.py) |
 | `VercelSandboxClient` | `openai-agents[vercel]` | [Vercel 运行器](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/extensions/vercel_runner.py) |
 
 </div>
@@ -17386,20 +17623,20 @@ options = ModalSandboxClientOptions(
 
 | 后端 | 挂载说明 |
 | --- | --- |
-| Docker | 支持将 `S3Mount`、`GCSMount`、`R2Mount`、`AzureBlobMount`、`BoxMount` 和 `S3FilesMount` 与 `InContainerMountStrategy`、`DockerVolumeMountStrategy` 等本地策略配合使用。 |
+| Docker | 对于支持的存储条目，使用 `DockerVolumeMountStrategy`。对于挂载在 Docker 主机上的存储，请使用[可信的主机路径授权](#upgrade-docker-storage-mounts)。 |
 | `ModalSandboxClient` | 支持使用 `ModalCloudBucketMountStrategy` 搭配 `S3Mount`、`R2Mount` 和经 HMAC 身份验证的 `GCSMount` 来挂载云存储桶。可以使用内联凭据或具名 Modal Secret。 |
 | `CloudflareSandboxClient` | 支持使用 `CloudflareBucketMountStrategy` 搭配 `S3Mount`、`R2Mount` 和经 HMAC 身份验证的 `GCSMount` 来挂载存储桶。 |
 | `BlaxelSandboxClient` | 支持将 `BlaxelCloudBucketMountStrategy` 与 `S3Mount`、`R2Mount` 或 `GCSMount` 条目配对使用来挂载云存储桶。还支持通过 `BlaxelDriveMount` 和 `BlaxelDriveMountStrategy` 使用持久化 Blaxel Drives，两者均可从 `agents.extensions.sandbox.blaxel` 获取。 |
 | `DaytonaSandboxClient` | 支持使用 `DaytonaCloudBucketMountStrategy` 通过 `rclone` 挂载云存储；可将其与 `S3Mount`、`GCSMount`、`R2Mount`、`AzureBlobMount` 和 `BoxMount` 配合使用。 |
 | `E2BSandboxClient` | 支持使用 `E2BCloudBucketMountStrategy` 通过 `rclone` 挂载云存储；可将其与 `S3Mount`、`GCSMount`、`R2Mount`、`AzureBlobMount` 和 `BoxMount` 配合使用。 |
-| `RunloopSandboxClient` | 支持使用 `RunloopCloudBucketMountStrategy` 通过 `rclone` 挂载云存储；可将其与 `S3Mount`、`GCSMount`、`R2Mount`、`AzureBlobMount` 和 `BoxMount` 配合使用。 |
 | `VercelSandboxClient` | 支持将 `VercelCloudBucketMountStrategy` 与 `S3Mount` 条目配对，以仅在创建时挂载 S3 和 S3 兼容存储桶；已挂载的会话无法恢复，内联凭据需要 `allow_s3_credential_exposure=True`。 |
+| `DatabricksSandboxClient` | 支持通过 Unity Catalog 卷挂载 [AWS](https://docs.databricks.com/aws/en/connect/unity-catalog/cloud-storage/)、[Azure](https://learn.microsoft.com/en-us/azure/databricks/connect/unity-catalog/cloud-storage/)、[GCP](https://docs.databricks.com/gcp/en/connect/unity-catalog/cloud-storage/) 或 [Cloudflare R2](https://docs.databricks.com/aws/en/connect/unity-catalog/cloud-storage/external-locations-r2) 上的云存储，无需显式指定 SDK 挂载策略。 |
 
 </div>
 
 挂载表说明了每个后端能够处理哪些存储类型。如果挂载辅助程序在由模型控制的沙箱内运行，勾选标记并不会绕过其凭据边界，也不表示每种策略都能在没有凭据的情况下运行。只有当所选辅助程序无需受保护的权限即可运行时，Agents SDK 才会在没有确认的情况下接受容器内挂载。如果挂载需要受保护的权限，而可信应用程序代码未明确确认要为该确切挂载路径开放权限，Agents SDK 会在启动沙箱或挂载辅助程序之前拒绝该挂载。
 
-无需凭据的 `rclone` 挂载仅限于 S3、GCS、R2 和 Azure Blob。容器内 Box 挂载需要非交互式身份验证来源，以及与该来源匹配的确认。`FuseMountPattern` 需要广泛权限确认，因为即使未配置内联凭据，`blobfuse2` 也会发现环境中的 Azure 权限。类似地，`S3FilesMountPattern` 也需要广泛权限确认，因为 `mount.s3files` 会使用环境中的 IAM 权限。当 Docker 用作后端时，这些要求同样适用；下方的勾选标记表示，在满足适用的权限边界后，Docker 可以执行该挂载。
+对于支持容器内挂载的后端，无需凭据的 `rclone` 挂载仅限于 S3、GCS、R2 和 Azure Blob。容器内 Box 挂载需要非交互式身份验证来源，以及与该来源匹配的确认。`FuseMountPattern` 需要广泛权限确认，因为即使未配置内联凭据，`blobfuse2` 也会发现环境中的 Azure 权限。类似地，`S3FilesMountPattern` 也需要广泛权限确认，因为 `mount.s3files` 会使用环境中的 IAM 权限。
 
 对于名为 `"data"` 的挂载条目，请保留由与所配置权限匹配的确认所返回并复制的 `Manifest`：
 
@@ -17421,18 +17658,147 @@ manifest = manifest.with_in_container_mount_broad_credential_exposure_acknowledg
 
 | 后端 | AWS S3 | Cloudflare R2 | GCS | Azure Blob Storage | Box | S3 Files |
 | --- | --- | --- | --- | --- | --- | --- |
-| Docker | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Docker | ✓ | ✓ | ✓ | ✓ | ✓ | - |
 | `ModalSandboxClient` | ✓ | ✓ | ✓ | - | - | - |
 | `CloudflareSandboxClient` | ✓ | ✓ | ✓ | - | - | - |
 | `BlaxelSandboxClient` | ✓ | ✓ | ✓ | - | - | - |
 | `DaytonaSandboxClient` | ✓ | ✓ | ✓ | ✓ | ✓ | - |
 | `E2BSandboxClient` | ✓ | ✓ | ✓ | ✓ | ✓ | - |
-| `RunloopSandboxClient` | ✓ | ✓ | ✓ | ✓ | ✓ | - |
 | `VercelSandboxClient` | ✓ | - | - | - | - | - |
+| `DatabricksSandboxClient` | ✓ | ✓ | ✓ | - | - | - |
 
 </div>
 
+Databricks 沙箱通过 Unity Catalog 访问 [ADLS Gen2](https://learn.microsoft.com/en-us/azure/databricks/connect/unity-catalog/cloud-storage/external-locations-adls) 上的 Azure 存储。
+
 如需更多可运行的代码示例，请浏览 [examples/sandbox/](https://github.com/openai/openai-agents-python/tree/main/examples/sandbox)，其中包含本地、编码、内存、任务转移和智能体组合模式；有关托管沙箱客户端，请浏览 [examples/sandbox/extensions/](https://github.com/openai/openai-agents-python/tree/main/examples/sandbox/extensions)。
+
+## 外部提供商 {#external-providers}
+
+应用程序可以通过 `SandboxRunConfig(client=...)` 传入单独安装的软件包中提供的沙箱客户端。有关实现要求和可运行的外部包示例，请参阅[构建沙箱提供程序](custom-providers.md)。
+
+================
+File: docs/zh/sandbox/custom-providers.md
+================
+---
+search:
+  exclude: true
+---
+# 沙箱提供程序的构建
+
+你可以通过自己的 Python 包分发沙箱客户端。应用导入你的客户端，并将其实例传递给 `SandboxRunConfig(client=...)`。SDK 无需导入你的包、将其添加到 `agents.extensions.sandbox` 或通过 Python 入口点发现它。
+
+本指南介绍沙箱执行提供程序，而非模型提供程序。外层 `Runner` 仍负责管理模型轮次、审批、任务转移和运行历史。你的客户端和会话负责实现执行环境。
+
+## 可运行的外部包入门示例 {#start-with-a-working-external-package}
+
+[外部提供程序示例](https://github.com/openai/openai-agents-python/tree/main/examples/sandbox/external_provider)是一个可独立安装的发行包，拥有自己的 `pyproject.toml`、可导入的包和可运行的演示程序。它通过组合 SDK 的 `DockerSandboxClient` 来实现 `ExampleDockerClient`。该示例使用真实的 Docker 执行环境演示打包方式和客户端的职责边界，并未提供新的容器引擎或已发布的第三方服务。
+
+安装示例包后，在应用代码中创建客户端：
+
+```python
+import docker
+from example_docker_provider import ExampleDockerClient, ExampleDockerOptions
+
+from agents import RunConfig
+from agents.sandbox import SandboxRunConfig
+from agents.sandbox.sandboxes.docker import DockerSandboxClient
+
+connection = docker.from_env()
+client = ExampleDockerClient(DockerSandboxClient(connection))
+run_config = RunConfig(
+    sandbox=SandboxRunConfig(
+        client=client,
+        options=ExampleDockerOptions(image="python:3.14-slim"),
+    ),
+)
+# Pass run_config to Runner.run(...).
+# Close connection after all runs using this client have finished.
+```
+
+[演示程序](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/external_provider/src/example_docker_provider/demo.py)展示了完整的 `try`/`finally` 连接生命周期。它将 `ScriptedModel` 与真实容器配合使用，因此无需模型 API 密钥，也无需发起模型请求。运行器负责创建和清理沙箱会话。应用负责关闭自己创建的 Docker 连接。
+
+该示例要求提供指定类型的 `ExampleDockerOptions` 实例。传递给 `SandboxRunConfig` 的字典形式的选项会根据客户端的后端 ID 进行解析，这里的后端 ID 仍为 `docker`。适配器会在创建会话之前拒绝由此解析出的 Docker 选项。它也会拒绝自身选项模型中的未知字段。适配器必须保留所接受的设置，或在委托之前拒绝不支持的输入，尤其是控制隔离的设置。如需配置 Docker 网络和其他高级选项，请直接使用 `DockerSandboxClient`。
+
+如果现有后端已经实现了你所需的运行时，请采用组合方式。原样返回被委托后端的 `SandboxSession`，并将序列化和恢复操作也委托给同一后端。该示例保留了 `backend_id = "docker"` 和 Docker 的状态类型，因为底层会话仍是 Docker 会话。它没有引入独立的持久化状态格式，也不声称提供额外的隔离保障。
+
+## 新执行运行时的实现 {#implement-a-new-execution-runtime}
+
+如果后端面向不同的运行时，例如微型虚拟机（micro-VM）服务，就需要实现自己的客户端和会话。相关接口由 `agents.sandbox.session` 导出：
+
+| 接口 | 职责 |
+| --- | --- |
+| `BaseSandboxClient` | 创建、恢复和删除会话，对后端状态进行序列化和反序列化。 |
+| `BaseSandboxClientOptions` | 验证提供程序特有的创建选项，并支持按类型解析 JSON。 |
+| `BaseSandboxSession` | 执行命令、访问文件、管理运行时生命周期，以及持久化或还原工作区内容。 |
+| `SandboxSessionState` | 表示恢复会话所需的提供程序标识和工作区状态。 |
+| `SandboxSession` | 封装后端会话，接入 SDK 的插桩机制和依赖项生命周期管理。 |
+
+在客户端上实现 `create`、`resume`、`delete` 和 `deserialize_session_state`。为全新的运行时分配一个独有且稳定的 `backend_id`，运行器在恢复已保存的沙箱状态时会检查此标识。凭据、SDK 连接以及可信可执行文件的选择应由运行中的客户端管理，不应放入模型可见的选项或序列化状态中。
+
+`create` 接收 `manifest`、`snapshot` 和你的 `options` 对象。应遵循这些输入各自的语义，不要静默忽略它们。尽可能在分配资源之前检查是否存在不支持的选项，并在创建失败时清理资源。返回经过插桩的 `SandboxSession`，而非未经封装的后端会话。现有客户端使用基类客户端的 `_wrap_session` 钩子来保留依赖项克隆和插桩机制。委托给现有客户端的适配器应复用其返回的封装对象，避免再次封装。
+
+新的 `BaseSandboxSession` 必须实现与命令、文件、状态和归档相关的抽象方法：`_exec_internal`、`read`、`write`、`running`、`persist_workspace` 和 `hydrate_workspace`。仅实现所有抽象方法并不足以构建可用的后端。会话还必须实现适合其运行时的启动和关闭钩子，支持已启用的功能和继承的辅助方法所使用的命令，并强制执行文件系统和进程的边界限制。在决定继承哪些操作之前，请参阅[会话实现](https://github.com/openai/openai-agents-python/blob/main/src/agents/sandbox/session/base_sandbox_session.py)和类似的后端。
+
+使用以下划线开头的基类钩子会使你的包与具体实现耦合，因此请固定并测试包所支持的 SDK 版本。不要从其他后端复制私有辅助方法，也不要假设只更换命令执行器就能让你的运行时拥有与之相同的文件系统、持久化或隔离语义。尤其是对于虚拟机后端，从本地后端继承的宿主机文件系统访问能力需要单独进行信任边界评估。
+
+明确说明后端支持哪些功能。对于不支持的 PTY 会话、用户、暴露端口、挂载或清单条目，应明确拒绝，不要回退到宿主机上执行相应操作。将提供程序的错误转换为 SDK 的沙箱错误类型，同时保留有用的错误代码和可重试性信息，避免泄露凭据或包含敏感信息的原始响应。
+
+## 类型导入时的注册机制 {#registration-happens-when-types-are-imported}
+
+客户端选择和序列化类型注册是两个独立的操作：
+
+- 应用通过向 `SandboxRunConfig` 传递实例来选择客户端。SDK 没有全局客户端工厂，也没有入口点发现步骤。
+- Python 在定义 `BaseSandboxClientOptions` 的子类时，会根据非空的 `type` 默认值自动注册该子类。
+- 当 `SandboxSessionState` 子类的 `type` 字段带有 `Literal` 类型注解且默认值为非空字符串时，该子类会自动注册。
+
+对于新的运行时，请定义由你的包管理的稳定类型标识符。以下声明演示了类型注册机制，并未实现可运行的后端：
+
+```python
+from typing import Literal
+
+from agents.sandbox.session import BaseSandboxClientOptions, SandboxSessionState
+
+
+class AcmeOptions(BaseSandboxClientOptions):
+    type: Literal["acme_microvm"] = "acme_microvm"
+    image: str
+
+
+class AcmeState(SandboxSessionState):
+    type: Literal["acme_microvm"] = "acme_microvm"
+    provider_session_id: str
+```
+
+在每个需要解析这些类型的序列化值的进程中导入这些类，包括负责恢复的工作进程。例如，导入外部示例包后，`BaseSandboxClientOptions.parse({"type": "example_docker", "image": "python:3.14-slim"})` 会返回 `ExampleDockerOptions`。仅安装发行包不会执行这些导入操作。不要直接修改注册表。选择不会与 SDK 或其他包中的类型冲突的标识符，不要依赖冲突处理机制来验证你的包的身份。
+
+外部 Docker 示例只需要一个新的选项类型。其会话状态仍为 `DockerSandboxSessionState`，被委托的后端会导入该类型并知道如何处理它。包的发行名称、导入名称、选项类型和执行后端 ID 各有用途，无需一致。
+
+## 生命周期与恢复语义的保持 {#preserve-lifecycle-and-resume-semantics}
+
+当应用提供 `client=` 时，运行器拥有其创建或恢复的会话。运行器会启动会话、使用其功能、在清理期间持久化基于快照的工作区内容，并调用后端的清理流程。你的客户端必须释放自己拥有的资源，同时避免删除调用方拥有的资源。清理过程必须能够处理启动未完全完成的情况，并支持重复调用。
+
+当应用提供处于活动状态的 `session=` 时，该会话归应用所有。运行器可以使用该会话，但不会接管其整个生命周期。请在文档中说明调用方如何关闭会话以及如何关闭活动的提供程序连接。两种使用模式详见[会话生命周期](guide.md#sandbox-lifecycle)。
+
+提供程序的会话状态与工作区快照是两个不同的概念。状态用于标识或描述可恢复的执行环境。快照包含可用于初始化新环境的工作区数据。恢复时，应尽可能重新连接到现有环境，或者在后端支持的情况下，根据已保存的快照重建环境。不要使用新建会话时的输入覆盖已注入或已恢复的工作区。
+
+恢复后端会话时，请使用客户端的序列化和反序列化流程。通用的 `SandboxSessionState.parse` 用于选择已注册的类型，不会对远程会话进行身份验证，也不会授权使用宿主机路径、凭据、挂载或网络策略。保留 SDK 对持久化授权和挂载权限的处理逻辑，并在需要重新绑定权限时，要求使用可信的应用配置。在文档中说明哪些序列化字段在包升级后仍然有效，并通过测试确保受支持的已保存状态仍然可用。
+
+对于每条命令使用独立虚拟机的运行时，请明确说明哪些文件会保留到下一条命令执行时、在客户机中安装的软件包是否会持久保留，以及后台进程能否继续运行。已预热的虚拟机镜像与 SDK 工作区快照不能互相替代。
+
+## 集成的打包与测试 {#package-and-test-the-integration}
+
+将提供程序代码放在你自己的导入命名空间下，并将 `openai-agents` 和所需的运行时客户端库声明为包依赖项。示例声明了 `openai-agents[docker]>=0.24.0,<0.25.0`。这是该示例的兼容性范围，并不保证每个提供程序都能在未经测试的情况下适用于该范围内的所有版本。不要将代码发布到 `agents` 命名空间，也不要仅为了公开你的客户端就要求使用 SDK 的分叉版本。
+
+在分发提供程序之前：
+
+1. 构建发行包并将其安装到干净的环境中。在源代码目录之外导入该包，并运行一个使用 `SandboxRunConfig(client=...)` 的应用。
+2. 在全新的解释器中导入该包，然后测试选项解析和状态序列化。除了测试有效数据的往返转换，还要测试不支持的输入和格式错误的输入。
+3. 使用 `ScriptedModel` 测试公开的 `Runner` 调用路径，覆盖由客户端拥有的新建会话、由应用拥有的活动会话，以及从持久化状态恢复 Runner 运行。验证成功、工具错误、超时、取消和启动未完全完成等情况下的资源清理。
+4. 测试工作区快照恢复和受支持的文件操作。使用框架的模拟对象或 SDK 的脚本化测试辅助工具进行确定性的编排检查，同时保留真实运行时测试，以验证提供程序的行为。
+5. 在每种受支持的运行时与平台组合上，对隔离、文件系统、网络和进程进行真实测试。模拟测试无法验证这些属性。对于采用委托方式的适配器，请复用底层运行时的契约，并测试适配器是否遵守该契约。
+
+示例的 README 包含安装和运行演示程序的命令。该示例有意将新虚拟机的实现、安全策略以及特定运行时的兼容性承诺留给提供程序的开发者。
 
 ================
 File: docs/zh/sandbox/guide.md
@@ -20931,6 +21297,8 @@ agent = Agent(
 4. 使用 `result.to_state()` 将结果转换为 `RunState`，调用 `state.approve(...)` 或 `state.reject(...)`，然后通过 `Runner.run(agent, state)` 或 `Runner.run_streamed(agent, state)` 恢复运行，其中 `agent` 是该次运行原始的顶层智能体。
 5. 恢复后的运行将从暂停位置继续；如果需要新的批准，则会重新进入此流程。
 
+如需使用 `ScriptedModel` 测试批准和拒绝两种决定的可运行示例，请参阅[测试工具调用的批准与拒绝](testing.md#test-tool-approval-and-rejection)。
+
 通过 `always_approve=True` 或 `always_reject=True` 创建的持久决定，在复用承载批准状态的 `RunContextWrapper` 时会保持有效，包括跨不同的 `Runner.run(...)` 或 `Runner.run_streamed(...)` 调用。将普通应用上下文对象传入新的运行会创建全新的包装器；仅复用该对象并不会保留批准状态。`RunState` 也会存储持久决定，因此稍后恢复已暂停的运行时，这些决定可以在 `state.to_string()` / `RunState.from_string(...)` 和 `state.to_json()` / `RunState.from_json(...)` 之间保留。
 
 对于函数工具，持久决定的作用域限定为请求批准的智能体。即使另一个智能体的函数工具名称相同，也不会因此继承该决定。
@@ -21095,6 +21463,14 @@ if __name__ == "__main__":
 [服务器端批准示例](https://github.com/openai/openai-agents-python/blob/main/examples/agent_patterns/human_in_the_loop_server.py)通过 CLI 客户端模拟和仅限单个进程中单个事件循环的存储，展示了此模式。它要求对一批待处理调用中的每个调用都作出决定。该示例会在反序列化和恢复执行之前消费请求，因此失败和取消同样会消费请求。生产应用必须提供身份验证、请求保护、存储保留机制和恢复机制，并在重试之前核对工具副作用；此示例并非可部署的 HTTP 服务。
 
 将 `context` 替换为 `context_override`、设置 `strict_context=True`，或仅移除序列化的批准记录，都无法使不受信任的快照变得安全。其他字段仍会控制恢复后的执行。如果应用通过客户端传输完整快照，则必须在反序列化之前验证其完整性，将其绑定到已授权的用户和运行，并防止重放。此类验证不会加密快照，也不会向客户端隐藏其内容。
+
+### 崩溃后的恢复 {#recovering-after-a-crash}
+
+批准表示允许执行某次工具调用，但不能保证该调用只执行一次。如果工具已经执行了外部操作，而进程在应用保存更新后的运行状态之前停止，那么从先前已批准的快照恢复时，工具可能会再次执行。例如，付款可能已经完成，但保存的快照中没有付款结果的记录。
+
+对于可能产生重大后果的工具操作，应用应为每个逻辑操作分配一个稳定的幂等键，并将该键传给能以原子方式防止操作重复生效的目标系统。重试时沿用同一个键和相同的操作参数，并遵守目标系统规定的幂等键保留期限和重试规则。仅凭批准决定或本地完成标记，无法将外部操作和运行状态的保存合并为一个原子操作。
+
+如果目标系统无法保证幂等性，或原有的幂等保证已失效，请先向目标系统核实操作结果，再考虑重试。常规查询未返回结果并不能证明可以安全重试，因为读取到的数据可能有延迟，之前的请求也可能仍在执行并最终完成。重试前，必须通过权威渠道核实此前的尝试都没有执行该操作，而且也不可能再执行该操作。如果结果仍不确定，应用应将其记为未知，并避免自动重放。
 
 ### 序列化选项 {#serialization-options}
 
@@ -23404,6 +23780,36 @@ if result.interruptions:
 -   如果流式运行因工具审批而停止，请勿将其视为新的轮次。请先完成流的消费，再检查 `result.interruptions`，然后从 `result.to_state()` 恢复。
 -   使用 [`RunConfig.session_input_callback`][agents.run.RunConfig.session_input_callback] 可以自定义如何在下一次模型调用前合并检索到的会话历史记录与新的用户输入。如果你在此处重写了新轮次的条目，则该轮次持久化保存的将是重写后的版本。
 
+### 事件消费者提前退出时的取消与清理 {#stop-when-your-event-consumer-exits-early}
+
+后台运行和事件消费者各有自己的生命周期。如果应用跳出遍历事件的 `async for` 循环、在处理事件时引发异常，或者在消费者处理事件期间取消该消费者，后台运行仍可能继续调用模型和工具。仅用 `aclose()` 关闭事件迭代器会等待运行结束，不会请求取消运行。如果消费者在等待下一个事件时被取消，SDK 则会请求取消运行。因此，不要依赖取消发生的时机来停止不需要的工作。
+
+如果只有一个消费者负责管理本次运行，请在提前退出时显式取消运行并等待清理。下面的示例中，`agent` 是你的智能体，`forward(event)` 是应用的异步事件处理函数。
+
+```python
+from agents import Runner
+
+result = Runner.run_streamed(agent, input="Please tell me 5 jokes.")
+events = result.stream_events()
+exhausted = False
+try:
+    async for event in events:
+        await forward(event)
+    else:
+        exhausted = True
+finally:
+    if not exhausted:
+        result.cancel()
+        await events.aclose()
+        # Use a fresh iterator in case cancellation already closed the original.
+        async for _event in result.stream_events():
+            pass
+```
+
+如果正常遍历完所有事件，结果会保持不变。如果通过 `break` 提前退出、事件处理函数引发异常或消费者被取消，则会进入清理代码块。`cancel()` 会请求取消运行，消费清理阶段的事件流会触发 SDK 的流清理逻辑。无论是 `result.is_complete` 还是清理阶段的事件流结束，都不能保证工具内部所有的异步清理操作已经完成。如果应用依赖这些操作，就必须单独跟踪并等待工具完成清理。
+
+此示例假定只有一个消费者，且异步工具会配合响应取消。在清理期间再次取消，可能会中断清理代码块。如果清理失败，新的异常可能会覆盖原始异常。需要处理这些情况的应用应使用受监督的清理任务，并制定明确的错误处理策略。取消无法撤销工具已经产生的影响。
+
 ## 运行条目事件与智能体事件 {#run-item-events-and-agent-events}
 
 [`RunItemStreamEvent`][agents.stream_events.RunItemStreamEvent] 是更高层级的事件。它们会在一个条目完全生成后通知你。这样一来，你便可以在“消息已生成”“工具已运行”等层级推送进度更新，而不是逐 token 推送。同样，[`AgentUpdatedStreamEvent`][agents.stream_events.AgentUpdatedStreamEvent] 会在当前智能体发生变化时向你提供更新（例如，由任务转移引起的变化）。
@@ -23504,6 +23910,7 @@ SDK 为智能体工作流、沙箱会话、实时会话和语音管线提供确�
 | --- | --- | --- |
 | 返回固定的最终答案 | 带有 `assistant_message()` 的 `ScriptedModel` | [返回固定响应](#return-a-fixed-response) |
 | 执行多轮工具循环 | `function_call()`，后接智能体响应 | [测试工具工作流](#test-a-tool-workflow) |
+| 测试需要批准的工具 | `RunState.approve()` 和 `RunState.reject()` | [测试工具调用的批准与拒绝](#test-tool-approval-and-rejection) |
 | 根据请求选择响应 | `ModelStep.respond()` 或 `responder` 映射 | [根据请求生成响应](#derive-a-response-from-the-request) |
 | 断言运行器发送给模型的内容 | `calls`、`first_call` 或 `last_call` | [检查模型调用](#inspect-model-calls) |
 | 测试流式运行 | 常规响应步骤，或用于精确事件的 `ModelStep.stream()` | [测试流式传输](#test-streaming) |
@@ -23601,6 +24008,59 @@ async def test_tool_workflow() -> None:
 ```
 
 此模式涵盖工具输入验证、执行、结果转换、钩子、安全防护措施以及下一轮模型交互。直接调用 Python 函数会绕过这些 SDK 行为。
+
+### 工具调用的批准与拒绝 {#test-tool-approval-and-rejection}
+
+使用 `ScriptedModel` 请求调用标有 `needs_approval=True` 的退款工具。让工具只在列表中记录订单 ID，不实际退款。验证在恢复运行之前列表始终为空，并确认只有获批的调用才会留下退款记录。
+
+```python
+import pytest
+
+from agents import Agent, RunConfig, Runner
+from agents.decorators import tool
+from agents.testing import ScriptedModel, assistant_message, function_call
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("decision, expected_refunds", [("approve", ["A1"]), ("reject", [])])
+async def test_tool_approval_decision(decision: str, expected_refunds: list[str]) -> None:
+    refunds: list[str] = []
+
+    @tool(needs_approval=True)
+    def issue_refund(order_id: str) -> str:
+        """Refund an order."""
+        refunds.append(order_id)
+        return f"Refunded {order_id}"
+
+    model = ScriptedModel(
+        [
+            [function_call("issue_refund", {"order_id": "A1"}, call_id="call_1")],
+            [assistant_message("Done.")],
+        ]
+    )
+    agent = Agent(name="Support", model=model, tools=[issue_refund])
+    config = RunConfig(tracing_disabled=True)
+
+    first = await Runner.run(agent, "Refund order A1", run_config=config)
+
+    assert len(first.interruptions) == 1
+    interruption = first.interruptions[0]
+    assert interruption.tool_name == "issue_refund"
+    assert refunds == []
+
+    state = first.to_state()
+    if decision == "approve":
+        state.approve(interruption)
+    else:
+        state.reject(interruption)
+
+    assert refunds == []
+    resumed = await Runner.run(agent, state, run_config=config)
+
+    assert refunds == expected_refunds
+    assert resumed.final_output == "Done."
+    model.assert_complete()
+```
 
 ### 基于请求的响应生成 {#derive-a-response-from-the-request}
 
@@ -26956,6 +27416,8 @@ For `ComputerTool`, use `on_safety_check` to accept or reject safety checks retu
 4. Convert the result to a `RunState` with `result.to_state()`, call `state.approve(...)` or `state.reject(...)`, and then resume with `Runner.run(agent, state)` or `Runner.run_streamed(agent, state)`, where `agent` is the original top-level agent for the run.
 5. The resumed run continues where it left off and will re-enter this flow if new approvals are needed.
 
+For a runnable test of both decisions with `ScriptedModel`, see [Test tool approval and rejection](testing.md#test-tool-approval-and-rejection).
+
 Sticky decisions created with `always_approve=True` or `always_reject=True` remain active while the approval-bearing `RunContextWrapper` is reused, including across separate `Runner.run(...)` or `Runner.run_streamed(...)` calls. Passing a plain application context object to a new run creates a fresh wrapper; reusing that object alone does not carry approvals forward. `RunState` also stores sticky decisions, so they survive `state.to_string()` / `RunState.from_string(...)` and `state.to_json()` / `RunState.from_json(...)` when you resume the paused run later.
 
 For function tools, sticky decisions are scoped to the agent that requested approval. A different agent's function tool does not inherit a decision merely because the tool has the same name.
@@ -27525,13 +27987,18 @@ Supported forms:
 - A grouped object: `{"always": {"tool_names": [...]}, "never": {"tool_names": [...]}}`.
 - A synchronous or asynchronous callable with the signature `(run_context, agent, tool) -> bool | Awaitable[bool]`. Return `True` to require approval or `False` to allow the call without approval.
 
+Both the per-tool map and the grouped object match exact MCP tool names. Tools you leave out can run without approval, including tools the server adds later. `"*"` matches only a tool named `*`.
+
+Set `require_approval="always"` to require approval for all tools. To make exceptions, use a callable. This example requires approval for every tool except `list_files`.
+
 ```python
-async with MCPServerStreamableHttp(
+from agents.mcp import MCPServerStreamableHttp
+
+server = MCPServerStreamableHttp(
     name="Filesystem MCP",
     params={"url": "http://localhost:8000/mcp"},
-    require_approval={"always": {"tool_names": ["delete_file"]}},
-) as server:
-    ...
+    require_approval=lambda run_context, agent, tool: tool.name not in {"list_files"},
+)
 ```
 
 The callable receives the current `RunContextWrapper`, the agent, and the original MCP SDK `Tool`, including `tool.annotations`. The callable can use application context or tool metadata to decide whether approval is required. Server-provided annotations are advisory hints; use them to bypass approval only when your application trusts the server's classification.
@@ -29186,6 +29653,10 @@ print(result.final_output)
 
 For tool approval pause/resume patterns, start with the dedicated [Human-in-the-loop guide](human_in_the_loop.md). The integrations below are for durable orchestration when runs may span long waits, retries, or process restarts.
 
+### Apache Airflow
+
+You can use the Agents SDK [Apache Airflow](https://airflow.apache.org/) integration to run agents as Airflow tasks. Your agents can query warehouses and read files from storage buckets through Airflow connections. On retry, the task can reuse results from completed model and function tool calls. You can review tool calls that need approval in the Airflow UI. See the [Airflow integration guide](https://airflow.apache.org/docs/apache-airflow-providers-common-ai/stable/frameworks/openai_agents.html) for setup and supported versions.
+
 ### Dapr
 
 You can use the Agents SDK [Dapr](https://dapr.io) Diagrid integration to run durable, long-running agents that automatically recover from failures and support human-in-the-loop workflows. Dapr is a vendor-neutral, [CNCF](https://cncf.io) workflow orchestrator. Get started with Dapr and OpenAI agents [here](https://docs.diagrid.io/getting-started/quickstarts/ai-agents/?agentframework=openai).
@@ -29534,6 +30005,7 @@ Use them to test orchestration owned by your application and the SDK: tool execu
 | --- | --- | --- |
 | Return a fixed final answer | `ScriptedModel` with `assistant_message()` | [Return a fixed response](#return-a-fixed-response) |
 | Exercise a multi-turn tool loop | `function_call()` followed by an assistant response | [Test a tool workflow](#test-a-tool-workflow) |
+| Test a tool that needs approval | `RunState.approve()` and `RunState.reject()` | [Test tool approval and rejection](#test-tool-approval-and-rejection) |
 | Choose a response from the request | `ModelStep.respond()` or a `responder` mapping | [Derive a response from the request](#derive-a-response-from-the-request) |
 | Assert what the runner sent to the model | `calls`, `first_call`, or `last_call` | [Inspect model calls](#inspect-model-calls) |
 | Test a streamed run | A normal response step, or `ModelStep.stream()` for exact events | [Test streaming](#test-streaming) |
@@ -29631,6 +30103,59 @@ async def test_tool_workflow() -> None:
 ```
 
 This pattern covers tool input validation, execution, result conversion, hooks, guardrails, and the next model turn. Calling the Python function directly would bypass those SDK behaviors.
+
+### Test tool approval and rejection
+
+Use `ScriptedModel` to request a refund from a tool marked with `needs_approval=True`. Have the tool record the order ID in a list instead of issuing a real refund. Check that the list stays empty until you resume the run, and that only the approved call records a refund.
+
+```python
+import pytest
+
+from agents import Agent, RunConfig, Runner
+from agents.decorators import tool
+from agents.testing import ScriptedModel, assistant_message, function_call
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("decision, expected_refunds", [("approve", ["A1"]), ("reject", [])])
+async def test_tool_approval_decision(decision: str, expected_refunds: list[str]) -> None:
+    refunds: list[str] = []
+
+    @tool(needs_approval=True)
+    def issue_refund(order_id: str) -> str:
+        """Refund an order."""
+        refunds.append(order_id)
+        return f"Refunded {order_id}"
+
+    model = ScriptedModel(
+        [
+            [function_call("issue_refund", {"order_id": "A1"}, call_id="call_1")],
+            [assistant_message("Done.")],
+        ]
+    )
+    agent = Agent(name="Support", model=model, tools=[issue_refund])
+    config = RunConfig(tracing_disabled=True)
+
+    first = await Runner.run(agent, "Refund order A1", run_config=config)
+
+    assert len(first.interruptions) == 1
+    interruption = first.interruptions[0]
+    assert interruption.tool_name == "issue_refund"
+    assert refunds == []
+
+    state = first.to_state()
+    if decision == "approve":
+        state.approve(interruption)
+    else:
+        state.reject(interruption)
+
+    assert refunds == []
+    resumed = await Runner.run(agent, state, run_config=config)
+
+    assert refunds == expected_refunds
+    assert resumed.final_output == "Done."
+    model.assert_complete()
+```
 
 ### Derive a response from the request
 
