@@ -7619,6 +7619,10 @@ print(result.final_output)
 
 도구 승인 일시 중지/재개 패턴은 전용 [휴먼인더루프 (HITL) 가이드](human_in_the_loop.md)부터 참고하세요. 아래 통합은 실행이 긴 대기, 재시도 또는 프로세스 재시작에 걸쳐 지속될 수 있는 내구성 오케스트레이션을 위한 것입니다.
 
+### Apache Airflow {#apache-airflow}
+
+Agents SDK [Apache Airflow](https://airflow.apache.org/) 통합을 사용하면 에이전트를 Airflow 태스크로 실행할 수 있습니다. 에이전트는 Airflow 연결을 통해 데이터 웨어하우스에 쿼리를 실행하고 스토리지 버킷에서 파일을 읽을 수 있습니다. 재시도 시 태스크는 이미 완료된 모델 호출과 함수 도구 호출의 결과를 재사용할 수 있습니다. 승인이 필요한 도구 호출은 Airflow UI에서 검토할 수 있습니다. 설정 방법과 지원 버전은 [Airflow 통합 가이드](https://airflow.apache.org/docs/apache-airflow-providers-common-ai/stable/frameworks/openai_agents.html)를 참고하세요.
+
 ### Dapr {#dapr}
 
 Agents SDK [Dapr](https://dapr.io) Diagrid 통합을 사용하면 장애로부터 자동으로 복구되고 휴먼인더루프 (HITL) 워크플로를 지원하는 내구성 있는 장기 실행 에이전트를 실행할 수 있습니다. Dapr은 공급업체 중립적인 [CNCF](https://cncf.io) 워크플로 오케스트레이터입니다. Dapr 및 OpenAI 에이전트는 [여기](https://docs.diagrid.io/getting-started/quickstarts/ai-agents/?agentframework=openai)에서 시작할 수 있습니다.
@@ -23554,6 +23558,10 @@ print(result.final_output)
 
 有关工具审批暂停/恢复模式，请先参阅专门的[人在回路指南](human_in_the_loop.md)。以下集成适用于运行可能经历长时间等待、重试或进程重启的持久编排。
 
+### Apache Airflow {#apache-airflow}
+
+可以使用 Agents SDK的 [Apache Airflow](https://airflow.apache.org/) 集成，将智能体作为 Airflow 任务运行。智能体可以通过 Airflow 连接查询数据仓库，并从存储桶中读取文件。重试时，任务可以复用已完成的模型调用和函数工具调用的结果。你可以在 Airflow 界面中审阅待审批的工具调用。有关设置方法和支持的版本，请参阅[Airflow 集成指南](https://airflow.apache.org/docs/apache-airflow-providers-common-ai/stable/frameworks/openai_agents.html)。
+
 ### Dapr {#dapr}
 
 可以使用 Agents SDK的 [Dapr](https://dapr.io) Diagrid 集成来运行持久的长期智能体，使其能够自动从故障中恢复，并支持人在回路工作流。Dapr 是一个供应商中立的 [CNCF](https://cncf.io) 工作流编排器。请从[此处](https://docs.diagrid.io/getting-started/quickstarts/ai-agents/?agentframework=openai)开始使用 Dapr 和OpenAI智能体。
@@ -27950,7 +27958,6 @@ async def main() -> None:
             "timeout": 10,
         },
         cache_tools_list=True,
-        max_retry_attempts=3,
     ) as server:
         agent = Agent(
             name="Assistant",
@@ -27970,7 +27977,11 @@ The constructor accepts additional options:
 
 - `client_session_timeout_seconds` controls MCP ClientSession read timeouts and defaults to `5` seconds on `MCPServerStdio`, `MCPServerSse`, and `MCPServerStreamableHttp`. Positive finite values representable by `datetime.timedelta` and at least one microsecond set a finite timeout; `None` and `0` disable it. Other values are rejected when the server is constructed.
 - `use_structured_content` toggles whether `tool_result.structured_content` is preferred over textual output.
-- `max_retry_attempts` and `retry_backoff_seconds_base` add automatic retries for `list_tools()` and `call_tool()`.
+- `max_retry_attempts` limits how many times the SDK retries `list_tools()` and `call_tool()` on this server. The default (`0`) disables these retries. `-1` removes the limit.
+
+    If a tool issues a refund and the reply is lost, a retry can issue a second refund. Enable retries only when every tool you call on the server is safe to repeat. For example, a refund tool can reuse the same idempotency key on each attempt if the payment service issues only one refund per key. Otherwise, leave retries off. Before you try again, confirm that the service has finished processing the first request without applying the change.
+
+- `retry_backoff_seconds_base` sets the base delay in seconds for exponential backoff.
 - `retry_backoff_seconds_max` caps the delay between retries in seconds; `None` (the default) leaves exponential backoff uncapped.
 - `max_list_pages` limits successful pages per automatic `list_tools()` or `list_prompts()` call. `None` (the default) applies no page limit. With a positive integer limit, completion on the final permitted page succeeds; further continuation raises `UserError` without returning or caching a partial list.
 - `tool_filter` lets you expose only a subset of tools (see [Tool filtering](#tool-filtering)).
@@ -28037,6 +28048,14 @@ server = MCPServerStreamableHttp(
 ```
 
 If your run context is a Pydantic model, dataclass, or custom class, read the tenant ID with attribute access instead.
+
+### Credentials across handoffs
+
+If two agents share an `MCPServerStreamableHttp` instance with a fixed `Authorization` header in `params["headers"]`, the MCP server receives the same credential before and after a handoff.
+
+If the server needs to tell the agents apart, create a separate `MCPServerStreamableHttp` instance for each agent. Both instances can use the same URL. Give each instance a credential that the server can verify as belonging to that agent. Pass each instance in its agent's `mcp_servers` list.
+
+For every tool call, the MCP server must validate the credential and check whether the caller can use the tool on the requested resource. The client can supply any agent name in `_meta` through `tool_meta_resolver`. Use that unsigned label for logging and never grant access based on it.
 
 ### MCP tool outputs: text, images, and other content
 
