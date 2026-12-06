@@ -14923,18 +14923,15 @@ async with sandbox:
 
 Both runs pass the same SDK conversation session (`session=conversation_session`) and therefore share the same `session.session_id`. As a result, both runs append to one memory conversation file. This is different from the sandbox (`sandbox`), which identifies the live workspace and is not used as the memory conversation ID. Phase 1 sees the accumulated conversation when the sandbox session closes, so it can extract memory from the whole exchange instead of two isolated turns.
 
-If you want multiple `Runner.run(...)` calls to become one memory conversation, pass a stable identifier across those calls. When memory associates a run with a conversation, it resolves in this order:
+To group runs into one memory conversation, reuse the same ID across turns. The SDK checks the `conversation_id` you pass to `Runner.run(...)`, then `session.session_id`, then `RunConfig.group_id`. It trims surrounding whitespace and uses the first nonblank value as the rollout ID. If none is available, it generates a new ID for each run.
 
-1. `conversation_id`, when you pass one to `Runner.run(...)`
-2. `session.session_id`, when you pass an SDK `Session` such as `SQLiteSession`
-3. `RunConfig.group_id`, when neither of the above is present
-4. A generated per-run ID, when no stable identifier is present
+The SDK uses the rollout ID in the transcript filename, `<rollout-id>.jsonl`. The ID must be 1 to 128 ASCII characters, start with a letter or digit, and contain only letters, digits, `.`, `_`, and `-`. If the selected ID is invalid, the run can succeed, but the SDK logs a warning and skips saving the run for memory generation. For example, if you pass `SQLiteSession("team:42")` and `RunConfig(group_id="team-42")`, the SDK selects `team:42` and does not fall back to `team-42`.
+
+On case-insensitive storage, IDs such as `team-A` and `team-a` can mix transcripts in `sessions_dir` or overwrite extracted memories in `memories_dir`. For new sessions, you can assign each conversation a unique opaque ID, such as a lowercase UUID, and reuse it across turns. Changing an existing SQLite session ID selects a different history.
 
 ## Use different layouts to isolate memory for different agents
 
-Memory isolation is based on `MemoryLayoutConfig`, not on agent name. Agents with the same layout and the same memory conversation ID share one memory conversation and one consolidated memory. Agents with different layouts keep separate rollout files, raw memories, `MEMORY.md`, and `memory_summary.md`, even when they share the same sandbox workspace.
-
-Use separate layouts when multiple agents share one sandbox but should not share memory:
+Phase 2 combines lessons across conversations that share a layout, even when their transcripts are separate. To keep memory separate between groups of agents, use `MemoryLayoutConfig` to give each group its own physical directories for both `sessions_dir` and `memories_dir`. Set workspace permissions separately to control who can read or write those files.
 
 ```python
 from agents import SQLiteSession
@@ -27317,7 +27314,7 @@ When a handoff occurs, it's as though the new agent takes over the conversation,
 -   `input_history`: the input history before `Runner.run(...)` started.
 -   `pre_handoff_items`: items generated before the agent turn where the handoff was invoked.
 -   `new_items`: items generated during the current turn, including the handoff call and handoff output items.
--   `input_items`: optional items to forward to the next agent instead of `new_items`, allowing you to filter model input while keeping `new_items` intact for session history.
+-   `input_items`: optional items to forward to the next agent instead of `new_items`, allowing you to filter model input while keeping `new_items` intact for streaming and session history.
 -   `run_context`: the active [`RunContextWrapper`][agents.run_context.RunContextWrapper] at the time the handoff was invoked.
 
 Nested handoff history is available as an opt-in beta and is disabled by default while we stabilize it. When you enable [`RunConfig.nest_handoff_history`][agents.run.RunConfig.nest_handoff_history], the runner compacts summarizable history into ordered assistant summary segments while preserving lossless message items in their original positions. Each generated summary segment uses the `<CONVERSATION HISTORY>` wrapper, and later handoffs flatten earlier generated segments before rebuilding the ordered transcript. Sessions, `RunState`, and `RunResult.to_input_list()` track exact message occurrences moved into this SDK-default history so those occurrences are not appended twice; separate identical messages are still preserved. You can provide your own mapping function via [`RunConfig.handoff_history_mapper`][agents.run.RunConfig.handoff_history_mapper] to return the exact list of input items for the next agent instead of using the built-in segmentation. The opt-in applies only when neither the handoff's `input_filter` nor the active run's `RunConfig.handoff_input_filter` is set, so existing code that already customizes the payload (including the examples in this repository) keeps its current behavior without changes. You can override the nesting behaviour for a single handoff by passing `nest_handoff_history=True` or `False` to [`handoff(...)`][agents.handoffs.handoff], which sets [`Handoff.nest_handoff_history`][agents.handoffs.Handoff.nest_handoff_history]. If you just need to change the wrapper text for generated summary segments, call [`set_conversation_history_wrappers`][agents.handoffs.set_conversation_history_wrappers] before running your agents. Call [`reset_conversation_history_wrappers`][agents.handoffs.reset_conversation_history_wrappers] before a later run when you need to restore the default wrappers.
@@ -27353,6 +27350,8 @@ handoff_obj = handoff(
 1. This will automatically remove all tool-related items from the history when `FAQ agent` is called.
 
 `remove_all_tools` removes structured tool items. It does not redact tool arguments or results already copied into ordinary messages or nested-history summaries. Use a custom input filter to remove or redact those message contents when needed.
+
+With `Runner.run_streamed`, the runner can emit `tool_called` and `handoff_requested` before `remove_all_tools` runs. The filter removes the output items from `new_items`, so you can see those calls without the corresponding `tool_output` and `handoff_occured` events. To track the active agent, read `new_agent` on `agent_updated_stream_event`.
 
 ## Recommended prompts
 
@@ -31139,6 +31138,38 @@ for tool in agent.tools:
     "type": "object"
     }
     ```
+
+### Decorating an async function tool
+
+If the model receives text like `<coroutine object ...>` as a tool result, check your decorator. `functools.wraps` preserves the signature the SDK uses for the input schema. When a plain synchronous wrapper returns a coroutine, the SDK doesn't await it. The model can receive the coroutine's string representation without the tool body running.
+
+Keep `@tool` (or `@function_tool`) outermost. Define the wrapper with `async def` and await the tool function. This decorator checks that the caller supplied a nonblank city name.
+
+```python
+import functools
+
+from agents.decorators import tool
+
+
+def require_city(func):
+    @functools.wraps(func)
+    async def wrapper(city: str):
+        if not city.strip():
+            raise ValueError("A city is required.")
+        return await func(city)
+
+    return wrapper
+
+
+@tool
+@require_city
+async def weather_for_city(city: str) -> str:
+    return f"sunny in {city}"
+```
+
+For `city="Tokyo"`, the model receives `sunny in Tokyo`. If the wrapper opens a transaction, await the function inside the transaction so it stays open while the tool runs.
+
+The async wrapper runs on the event loop. Move blocking work off the event loop with `asyncio.to_thread` if it's safe to run in a worker thread.
 
 ### Returning images or files from function tools
 
