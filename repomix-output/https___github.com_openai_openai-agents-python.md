@@ -87,16 +87,16 @@ async def is_support_request(client: AsyncOpenAI, text: str) -> bool:
 
 OpenAI만 사용하는 대부분의 앱에는 기본 OpenAI 공급자와 함께 문자열 모델 이름을 사용하고 Responses 모델 경로를 유지하는 방식을 권장합니다.
 
-[`Agent`][agents.agent.Agent]에서 모델을 지정하지 않으면 Agents SDK는 비용에 민감한 대규모 에이전트 워크플로를 위해 기본적으로 `reasoning.effort="none"` 및 `verbosity="low"`과 함께 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)을 사용합니다. 최첨단 기능이 필요한 애플리케이션은 `model="gpt-5.6-sol"`을 명시적으로 설정하고 워크로드에 적합한 `model_settings`를 선택할 수 있습니다.
+[`Agent`][agents.agent.Agent]에서 모델을 지정하지 않으면 Agents SDK는 비용에 민감한 대규모 에이전트 워크플로를 위해 기본적으로 `reasoning.effort="none"` 및 `verbosity="low"`과 함께 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)을 사용합니다. 최첨단 기능이 필요한 애플리케이션은 `model="gpt-6.2-sol"`을 명시적으로 설정하고 워크로드에 적합한 `model_settings`를 선택할 수 있습니다.
 
-`gpt-5.6-sol` 같은 다른 모델로 전환하려면 두 가지 방법으로 에이전트를 구성할 수 있습니다.
+`gpt-6.2-sol` 같은 다른 모델로 전환하려면 두 가지 방법으로 에이전트를 구성할 수 있습니다.
 
 ### 기본 모델 {#default-model}
 
 먼저, 사용자 지정 모델을 설정하지 않은 모든 에이전트에 특정 모델을 일관되게 사용하려면 에이전트를 실행하기 전에 `OPENAI_DEFAULT_MODEL` 환경 변수를 설정합니다.
 
 ```bash
-export OPENAI_DEFAULT_MODEL=gpt-5.6-sol
+export OPENAI_DEFAULT_MODEL=gpt-6.2-sol
 python3 my_awesome_agent.py
 ```
 
@@ -113,7 +113,7 @@ agent = Agent(
 result = await Runner.run(
     agent,
     "Hello",
-    run_config=RunConfig(model="gpt-5.6-sol"),
+    run_config=RunConfig(model="gpt-6.2-sol"),
 )
 ```
 
@@ -162,9 +162,9 @@ agent = Agent(
 
 #### ComputerTool 모델 선택 {#computertool-model-selection}
 
-에이전트에 [`ComputerTool`][agents.tool.ComputerTool]이 포함된 경우 실제 Responses 요청의 최종 모델에 따라 SDK가 전송할 컴퓨터 도구 페이로드가 결정됩니다. 에이전트에서 `model`를 설정하지 않으면 일반적인 SDK 모델 선택 우선순위가 적용됩니다. 현재 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)인 SDK 기본 제공 모델은 정식 출시된 기본 제공 `computer` 도구를 지원합니다. `OPENAI_DEFAULT_MODEL` 또는 `RunConfig.model`이 이 기본값을 재정의하면 컴퓨터 사용을 지원하는 모델을 선택합니다. 컴퓨터 사용 워크로드에 다른 기능과 비용 프로필을 선택하려면 에이전트에 `model`을 설정합니다. 예를 들어 `model="gpt-5.6"`은 OpenAI가 GPT-5.6 Sol로 라우팅하는 별칭을 사용합니다. 명시적인 `computer-use-preview` 요청은 이전 `computer_use_preview` 페이로드를 유지합니다.
+에이전트에 [`ComputerTool`][agents.tool.ComputerTool]이 포함된 경우 실제 Responses 요청의 최종 모델에 따라 SDK가 전송할 컴퓨터 도구 페이로드가 결정됩니다. 에이전트에서 `model`을 설정하지 않으면 일반적인 SDK 모델 선택 우선순위가 적용됩니다. 현재 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)인 SDK 기본 제공 모델은 정식 출시된 기본 제공 `computer` 도구를 지원합니다. `OPENAI_DEFAULT_MODEL` 또는 `RunConfig.model`이 이 기본값을 재정의하면 컴퓨터 사용을 지원하는 모델을 선택합니다. 컴퓨터 사용 워크로드에 다른 기능과 비용 프로필을 선택하려면 에이전트에 `model`을 설정합니다. 예를 들어 `model="gpt-6.2-sol"`은 GPT-6.2 Sol을 선택합니다. 명시적인 `computer-use-preview` 요청은 이전 `computer_use_preview` 페이로드를 유지합니다.
 
-프롬프트로 관리되는 호출은 주요 예외입니다. 프롬프트 템플릿이 모델을 지정하고 SDK가 요청에서 `model`을 생략하면, 프롬프트가 어떤 모델을 고정하는지 SDK가 추측하지 않도록 미리보기 호환 컴퓨터 페이로드가 기본값으로 사용됩니다. 해당 흐름에서 정식 출시 경로를 유지하려면 `model="gpt-5.6"` 같은 지원되는 정식 출시 모델을 요청에 명시하거나 `ModelSettings(tool_choice="computer")` 또는 `ModelSettings(tool_choice="computer_use")`로 정식 출시 선택기를 강제합니다.
+프롬프트로 관리되는 호출은 주요 예외입니다. 프롬프트 템플릿이 모델을 지정하고 SDK가 요청에서 `model`을 생략하면, 프롬프트가 어떤 모델을 고정하는지 SDK가 추측하지 않도록 미리보기 호환 컴퓨터 페이로드가 기본값으로 사용됩니다. 해당 흐름에서 정식 출시 경로를 유지하려면 `model="gpt-6.2-sol"` 같은 지원되는 정식 출시 모델을 요청에 명시하거나 `ModelSettings(tool_choice="computer")` 또는 `ModelSettings(tool_choice="computer_use")`로 정식 출시 선택기를 강제합니다.
 
 등록된 [`ComputerTool`][agents.tool.ComputerTool]을 사용하면 `tool_choice="computer"`, `"computer_use"`, `"computer_use_preview"`이 최종 요청 모델과 일치하는 기본 제공 선택기로 정규화됩니다. 등록된 `ComputerTool`이 없으면 이러한 문자열은 계속 일반 함수 이름처럼 동작합니다.
 
@@ -172,7 +172,7 @@ agent = Agent(
 
 #### 비 GPT-5 모델 {#non-gpt-5-models}
 
-사용자 지정 `model_settings` 없이 비 GPT-5 모델 이름을 전달하면 SDK는 모든 모델과 호환되는 일반 `ModelSettings`로 되돌아갑니다.
+GPT-6.2 Sol의 경우 SDK는 기본적으로 텍스트를 간결하게 출력하도록 설정하고 추론 노력 수준은 API가 선택하도록 합니다. 추론 노력 수준을 명시적으로 설정하려면 `ModelSettings(reasoning=Reasoning(effort="low"))`를 전달하세요. SDK는 GPT-5 및 그 이후의 추론 모델 계열에 속하지 않는 모델에 일반 `ModelSettings`를 사용합니다.
 
 ### Responses 전용 도구 기능 {#responses-only-tool-features}
 
@@ -197,7 +197,7 @@ from agents import set_default_openai_responses_transport
 set_default_openai_responses_transport("websocket")
 ```
 
-이는 기본 OpenAI 공급자가 모델 이름을 해석하여 생성한 OpenAI Responses 모델에 적용됩니다. 여기에는 `"gpt-5.6-sol"` 같은 문자열 모델 이름도 포함됩니다.
+이는 기본 OpenAI 공급자가 모델 이름을 해석하여 생성한 OpenAI Responses 모델에 적용됩니다. 여기에는 `"gpt-6.2-sol"` 같은 문자열 모델 이름도 포함됩니다.
 
 전송 방식은 SDK가 모델 이름을 모델 인스턴스로 해석할 때 선택됩니다. 구체적인 [`Model`][agents.models.interface.Model] 객체를 전달하면 전송 방식이 이미 고정되어 있습니다. [`OpenAIResponsesWSModel`][agents.models.openai_responses.OpenAIResponsesWSModel]은 WebSocket을 사용하고, [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel]은 HTTP를 사용하며, [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]은 Chat Completions를 계속 사용합니다. `RunConfig(model_provider=...)`을 전달하면 전역 기본값 대신 해당 공급자가 전송 방식 선택을 제어합니다.
 
@@ -316,7 +316,7 @@ from agents.extensions.experimental.hosted_multi_agent import OpenAIHostedMultiA
 agent = Agent(
     name="Research coordinator",
     instructions="Delegate independent research tasks, then synthesize the findings.",
-    model=OpenAIHostedMultiAgentModel(model="gpt-5.6-sol", config={"max_concurrent_subagents": 3}),
+    model=OpenAIHostedMultiAgentModel(model="gpt-6.2-sol", config={"max_concurrent_subagents": 3}),
 )
 ```
 
@@ -424,7 +424,7 @@ from agents import Agent, Runner, AsyncOpenAI, OpenAIChatCompletionsModel
 spanish_agent = Agent(
     name="Spanish agent",
     instructions="You only speak Spanish.",
-    model="gpt-5-mini",  # (1)!
+    model="gpt-6.2-sol",  # (1)!
 )
 
 english_agent = Agent(
@@ -439,7 +439,7 @@ triage_agent = Agent(
     name="Triage agent",
     instructions="Handoff to the appropriate agent based on the language of the request.",
     handoffs=[spanish_agent, english_agent],
-    model="gpt-5.6-sol",
+    model="gpt-6.2-sol",
 )
 
 
@@ -585,7 +585,7 @@ from agents import Agent, ModelRetrySettings, ModelSettings, retry_policies
 
 agent = Agent(
     name="Assistant",
-    model="gpt-5.6-sol",
+    model="gpt-6.2-sol",
     model_settings=ModelSettings(
         retry=ModelRetrySettings(
             max_retries=4,
@@ -687,7 +687,11 @@ SDK는 기본적으로 Responses API를 사용하지만 다른 많은 LLM 공급
 
 ### Chat Completions 호환성 옵션 {#chat-completions-compatibility-options}
 
-Chat Completions를 통해 라우팅하면 SDK는 Chat Completions에서 전송할 수 없는 Responses 전용 필드를 자동으로 삭제하여 호환성을 유지합니다. 여기에는 `previous_response_id`, `conversation_id`, Responses API의 `prompt` 필드 또는 텍스트 전용이 아닌 도구 출력 등이 포함됩니다. 개발 중 이러한 불일치를 즉시 실패로 처리하려면 OpenAI 공급자에서 엄격한 기능 검증을 활성화합니다.
+Chat Completions 실행을 시작할 때는 `conversation_id`와 `previous_response_id`를 생략하고 `auto_previous_response_id=False`를 유지하세요. 그렇지 않으면 Runner가 대응하는 호출 없이 도구 결과만 보낼 수 있습니다. 실행을 재개할 때 이러한 기본값을 사용하면 `RunState`에 저장된 설정은 변경되지 않습니다.
+
+[여러 실행 사이에 대화 기록을 유지하려면](../running_agents.md#choose-a-memory-strategy) 세션을 사용하거나 다음 사용자 메시지와 함께 `result.to_input_list()`를 전달하세요. `call_model_input_filter`에서 데이터를 가린다면 Runner가 이전 항목을 입력에 포함할 때마다 해당 항목을 확인하세요.
+
+OpenAI Chat Completions 어댑터는 명시적인 대화 ID, 응답 ID 또는 재사용 가능한 프롬프트를 무시할 때 경고합니다. 텍스트가 없는 도구 결과를 다른 값으로 대체할 때도 경고합니다. 이러한 경우 오류를 발생시키려면 `strict_feature_validation=True`를 설정하세요. `auto_previous_response_id=True`만 설정한 새 실행에는 검증할 응답 ID가 없습니다.
 
 ```python
 from agents import Agent, OpenAIProvider, RunConfig, Runner
@@ -723,6 +727,12 @@ provider = OpenAIProvider(
 ```
 
 [`MultiProvider`][agents.MultiProvider]에는 `openai_buffer_streamed_tool_calls=True`를 사용합니다.
+
+### 이후 턴에서 도구 결과가 누락되는 경우 {#missing-tool-results-on-later-turns}
+
+Chat Completions 요청에서 저장된 도구 결과가 누락되면 `await session.get_items()`로 기록을 읽고 `call_id` 값을 `function_call` 항목 간에 비교하세요. 여러 턴에 걸쳐 서로 다른 호출이 같은 ID를 사용하면 Runner가 이전 결과를 생략하고 가장 최근 호출을 잘못된 사용자 메시지에 연결해 전송할 수 있습니다.
+
+공급자나 게이트웨이는 대화에서 새로 생성되는 각 호출에 고유한 ID를 부여하고, 같은 호출을 다시 전송할 때는 원래 ID를 유지해야 합니다. 공급자나 게이트웨이를 업데이트해도 기존 세션 기록은 변경되지 않습니다.
 
 ### structured outputs 지원 {#structured-outputs-support}
 
@@ -5903,7 +5913,6 @@ async def main() -> None:
             "timeout": 10,
         },
         cache_tools_list=True,
-        max_retry_attempts=3,
     ) as server:
         agent = Agent(
             name="Assistant",
@@ -5921,13 +5930,20 @@ asyncio.run(main())
 
 생성자는 다음과 같은 추가 옵션을 받습니다.
 
-- `client_session_timeout_seconds`은 MCP ClientSession 읽기 타임아웃을 제어합니다. `datetime.timedelta`으로 표현 가능하고 1마이크로초 이상인 양의 유한 값은 유한 타임아웃을 설정하며, `None`과 `0`은 이를 비활성화합니다. 그 밖의 값은 서버 생성 시 거부됩니다.
+- `client_session_timeout_seconds`는 MCP ClientSession 읽기 타임아웃을 제어하며, 기본값은 `5`초입니다. 이 기본값은 `MCPServerStdio`, `MCPServerSse`, `MCPServerStreamableHttp`에 적용됩니다. `datetime.timedelta`로 표현 가능하고 1마이크로초 이상인 양의 유한 값은 유한 타임아웃을 설정하며, `None`과 `0`은 이를 비활성화합니다. 그 밖의 값은 서버 생성 시 거부됩니다.
 - `use_structured_content`은 텍스트 출력보다 `tool_result.structured_content`을 우선할지 여부를 전환합니다.
-- `max_retry_attempts`과 `retry_backoff_seconds_base`은 `list_tools()` 및 `call_tool()`에 자동 재시도를 추가합니다.
+- `max_retry_attempts`는 이 서버에서 SDK가 `list_tools()` 및 `call_tool()`을 재시도하는 횟수를 제한합니다. 기본값(`0`)은 이러한 재시도를 비활성화합니다. `-1`은 횟수 제한을 없앱니다.
+
+    도구가 환불을 처리한 뒤 응답이 유실되면 재시도로 환불이 두 번 처리될 수 있습니다. 서버에서 호출하는 모든 도구를 반복 실행해도 안전한 경우에만 재시도를 활성화하세요. 예를 들어 결제 서비스가 같은 멱등성 키에 대해 환불을 한 번만 처리한다면 환불 도구는 시도할 때마다 동일한 키를 재사용할 수 있습니다. 그렇지 않으면 재시도를 비활성화한 상태로 두세요. 다시 시도하기 전에 서비스가 첫 번째 요청의 처리를 끝냈고 해당 변경 사항은 적용하지 않았음을 확인하세요.
+
+- `retry_backoff_seconds_base`는 지수 백오프의 기본 지연 시간을 초 단위로 설정합니다.
+- `retry_backoff_seconds_max`는 재시도 사이의 최대 지연 시간을 초 단위로 설정합니다. 기본값인 `None`은 지수 백오프의 상한을 두지 않습니다.
+- `max_list_pages`는 자동 `list_tools()` 또는 `list_prompts()` 호출 한 번당 성공적으로 가져올 수 있는 페이지 수를 제한합니다. 기본값인 `None`은 페이지 수를 제한하지 않습니다. 양의 정수로 제한하면 마지막 허용 페이지에서 목록을 모두 가져온 경우에는 성공합니다. 이후 페이지를 더 가져와야 한다면 부분 목록을 반환하거나 캐시하지 않고 `UserError`를 발생시킵니다.
 - `tool_filter`을 사용하면 일부 도구만 노출할 수 있습니다([도구 필터링](#tool-filtering) 참고).
 - `require_approval`은 로컬 MCP 도구에서 휴먼인더루프 승인 정책을 활성화합니다.
 - `failure_error_function`은 모델에 표시되는 MCP 도구 실패 메시지를 사용자 지정합니다. 대신 오류를 발생시키려면 `None`으로 설정하세요.
 - `tool_meta_resolver`은 `call_tool()` 전에 호출별 MCP `_meta` 페이로드를 삽입합니다.
+- `custom_data_extractor`는 `MCPToolCustomDataContext`를 받아 MCP 도구 출력 항목을 내보낼 때 사용할 SDK 전용 사용자 지정 데이터를 반환합니다.
 
 ### 로컬 MCP 서버의 승인 정책 {#approval-policies-for-local-mcp-servers}
 
@@ -5941,13 +5957,18 @@ asyncio.run(main())
 - 그룹화된 객체: `{"always": {"tool_names": [...]}, "never": {"tool_names": [...]}}`
 - `(run_context, agent, tool) -> bool | Awaitable[bool]` 시그니처를 사용하는 동기 또는 비동기 callable. 승인을 요구하려면 `True`을 반환하고, 승인 없이 호출을 허용하려면 `False`을 반환합니다.
 
+도구별 맵과 그룹화된 객체는 모두 정확히 일치하는 MCP 도구 이름에만 적용됩니다. 나열하지 않은 도구는 서버가 나중에 추가한 도구까지 포함하여 승인 없이 실행될 수 있습니다. `"*"`는 이름이 `*`인 도구 하나에만 일치합니다.
+
+`require_approval="always"`로 설정하면 모든 도구에 승인을 요구합니다. 예외를 두려면 호출 가능 함수를 사용하세요. 다음 예제는 `list_files`를 제외한 모든 도구에 승인을 요구합니다.
+
 ```python
-async with MCPServerStreamableHttp(
+from agents.mcp import MCPServerStreamableHttp
+
+server = MCPServerStreamableHttp(
     name="Filesystem MCP",
     params={"url": "http://localhost:8000/mcp"},
-    require_approval={"always": {"tool_names": ["delete_file"]}},
-) as server:
-    ...
+    require_approval=lambda run_context, agent, tool: tool.name not in {"list_files"},
+)
 ```
 
 callable은 현재 `RunContextWrapper`, 에이전트 및 `tool.annotations`을 포함하는 원래 MCP SDK `Tool`를 받습니다. callable은 애플리케이션 컨텍스트 또는 도구 메타데이터를 사용하여 승인 필요 여부를 결정할 수 있습니다. 서버가 제공하는 주석은 참고용 힌트입니다. 애플리케이션이 서버의 분류를 신뢰하는 경우에만 승인 생략에 사용하세요.
@@ -5982,6 +6003,14 @@ server = MCPServerStreamableHttp(
 ```
 
 실행 컨텍스트가 Pydantic 모델, 데이터 클래스 또는 사용자 지정 클래스인 경우 속성 접근을 사용하여 테넌트 ID를 읽으세요.
+
+### 핸드오프 전후의 자격 증명 {#credentials-across-handoffs}
+
+두 에이전트가 `MCPServerStreamableHttp` 인스턴스 하나를 공유하고 `Authorization` 헤더 값을 `params["headers"]`에 고정해 두면, MCP 서버는 핸드오프 전후에 동일한 자격 증명을 받습니다.
+
+서버가 두 에이전트를 구분해야 한다면 에이전트마다 별도의 `MCPServerStreamableHttp` 인스턴스를 생성하세요. 두 인스턴스는 같은 URL을 사용할 수 있습니다. 각 인스턴스에 자격 증명을 지정하되, 서버가 그 자격 증명이 해당 에이전트의 것인지 검증할 수 있어야 합니다. 각 에이전트의 `mcp_servers` 목록에 해당 인스턴스를 전달하세요.
+
+도구를 호출할 때마다 MCP 서버는 자격 증명을 검증하고 호출자가 요청한 리소스에서 해당 도구를 사용할 권한이 있는지 확인해야 합니다. 클라이언트는 `_meta`에 임의의 에이전트 이름을 넣을 수 있으며, 이때 `tool_meta_resolver`를 사용합니다. 이 서명되지 않은 레이블은 로깅에만 사용하고, 이를 근거로 접근 권한을 부여해서는 안 됩니다.
 
 ### MCP 도구 출력: 텍스트, 이미지 및 기타 콘텐츠 {#mcp-tool-outputs-text-images-and-other-content}
 
@@ -6037,6 +6066,7 @@ async with MCPServerStdio(
         "command": "npx",
         "args": ["-y", "@modelcontextprotocol/server-filesystem", str(samples_dir)],
     },
+    client_session_timeout_seconds=30,
 ) as server:
     agent = Agent(
         name="Assistant",
@@ -6046,6 +6076,12 @@ async with MCPServerStdio(
     result = await Runner.run(agent, "List the files available to you.")
     print(result.final_output)
 ```
+
+!!! tip "패키지 실행기의 콜드 스타트"
+
+    `npx -y`나 `uvx` 같은 패키지 실행기는 MCP 서버가 시작되기 전에 패키지를 다운로드할 수 있습니다. 연결을 설정하는 동안 다운로드에 시간을 쓰지 않도록 연결하기 전에 패키지를 설치하세요.
+
+    위 예제에서는 초기화와 이후 세션 요청에 더 많은 시간을 허용하도록 `client_session_timeout_seconds`를 늘립니다. MCP Python SDK v1에서는 이 설정으로 초기화 중 패키지를 다운로드할 시간도 확보할 수 있습니다. MCP Python SDK v2에서는 최초 `server/discover` 요청에 별도의 타임아웃이 있으며, 이 설정으로 변경할 수 없습니다. v2의 콜드 스타트가 느리다면 패키지를 미리 설치하세요. 세션 타임아웃만 늘려서는 연결 설정의 모든 단계를 제어할 수 없습니다.
 
 ## 5. MCP 서버 관리자 {#5-mcp-server-manager}
 
@@ -6206,6 +6242,8 @@ agent = Agent(
 ## 캐싱 {#caching}
 
 모든 에이전트 실행은 각 MCP 서버에서 `list_tools()`을 호출합니다. 원격 서버로 인해 지연 시간이 눈에 띄게 늘어날 수 있으므로 모든 MCP 서버 클래스는 `cache_tools_list` 옵션을 제공합니다. 도구 정의가 자주 변경되지 않는다고 확신하는 경우에만 `True`으로 설정하세요. 나중에 새 목록을 강제로 가져오려면 서버 인스턴스에서 `invalidate_tools_cache()`을 호출하세요.
+
+`cache_tools_list=False`인 경우에도 `call_tool()`은 마지막으로 가져온 도구 목록으로 필수 인수를 확인할 수 있습니다. 같은 서버 인스턴스를 다시 연결했다면 `await server.list_tools()`를 실행한 뒤 `server.call_tool()`을 직접 호출하세요. 동적 도구 필터를 사용하는 경우 `run_context`와 `agent`를 `list_tools()`에 전달하세요.
 
 캐싱이 활성화되면 각 `list_tools()` 결과에는 중첩된 입력 스키마를 포함하여 캐시된 도구 정의와 분리된 복사본이 들어 있습니다. 동적 도구 필터 콜백도 분리된 복사본을 검사합니다. 따라서 반환된 도구나 필터가 받은 도구를 변경해도 서버의 캐시된 스키마 또는 이후 `list_tools()` 결과는 변경되지 않습니다.
 
@@ -7518,6 +7556,53 @@ Runner는 준비된 입력 목록의 복사본을 훅에 전달하므로 호출�
 
 ## 오류 및 복구 {#errors-and-recovery}
 
+### 반복 실행 시 이벤트 루프 오류 {#event-loop-errors-in-repeated-runs}
+
+실행 중 `Event loop is closed` 또는 `bound to a different event loop` 오류가 발생하면 HTTP 클라이언트가 다른 루프의 연결을 재사용했을 수 있습니다. 서버가 이미 요청을 처리했을 수도 있으므로 재시도하기 전에 처리 결과를 확인하세요.
+
+가능하면 `asyncio.run()`은 한 번만 호출하고, 각 프롬프트는 해당 루프에서 `await Runner.run(...)`으로 실행하세요.
+
+워커마다 별도의 루프가 필요하면 각 루프에서 OpenAI 클라이언트를 생성하고 닫으세요. 다음 예제는 HTTP를 사용하며 환경 변수에서 `OPENAI_API_KEY`를 읽습니다.
+
+```python
+import asyncio
+
+from openai import AsyncOpenAI
+
+from agents import Agent, RunConfig, Runner
+from agents.models.openai_provider import OpenAIProvider
+
+
+async def run_batch(prompts):
+    async with AsyncOpenAI() as client:
+        config = RunConfig(
+            model_provider=OpenAIProvider(
+                openai_client=client, use_responses_websocket=False
+            )
+        )
+        agent = Agent(name="Assistant")
+        outputs = []
+        for prompt in prompts:
+            result = await Runner.run(agent, prompt, run_config=config)
+            outputs.append(result.final_output)
+        return outputs
+
+
+if __name__ == "__main__":
+    print(asyncio.run(run_batch(["Hello", "Goodbye"])))
+```
+
+동기 워커에서는 이 헬퍼를 호출하세요.
+
+```python
+def run_worker(prompt):
+    return asyncio.run(run_batch([prompt]))
+```
+
+비동기 워커에서는 `await run_batch(prompts)`를 사용하세요. 스트리밍할 때는 클라이언트가 닫히기 전에 스트림을 끝까지 읽으세요.
+
+`RunConfig.model_provider`는 모델 이름에 해당하는 모델을 찾습니다. `OpenAIResponsesModel` 인스턴스를 직접 전달하는 경우에는 `async with` 블록 안에서 생성하고 동일한 클라이언트를 전달하세요. 공급자는 기존 모델의 클라이언트를 교체할 수 없습니다.
+
 ### 오류 처리기 {#error-handlers}
 
 모든 `Runner` 진입점은 오류 종류를 키로 사용하는 딕셔너리인 `error_handlers`를 받습니다. 지원되는 키는 `"max_turns"`, `"model_refusal"` 및 `"invalid_final_output"`입니다. 해당 오류로 실행을 종료하는 대신 제어된 최종 출력을 반환하려면 이를 사용하세요.
@@ -8703,7 +8788,7 @@ crm_tools = tool_namespace(
 
 agent = Agent(
     name="Operations assistant",
-    model="gpt-5.6-sol",
+    model="gpt-6.2-sol",
     instructions="Load the crm namespace before using CRM tools.",
     tools=[*crm_tools, ToolSearchTool()],
 )
@@ -8798,7 +8883,7 @@ csv_skill: ShellToolSkillReference = {
 
 agent = Agent(
     name="Container shell agent",
-    model="gpt-5.6-sol",
+    model="gpt-6.2-sol",
     instructions="Use the mounted skill when helpful.",
     tools=[
         ShellTool(
@@ -8864,16 +8949,16 @@ print(result.final_output)
 
 `ComputerTool`은 여전히 로컬 하네스입니다. 사용자가 [`Computer`][agents.computer.Computer] 또는 [`AsyncComputer`][agents.computer.AsyncComputer] 구현을 제공하면 SDK가 해당 하네스를 OpenAI Responses API 컴퓨터 표면에 매핑합니다.
 
-[`Agent`][agents.agent.Agent]가 `model`를 설정하지 않으면 일반적인 SDK 모델 선택 우선순위가 적용됩니다. 현재 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)인 기본 제공 SDK 기본값은 컴퓨터 사용을 지원합니다. `OPENAI_DEFAULT_MODEL` 또는 `RunConfig.model`이 해당 기본값을 재정의하는 경우 컴퓨터 사용을 지원하는 모델을 선택하세요. 컴퓨터 사용 워크로드에 대해 다른 기능 및 비용 프로필을 선택하려면 에이전트에 `model`을 설정하세요. 아래 예제에서는 OpenAI가 GPT-5.6 Sol로 라우팅하는 [`gpt-5.6`](https://developers.openai.com/api/docs/models/gpt-5.6) 별칭을 사용합니다. 대신 [GPT-5.6 Terra](https://developers.openai.com/api/docs/models/gpt-5.6-terra) 또는 [GPT-5.6 Luna](https://developers.openai.com/api/docs/models/gpt-5.6-luna)처럼 컴퓨터 사용을 지원하는 다른 모델을 선택할 수 있습니다.
+[`Agent`][agents.agent.Agent]가 `model`을 설정하지 않으면 일반적인 SDK 모델 선택 우선순위가 적용됩니다. 현재 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)인 기본 제공 SDK 기본값은 컴퓨터 사용을 지원합니다. `OPENAI_DEFAULT_MODEL` 또는 `RunConfig.model`이 해당 기본값을 재정의하는 경우 컴퓨터 사용을 지원하는 모델을 선택하세요. 컴퓨터 사용 워크로드에 대해 다른 기능 및 비용 프로필을 선택하려면 에이전트에 `model`을 설정하세요. 아래 예제에서는 [`gpt-6.2-sol`](https://developers.openai.com/api/docs/models/gpt-6.2-sol)을 사용합니다. 대신 [GPT-5.6 Terra](https://developers.openai.com/api/docs/models/gpt-5.6-terra) 또는 [GPT-5.6 Luna](https://developers.openai.com/api/docs/models/gpt-5.6-luna)처럼 컴퓨터 사용을 지원하는 다른 모델을 선택할 수 있습니다.
 
-`gpt-5.6`처럼 GA 기본 제공 컴퓨터 도구를 지원하는 모델에 명시적으로 요청하면 SDK가 `{"type": "computer"}` 페이로드를 전송합니다. 이전 `computer-use-preview` 모델에 대한 요청에서는 SDK가 계속 미리 보기 페이로드 `{"type": "computer_use_preview", "environment": ..., "display_width": ..., "display_height": ...}`을 전송합니다. 이는 플랫폼의 [`computer-use-preview`에서 마이그레이션](https://developers.openai.com/api/docs/guides/tools-computer-use-integration#migration-from-computer-use-preview)을 따릅니다.
+`gpt-6.2-sol`처럼 GA 기본 제공 컴퓨터 도구를 지원하는 모델에 명시적으로 요청하면 SDK가 `{"type": "computer"}` 페이로드를 전송합니다. 이전 `computer-use-preview` 모델에 대한 요청에서는 SDK가 계속 미리 보기 페이로드 `{"type": "computer_use_preview", "environment": ..., "display_width": ..., "display_height": ...}`을 전송합니다. 이는 플랫폼의 [`computer-use-preview`에서 마이그레이션](https://developers.openai.com/api/docs/guides/tools-computer-use-integration#migration-from-computer-use-preview)을 따릅니다.
 
--   모델: `computer-use-preview` -> `gpt-5.6-sol`
+-   모델: `computer-use-preview` -> `gpt-6.2-sol`
 -   도구 선택자: `computer_use_preview` -> `computer`
 -   컴퓨터 호출 형태: `computer_call`당 하나의 `action` -> `computer_call`의 일괄 처리된 `actions[]`
 -   잘림: 미리 보기 경로에서 `ModelSettings(truncation="auto")` 필수 -> GA 경로에서는 필수 아님
 
-SDK는 실제 Responses 요청의 유효 모델에 따라 해당 전송 형식을 선택합니다. 프롬프트 템플릿을 사용하고 프롬프트가 모델을 소유하므로 요청에서 `model`를 생략하는 경우, `model="gpt-5.6"`와 같이 지원되는 GA 모델을 명시하거나 `ModelSettings(tool_choice="computer")` 또는 `ModelSettings(tool_choice="computer_use")`로 GA 선택자를 강제하지 않는 한 SDK는 미리 보기 호환 컴퓨터 페이로드를 유지합니다.
+SDK는 실제 Responses 요청의 유효 모델에 따라 해당 전송 형식을 선택합니다. 프롬프트 템플릿을 사용하고 프롬프트가 모델을 소유하므로 요청에서 `model`를 생략하는 경우, `model="gpt-6.2-sol"`와 같이 지원되는 GA 모델을 명시하거나 `ModelSettings(tool_choice="computer")` 또는 `ModelSettings(tool_choice="computer_use")`로 GA 선택자를 강제하지 않는 한 SDK는 미리 보기 호환 컴퓨터 페이로드를 유지합니다.
 
 [`ComputerTool`][agents.tool.ComputerTool]이 있는 경우 `tool_choice="computer"`, `"computer_use"`, `"computer_use_preview"`이 모두 허용되며 유효 요청 모델에 맞는 기본 제공 선택자로 정규화됩니다. `ComputerTool`가 없으면 이러한 문자열은 계속 일반 함수 이름처럼 동작합니다.
 
@@ -8927,7 +9012,7 @@ agent = Agent(
         ComputerTool(computer=NoopComputer()),
     ],
     # Optional: omit this argument to use the configured or built-in default model.
-    model="gpt-5.6",
+    model="gpt-6.2-sol",
 )
 ```
 
@@ -9098,6 +9183,38 @@ for tool in agent.tools:
     "type": "object"
     }
     ```
+
+### 비동기 함수 도구에 데코레이터 적용 {#decorating-an-async-function-tool}
+
+모델이 도구 결과로 `<coroutine object ...>`와 같은 텍스트를 받으면 데코레이터를 확인하세요. `functools.wraps`는 SDK가 입력 스키마에 사용하는 함수 시그니처를 보존합니다. 일반 동기 래퍼가 코루틴을 반환하면 SDK는 코루틴을 await하지 않습니다. 도구 본문이 실행되지 않은 채 모델이 코루틴의 문자열 표현을 받을 수 있습니다.
+
+가장 바깥쪽에 `@tool`(또는 `@function_tool`)을 두세요. 래퍼를 `async def`로 정의하고 도구 함수를 await하세요. 이 데코레이터는 호출자가 도시 이름을 제공했는지 확인하고, 빈 문자열이나 공백만 있는 값은 거부합니다.
+
+```python
+import functools
+
+from agents.decorators import tool
+
+
+def require_city(func):
+    @functools.wraps(func)
+    async def wrapper(city: str):
+        if not city.strip():
+            raise ValueError("A city is required.")
+        return await func(city)
+
+    return wrapper
+
+
+@tool
+@require_city
+async def weather_for_city(city: str) -> str:
+    return f"sunny in {city}"
+```
+
+`city="Tokyo"`인 경우 모델은 `sunny in Tokyo`를 받습니다. 래퍼에서 트랜잭션을 연다면 트랜잭션 안에서 함수를 await하세요. 그러면 도구가 실행되는 동안 트랜잭션이 열린 상태로 유지됩니다.
+
+비동기 래퍼는 이벤트 루프에서 실행됩니다. 워커 스레드에서 실행해도 안전한 블로킹 작업은 `asyncio.to_thread`를 사용하여 이벤트 루프 밖에서 실행하세요.
 
 ### 함수 도구의 이미지 또는 파일 반환 {#returning-images-or-files-from-function-tools}
 
@@ -10780,7 +10897,11 @@ The SDK uses the Responses API by default, but many other LLM providers still do
 
 ### Chat Completions compatibility options
 
-When you route through Chat Completions, the SDK preserves compatibility by silently dropping Responses-only fields that Chat Completions cannot send, such as `previous_response_id`, `conversation_id`, the Responses API `prompt` field, or tool outputs that are not text-only. If you want those mismatches to fail fast during development, enable strict feature validation on the OpenAI provider:
+When you start a Chat Completions run, omit `conversation_id` and `previous_response_id` and keep `auto_previous_response_id=False`. Otherwise, the runner can send a tool result without the matching call. On resume, these defaults leave the settings saved in `RunState` unchanged.
+
+To [keep history across runs](../running_agents.md#choose-a-memory-strategy), use a session or pass `result.to_input_list()` with the next user message. If you redact data in `call_model_input_filter`, check earlier items each time the runner includes them.
+
+The OpenAI Chat Completions adapter warns when it ignores an explicit conversation ID, response ID, or reusable prompt. It also warns when it replaces a tool result that has no text. Set `strict_feature_validation=True` to raise an error in these cases. With `auto_previous_response_id=True` alone, a fresh run has no response ID to validate.
 
 ```python
 from agents import Agent, OpenAIProvider, RunConfig, Runner
@@ -10816,6 +10937,12 @@ provider = OpenAIProvider(
 ```
 
 For [`MultiProvider`][agents.MultiProvider], use `openai_buffer_streamed_tool_calls=True`.
+
+### Missing tool results on later turns
+
+If a Chat Completions request omits a saved tool result, use `await session.get_items()` to compare the `call_id` values on the `function_call` items. When different calls share an ID across turns, the runner can omit earlier results and send the latest call under the wrong user message.
+
+The provider or gateway should assign a unique ID to each new call in the conversation and keep the original ID when replaying the same call. Updating the provider or gateway leaves existing session history unchanged.
 
 ### Structured outputs support
 
@@ -13557,6 +13684,8 @@ Use this page to choose where sandbox work should run. In most cases, the `Sandb
 
     On macOS, this backend uses `sandbox-exec` to apply filesystem restrictions. Those restrictions do not provide network isolation or the same boundary as a container.
 
+    To set a 30-second timeout for a command, use `await session.exec(command, timeout=30)`. When that timeout expires, Unix-local tries to stop the command's process group and raises `ExecTimeoutError`. If your code or `asyncio.wait_for()` cancels the call first, the command can keep running and changing files.
+
     Use Unix-local for trusted local development or within an externally isolated environment. For untrusted commands, including commands influenced by untrusted inputs, choose an appropriately configured Docker or hosted sandbox, or provide external isolation. Review the selected environment's permissions, mounts, credentials, and network access for your workload.
 
 ## Local clients
@@ -15639,6 +15768,8 @@ The workflow forwards the same context object to every agent run that it starts,
 
 ### Configure OpenAI speech models
 
+OpenAI will shut down `gpt-4o-mini-tts`, the default text-to-speech model for `VoicePipeline`, on **January 6, 2027**. The [recommended replacement](https://developers.openai.com/api/docs/guides/text-to-speech), `gpt-realtime-2.1-mini`, requires the Realtime API. If you pass a model name as `tts_model`, the default OpenAI provider still uses the Speech API. To keep your workflow, implement [`TTSModel`][agents.voice.model.TTSModel] and pass an instance as `tts_model`.
+
 Pass [`STTModelSettings`][agents.voice.model.STTModelSettings] and [`TTSModelSettings`][agents.voice.model.TTSModelSettings] through `VoicePipelineConfig` to configure the default OpenAI speech models:
 
 ```python
@@ -16024,16 +16155,16 @@ async def is_support_request(client: AsyncOpenAI, text: str) -> bool:
 
 对于大多数仅使用OpenAI的应用，推荐使用默认OpenAI提供商中的字符串模型名称，并继续使用 Responses 模型路径。
 
-当 [`Agent`][agents.agent.Agent] 未指定模型时，Agents SDK 默认使用 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)，并采用 `reasoning.effort="none"` 和 `verbosity="low"`，适用于成本敏感、高吞吐量的智能体工作流。需要前沿能力的应用程序可以显式设置 `model="gpt-5.6-sol"`，并选择适合工作负载的 `model_settings`。
+当 [`Agent`][agents.agent.Agent] 未指定模型时，Agents SDK 默认使用 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)，并采用 `reasoning.effort="none"` 和 `verbosity="low"`，适用于成本敏感、高吞吐量的智能体工作流。需要前沿能力的应用程序可以显式设置 `model="gpt-6.2-sol"`，并选择适合工作负载的 `model_settings`。
 
-如果要切换到 `gpt-5.6-sol` 等其他模型，有两种方式可以配置智能体。
+如果要切换到 `gpt-6.2-sol` 等其他模型，有两种方式可以配置智能体。
 
 ### 默认模型 {#default-model}
 
 首先，如果您希望所有未设置自定义模型的智能体始终使用特定模型，请在运行智能体之前设置 `OPENAI_DEFAULT_MODEL` 环境变量。
 
 ```bash
-export OPENAI_DEFAULT_MODEL=gpt-5.6-sol
+export OPENAI_DEFAULT_MODEL=gpt-6.2-sol
 python3 my_awesome_agent.py
 ```
 
@@ -16050,7 +16181,7 @@ agent = Agent(
 result = await Runner.run(
     agent,
     "Hello",
-    run_config=RunConfig(model="gpt-5.6-sol"),
+    run_config=RunConfig(model="gpt-6.2-sol"),
 )
 ```
 
@@ -16099,9 +16230,9 @@ agent = Agent(
 
 #### ComputerTool 模型选择 {#computertool-model-selection}
 
-如果智能体包含 [`ComputerTool`][agents.tool.ComputerTool]，则实际 Responses 请求上的有效模型决定 SDK 发送哪种计算机工具负载。当智能体未设置 `model` 时，将应用正常的 SDK 模型选择优先级。SDK 当前内置的默认模型 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna) 支持正式发布的内置 `computer` 工具。如果 `OPENAI_DEFAULT_MODEL` 或 `RunConfig.model` 覆盖了该默认值，请选择支持计算机操作的模型。如果希望为计算机操作工作负载选择不同的能力和成本配置，请在智能体上设置 `model`；例如，`model="gpt-5.6"` 使用由OpenAI路由至 GPT-5.6 Sol 的别名。显式的 `computer-use-preview` 请求仍使用较旧的 `computer_use_preview` 负载。
+如果智能体包含 [`ComputerTool`][agents.tool.ComputerTool]，则实际 Responses 请求上的有效模型决定 SDK 发送哪种计算机工具负载。当智能体未设置 `model` 时，将应用正常的 SDK 模型选择优先级。SDK 当前内置的默认模型 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna) 支持正式发布的内置 `computer` 工具。如果 `OPENAI_DEFAULT_MODEL` 或 `RunConfig.model` 覆盖了该默认值，请选择支持计算机操作的模型。如果希望为计算机操作工作负载选择不同的能力和成本配置，请在智能体上设置 `model`。例如，`model="gpt-6.2-sol"` 会选择 GPT-6.2 Sol。显式的 `computer-use-preview` 请求仍使用较旧的 `computer_use_preview` 负载。
 
-由提示词管理的调用是主要例外。如果提示词模板指定了模型，而 SDK 从请求中省略了 `model`，SDK 会默认使用与预览版兼容的计算机负载，以免猜测提示词固定了哪个模型。要在此流程中继续使用正式发布路径，可以在请求中显式指定受支持的正式发布模型（例如 `model="gpt-5.6"`），或者使用 `ModelSettings(tool_choice="computer")` 或 `ModelSettings(tool_choice="computer_use")` 强制选择正式发布版本。
+由提示词管理的调用是主要例外。如果提示词模板指定了模型，而 SDK 从请求中省略了 `model`，SDK 会默认使用与预览版兼容的计算机负载，以免猜测提示词固定了哪个模型。要在此流程中继续使用正式发布路径，可以在请求中显式指定受支持的正式发布模型（例如 `model="gpt-6.2-sol"`），或者使用 `ModelSettings(tool_choice="computer")` 或 `ModelSettings(tool_choice="computer_use")` 强制选择正式发布版本。
 
 注册 [`ComputerTool`][agents.tool.ComputerTool] 后，`tool_choice="computer"`、`"computer_use"` 和 `"computer_use_preview"` 会被规范化为与有效请求模型匹配的内置选择器。如果未注册 `ComputerTool`，这些字符串会继续像普通函数名称一样工作。
 
@@ -16109,7 +16240,7 @@ agent = Agent(
 
 #### 非 GPT-5 模型 {#non-gpt-5-models}
 
-如果传入非 GPT-5 模型名称且没有自定义 `model_settings`，SDK 会恢复为与任何模型兼容的通用 `ModelSettings`。
+对于 GPT-6.2 Sol，SDK 默认将文本详细程度设为较低，并让 API 选择推理强度。传入 `ModelSettings(reasoning=Reasoning(effort="low"))` 可显式设置推理强度。对于不属于 GPT-5 及更新版本推理模型系列的模型，SDK 使用通用的 `ModelSettings`。
 
 ### 仅限 Responses 的工具功能 {#responses-only-tool-features}
 
@@ -16134,7 +16265,7 @@ from agents import set_default_openai_responses_transport
 set_default_openai_responses_transport("websocket")
 ```
 
-这会影响默认OpenAI提供商解析模型名称时产生的 OpenAI Responses 模型，包括 `"gpt-5.6-sol"` 等字符串模型名称。
+这会影响默认OpenAI提供商解析模型名称时产生的 OpenAI Responses 模型，包括 `"gpt-6.2-sol"` 等字符串模型名称。
 
 SDK 将模型名称解析为模型实例时会选择传输方式。如果传入具体的 [`Model`][agents.models.interface.Model] 对象，其传输方式已固定：[`OpenAIResponsesWSModel`][agents.models.openai_responses.OpenAIResponsesWSModel] 使用 WebSocket，[`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 使用 HTTP，而 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 继续使用 Chat Completions。如果传入 `RunConfig(model_provider=...)`，则由该提供商控制传输选择，而不是使用全局默认设置。
 
@@ -16253,7 +16384,7 @@ from agents.extensions.experimental.hosted_multi_agent import OpenAIHostedMultiA
 agent = Agent(
     name="Research coordinator",
     instructions="Delegate independent research tasks, then synthesize the findings.",
-    model=OpenAIHostedMultiAgentModel(model="gpt-5.6-sol", config={"max_concurrent_subagents": 3}),
+    model=OpenAIHostedMultiAgentModel(model="gpt-6.2-sol", config={"max_concurrent_subagents": 3}),
 )
 ```
 
@@ -16361,7 +16492,7 @@ from agents import Agent, Runner, AsyncOpenAI, OpenAIChatCompletionsModel
 spanish_agent = Agent(
     name="Spanish agent",
     instructions="You only speak Spanish.",
-    model="gpt-5-mini",  # (1)!
+    model="gpt-6.2-sol",  # (1)!
 )
 
 english_agent = Agent(
@@ -16376,7 +16507,7 @@ triage_agent = Agent(
     name="Triage agent",
     instructions="Handoff to the appropriate agent based on the language of the request.",
     handoffs=[spanish_agent, english_agent],
-    model="gpt-5.6-sol",
+    model="gpt-6.2-sol",
 )
 
 
@@ -16522,7 +16653,7 @@ from agents import Agent, ModelRetrySettings, ModelSettings, retry_policies
 
 agent = Agent(
     name="Assistant",
-    model="gpt-5.6-sol",
+    model="gpt-6.2-sol",
     model_settings=ModelSettings(
         retry=ModelRetrySettings(
             max_retries=4,
@@ -16624,7 +16755,11 @@ SDK 默认使用 Responses API，但许多其他 LLM 提供商仍不支持它。
 
 ### Chat Completions 兼容性选项 {#chat-completions-compatibility-options}
 
-通过 Chat Completions 路由时，SDK 会静默丢弃 Chat Completions 无法发送的仅限 Responses 字段，以保持兼容性，例如 `previous_response_id`、`conversation_id`、Responses API 的 `prompt` 字段，或并非纯文本的工具输出。如果希望在开发过程中让这些不匹配快速失败，请在OpenAI提供商上启用严格功能验证：
+开始 Chat Completions 运行时，请省略 `conversation_id` 和 `previous_response_id`，并保持 `auto_previous_response_id=False`。否则，Runner 可能会发送工具结果，却没有发送对应的调用。恢复运行时，这些默认值不会改变 `RunState` 中保存的设置。
+
+如需[跨运行保留历史记录](../running_agents.md#choose-a-memory-strategy)，请使用会话，或将 `result.to_input_list()` 与下一条用户消息一并传入。如果在 `call_model_input_filter` 中对数据进行脱敏，请在 Runner 每次包含较早的输入项时都检查这些项。
+
+当 OpenAI Chat Completions 适配器忽略显式设置的对话 ID、响应 ID 或可复用提示词时，会发出警告。如果适配器替换了不含文本的工具结果，也会发出警告。设置 `strict_feature_validation=True` 可在这些情况下抛出错误。如果仅设置 `auto_previous_response_id=True`，新运行中没有可供验证的响应 ID。
 
 ```python
 from agents import Agent, OpenAIProvider, RunConfig, Runner
@@ -16660,6 +16795,12 @@ provider = OpenAIProvider(
 ```
 
 对于 [`MultiProvider`][agents.MultiProvider]，请使用 `openai_buffer_streamed_tool_calls=True`。
+
+### 后续轮次缺少工具结果 {#missing-tool-results-on-later-turns}
+
+如果 Chat Completions 请求遗漏了已保存的工具结果，请使用 `await session.get_items()` 读取历史记录，再比较各个 `function_call` 项的 `call_id` 值。如果不同轮次中的不同调用共用同一个 ID，Runner 可能会遗漏较早的结果，并在发送最新调用时，将其关联到错误的用户消息。
+
+提供商或网关应为对话中的每个新调用分配唯一的 ID，并在重放同一个调用时保留原始 ID。更新提供商或网关不会改变已有的会话历史记录。
 
 ### structured outputs 支持 {#structured-outputs-support}
 
@@ -21839,7 +21980,6 @@ async def main() -> None:
             "timeout": 10,
         },
         cache_tools_list=True,
-        max_retry_attempts=3,
     ) as server:
         agent = Agent(
             name="Assistant",
@@ -21857,13 +21997,20 @@ asyncio.run(main())
 
 构造函数还接受以下选项：
 
-- `client_session_timeout_seconds` 控制 MCP ClientSession 的读取超时。可由 `datetime.timedelta` 表示且至少为一微秒的有限正值会设置有限超时；`None` 和 `0` 会禁用超时。构造服务器时会拒绝其他值。
+- `client_session_timeout_seconds` 控制 MCP ClientSession 的读取超时，默认值为 `5` 秒，适用于 `MCPServerStdio`、`MCPServerSse` 和 `MCPServerStreamableHttp`。可由 `datetime.timedelta` 表示且至少为一微秒的有限正值会设置有限超时。`None` 和 `0` 会禁用超时。构造服务器时会拒绝其他值。
 - `use_structured_content` 控制是否优先使用 `tool_result.structured_content` 而非文本输出。
-- `max_retry_attempts` 和 `retry_backoff_seconds_base` 为 `list_tools()` 和 `call_tool()` 添加自动重试。
+- `max_retry_attempts` 限制 SDK 在此服务器上重试 `list_tools()` 和 `call_tool()` 的次数。默认值（`0`）禁用这些重试。`-1` 表示不限制重试次数。
+
+    如果工具已发起退款，但响应丢失，重试可能导致再次退款。只有当你在该服务器上调用的每个工具都可以安全地重复执行时，才应启用重试。例如，如果支付服务对每个幂等键只执行一次退款，退款工具就可以在每次尝试中复用相同的幂等键。否则，请保持重试关闭。再次尝试前，请先确认服务已处理完第一次请求，且未实际执行该操作。
+
+- `retry_backoff_seconds_base` 设置指数退避的基础延迟，单位为秒。
+- `retry_backoff_seconds_max` 限制重试之间的延迟，单位为秒。`None`（默认值）表示不设置指数退避的延迟上限。
+- `max_list_pages` 限制 `list_tools()` 或 `list_prompts()` 自动分页时，每次调用成功获取的页数。`None`（默认值）表示不限制页数。设置正整数上限后，如果在允许的最后一页完成分页，调用仍会成功。如果还需继续分页，则抛出 `UserError`，且不返回或缓存部分列表。
 - `tool_filter` 允许你仅公开工具的一个子集（请参阅[工具筛选](#tool-filtering)）。
 - `require_approval` 为本地 MCP 工具启用人在回路审批策略。
 - `failure_error_function` 用于自定义模型可见的 MCP 工具失败消息；将其设置为 `None` 可改为抛出错误。
 - `tool_meta_resolver` 会在 `call_tool()` 之前注入每次调用的 MCP `_meta` 载荷。
+- `custom_data_extractor` 接收 `MCPToolCustomDataContext`，并为发出的 MCP 工具输出项返回仅供 SDK 使用的自定义数据。
 
 ### 本地 MCP 服务器的审批策略 {#approval-policies-for-local-mcp-servers}
 
@@ -21877,13 +22024,18 @@ asyncio.run(main())
 - 分组对象：`{"always": {"tool_names": [...]}, "never": {"tool_names": [...]}}`。
 - 签名为 `(run_context, agent, tool) -> bool | Awaitable[bool]` 的同步或异步可调用对象。返回 `True` 表示要求审批，返回 `False` 表示无需审批即可允许调用。
 
+按工具指定的映射和分组对象都按 MCP 工具名称进行精确匹配。未列出的工具无需审批即可运行，包括服务器之后新增的工具。`"*"` 仅匹配名为 `*` 的工具。
+
+设置 `require_approval="always"` 可要求所有工具都经过审批。如果需要设置例外，请使用可调用对象。以下示例要求除 `list_files` 以外的每个工具都经过审批。
+
 ```python
-async with MCPServerStreamableHttp(
+from agents.mcp import MCPServerStreamableHttp
+
+server = MCPServerStreamableHttp(
     name="Filesystem MCP",
     params={"url": "http://localhost:8000/mcp"},
-    require_approval={"always": {"tool_names": ["delete_file"]}},
-) as server:
-    ...
+    require_approval=lambda run_context, agent, tool: tool.name not in {"list_files"},
+)
 ```
 
 该可调用对象会接收当前 `RunContextWrapper`、智能体和原始 MCP SDK `Tool`，其中包括 `tool.annotations`。可调用对象可以使用应用程序上下文或工具元数据来决定是否需要审批。服务器提供的注解仅作为参考提示；只有当应用程序信任服务器的分类时，才应使用这些注解绕过审批。
@@ -21918,6 +22070,14 @@ server = MCPServerStreamableHttp(
 ```
 
 如果运行上下文是 Pydantic 模型、数据类或自定义类，请改用属性访问来读取租户 ID。
+
+### 任务转移前后的凭据 {#credentials-across-handoffs}
+
+如果两个智能体共用同一个 `MCPServerStreamableHttp` 实例，且该实例的 `Authorization` 标头在 `params["headers"]` 中设为固定值，那么 MCP 服务器在任务转移前后收到的凭据都相同。
+
+如果服务器需要区分这两个智能体，请为每个智能体分别创建一个 `MCPServerStreamableHttp` 实例。两个实例可以使用相同的 URL。为每个实例设置凭据，让服务器能够验证该凭据是否属于对应的智能体。将各实例传入对应智能体的 `mcp_servers` 列表。
+
+每次工具调用时，MCP 服务器都必须验证凭据，并检查调用方是否有权使用该工具访问所请求的资源。客户端可以通过 `tool_meta_resolver` 在 `_meta` 中填入任意智能体名称。请将这个未经签名的标签用于日志记录，绝不要据此授予访问权限。
 
 ### MCP 工具输出：文本、图像及其他内容 {#mcp-tool-outputs-text-images-and-other-content}
 
@@ -21973,6 +22133,7 @@ async with MCPServerStdio(
         "command": "npx",
         "args": ["-y", "@modelcontextprotocol/server-filesystem", str(samples_dir)],
     },
+    client_session_timeout_seconds=30,
 ) as server:
     agent = Agent(
         name="Assistant",
@@ -21982,6 +22143,12 @@ async with MCPServerStdio(
     result = await Runner.run(agent, "List the files available to you.")
     print(result.final_output)
 ```
+
+!!! tip "包运行工具的冷启动"
+
+    `npx -y` 和 `uvx` 等包运行工具可能会在 MCP 服务器启动前下载包。请在连接前安装所需的包，避免在建立连接时花时间下载。
+
+    此示例增大了 `client_session_timeout_seconds`，为初始化和后续会话请求留出更多时间。使用 MCP Python SDK v1 时，该设置也可以为初始化期间的包下载留出时间。使用 MCP Python SDK v2 时，初始 `server/discover` 请求有单独的超时，该设置不会改变此超时。若 v2 的冷启动较慢，请预先安装所需的包。仅延长会话超时无法控制连接建立过程中的所有阶段。
 
 ## 5. MCP 服务器管理器 {#5-mcp-server-manager}
 
@@ -22142,6 +22309,8 @@ agent = Agent(
 ## 缓存 {#caching}
 
 每次智能体运行都会在每个 MCP 服务器上调用 `list_tools()`。远程服务器可能引入明显延迟，因此所有 MCP 服务器类都公开 `cache_tools_list` 选项。仅当你确信工具定义不会频繁变化时，才应将其设置为 `True`。若稍后需要强制获取最新列表，请在服务器实例上调用 `invalidate_tools_cache()`。
+
+设置 `cache_tools_list=False` 时，`call_tool()` 仍可能使用上一次获取的工具列表来检查必需参数。如果重新连接同一个服务器实例，请先运行 `await server.list_tools()`，再直接调用 `server.call_tool()`。如果使用动态工具筛选器，请将 `run_context` 和 `agent` 传给 `list_tools()`。
 
 启用缓存后，每个 `list_tools()` 结果都会包含缓存工具定义的独立副本，其中包括嵌套输入模式。动态工具筛选器回调也会检查独立副本。因此，修改返回的工具或筛选器收到的工具不会更改服务器的缓存模式，也不会影响后续 `list_tools()` 结果。
 
@@ -23454,6 +23623,53 @@ Runner 会将已准备输入列表的副本传给该钩子，因此你可以裁�
 
 ## 错误与恢复 {#errors-and-recovery}
 
+### 重复运行时的事件循环错误 {#event-loop-errors-in-repeated-runs}
+
+如果运行失败并报出 `Event loop is closed` 或 `bound to a different event loop`，HTTP 客户端可能复用了另一个事件循环中的连接。服务器可能已经处理了该请求。重试前请先检查请求的处理结果。
+
+如果条件允许，只调用一次 `asyncio.run()`，然后在同一个事件循环中，对每个提示词调用 `await Runner.run(...)`。
+
+如果各个 worker 需要独立的事件循环，请在每个事件循环中创建并关闭一个 OpenAI 客户端。此示例使用 HTTP，并从环境变量读取 `OPENAI_API_KEY`。
+
+```python
+import asyncio
+
+from openai import AsyncOpenAI
+
+from agents import Agent, RunConfig, Runner
+from agents.models.openai_provider import OpenAIProvider
+
+
+async def run_batch(prompts):
+    async with AsyncOpenAI() as client:
+        config = RunConfig(
+            model_provider=OpenAIProvider(
+                openai_client=client, use_responses_websocket=False
+            )
+        )
+        agent = Agent(name="Assistant")
+        outputs = []
+        for prompt in prompts:
+            result = await Runner.run(agent, prompt, run_config=config)
+            outputs.append(result.final_output)
+        return outputs
+
+
+if __name__ == "__main__":
+    print(asyncio.run(run_batch(["Hello", "Goodbye"])))
+```
+
+在同步 worker 中调用此辅助函数。
+
+```python
+def run_worker(prompt):
+    return asyncio.run(run_batch([prompt]))
+```
+
+在异步 worker 中，使用 `await run_batch(prompts)`。对于流式传输，请在客户端关闭前读取完流。
+
+`RunConfig.model_provider` 用于解析模型名称。如果传入 `OpenAIResponsesModel` 实例，请在 `async with` 代码块内创建该实例，并将同一个客户端传给它。提供商无法替换现有模型实例使用的客户端。
+
 ### 错误处理程序 {#error-handlers}
 
 所有 `Runner` 入口点都接受 `error_handlers`，它是一个以错误类型为键的字典。支持的键包括 `"max_turns"`、`"model_refusal"` 和 `"invalid_final_output"`。如果希望返回可控的最终输出，而不是以相应错误结束运行，请使用这些键。
@@ -24639,7 +24855,7 @@ crm_tools = tool_namespace(
 
 agent = Agent(
     name="Operations assistant",
-    model="gpt-5.6-sol",
+    model="gpt-6.2-sol",
     instructions="Load the crm namespace before using CRM tools.",
     tools=[*crm_tools, ToolSearchTool()],
 )
@@ -24734,7 +24950,7 @@ csv_skill: ShellToolSkillReference = {
 
 agent = Agent(
     name="Container shell agent",
-    model="gpt-5.6-sol",
+    model="gpt-6.2-sol",
     instructions="Use the mounted skill when helpful.",
     tools=[
         ShellTool(
@@ -24800,16 +25016,16 @@ Shell 操作超时使用正整数毫秒值表示有限超时。在调用本地 `
 
 `ComputerTool` 仍是本地执行框架：你提供 [`Computer`][agents.computer.Computer] 或 [`AsyncComputer`][agents.computer.AsyncComputer] 实现，SDK 则将该执行框架映射到 OpenAI Responses API 的计算机操作接口。
 
-当 [`Agent`][agents.agent.Agent] 未设置 `model` 时，会应用常规的 SDK 模型选择优先级。SDK 当前的内置默认模型 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna) 支持计算机操作。如果 `OPENAI_DEFAULT_MODEL` 或 `RunConfig.model` 覆盖了该默认值，请选择支持计算机操作的模型。如果希望为计算机操作工作负载选择不同的能力和成本配置，请在智能体上设置 `model`。下面的示例使用 [`gpt-5.6`](https://developers.openai.com/api/docs/models/gpt-5.6) 别名，OpenAI 会将其路由到 GPT-5.6 Sol；你也可以选择其他支持计算机操作的模型，例如 [GPT-5.6 Terra](https://developers.openai.com/api/docs/models/gpt-5.6-terra) 或 [GPT-5.6 Luna](https://developers.openai.com/api/docs/models/gpt-5.6-luna)。
+当 [`Agent`][agents.agent.Agent] 未设置 `model` 时，会应用常规的 SDK 模型选择优先级。SDK 当前的内置默认模型 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna) 支持计算机操作。如果 `OPENAI_DEFAULT_MODEL` 或 `RunConfig.model` 覆盖了该默认值，请选择支持计算机操作的模型。如果希望为计算机操作工作负载选择不同的能力和成本配置，请在智能体上设置 `model`。下面的示例使用 [`gpt-6.2-sol`](https://developers.openai.com/api/docs/models/gpt-6.2-sol)。你也可以选择其他支持计算机操作的模型，例如 [GPT-5.6 Terra](https://developers.openai.com/api/docs/models/gpt-5.6-terra) 或 [GPT-5.6 Luna](https://developers.openai.com/api/docs/models/gpt-5.6-luna)。
 
-对于向支持正式发布版内置计算机工具的模型（例如 `gpt-5.6`）发出的显式请求，SDK 会发送载荷 `{"type": "computer"}`。对于向旧版 `computer-use-preview` 模型发出的请求，SDK 会继续发送预览版载荷 `{"type": "computer_use_preview", "environment": ..., "display_width": ..., "display_height": ...}`。这与平台的[从 `computer-use-preview` 迁移](https://developers.openai.com/api/docs/guides/tools-computer-use-integration#migration-from-computer-use-preview)保持一致：
+对于向支持正式发布版内置计算机工具的模型（例如 `gpt-6.2-sol`）发出的显式请求，SDK 会发送载荷 `{"type": "computer"}`。对于向旧版 `computer-use-preview` 模型发出的请求，SDK 会继续发送预览版载荷 `{"type": "computer_use_preview", "environment": ..., "display_width": ..., "display_height": ...}`。这与平台的[从 `computer-use-preview` 迁移](https://developers.openai.com/api/docs/guides/tools-computer-use-integration#migration-from-computer-use-preview)保持一致：
 
--   模型：`computer-use-preview` -> `gpt-5.6-sol`
+-   模型：`computer-use-preview` -> `gpt-6.2-sol`
 -   工具选择器：`computer_use_preview` -> `computer`
 -   计算机调用结构：每个 `computer_call` 对应一个 `action` -> `computer_call` 上的批量 `actions[]`
 -   截断：预览版路径要求 `ModelSettings(truncation="auto")` -> 正式发布版路径不要求
 
-SDK 根据实际 Responses 请求中的有效模型选择传输结构。如果你使用提示词模板，并且因为提示词拥有模型配置而使请求省略 `model`，SDK 会保留与预览版兼容的计算机载荷，除非你显式指定受支持的正式发布版模型（例如 `model="gpt-5.6"`），或使用 `ModelSettings(tool_choice="computer")` 或 `ModelSettings(tool_choice="computer_use")` 强制选择正式发布版。
+SDK 根据实际 Responses 请求中的有效模型选择传输结构。如果你使用提示词模板，并且因为提示词拥有模型配置而使请求省略 `model`，SDK 会保留与预览版兼容的计算机载荷，除非你显式指定受支持的正式发布版模型（例如 `model="gpt-6.2-sol"`），或使用 `ModelSettings(tool_choice="computer")` 或 `ModelSettings(tool_choice="computer_use")` 强制选择正式发布版。
 
 当存在 [`ComputerTool`][agents.tool.ComputerTool] 时，`tool_choice="computer"`、`"computer_use"` 和 `"computer_use_preview"` 都会被接受，并规范化为与有效请求模型匹配的内置选择器。如果没有 `ComputerTool`，这些字符串仍会被视为普通函数名称。
 
@@ -24863,7 +25079,7 @@ agent = Agent(
         ComputerTool(computer=NoopComputer()),
     ],
     # Optional: omit this argument to use the configured or built-in default model.
-    model="gpt-5.6",
+    model="gpt-6.2-sol",
 )
 ```
 
@@ -25034,6 +25250,38 @@ for tool in agent.tools:
     "type": "object"
     }
     ```
+
+### 为异步函数工具添加装饰器 {#decorating-an-async-function-tool}
+
+如果模型收到的工具结果是 `<coroutine object ...>` 这样的文本，请检查装饰器。`functools.wraps` 会保留 SDK 生成输入架构时使用的函数签名。当普通的同步包装函数返回协程时，SDK 不会用 await 等待这个协程。即使工具函数体没有运行，模型也可能收到该协程的字符串表示。
+
+将 `@tool`（或 `@function_tool`）放在最外层。使用 `async def` 定义包装函数，并在其中用 await 调用工具函数。下面的装饰器会检查调用方提供的城市名称是否包含非空白字符。
+
+```python
+import functools
+
+from agents.decorators import tool
+
+
+def require_city(func):
+    @functools.wraps(func)
+    async def wrapper(city: str):
+        if not city.strip():
+            raise ValueError("A city is required.")
+        return await func(city)
+
+    return wrapper
+
+
+@tool
+@require_city
+async def weather_for_city(city: str) -> str:
+    return f"sunny in {city}"
+```
+
+对于 `city="Tokyo"`，模型会收到 `sunny in Tokyo`。如果包装函数会开启事务，请在事务内用 await 等待函数执行完成，使事务在工具运行期间保持打开状态。
+
+异步包装函数在事件循环中运行。如果阻塞操作可以安全地在工作线程中执行，请使用 `asyncio.to_thread` 将这些操作转移到工作线程中。
 
 ### 从函数工具返回图像或文件 {#returning-images-or-files-from-function-tools}
 
@@ -29575,6 +29823,51 @@ If you are using OpenAI server-managed conversation state with `conversation_id`
 Set the hook per run via `run_config` to redact sensitive data, trim long histories, or inject additional system guidance.
 
 ## Errors and recovery
+
+### Event loop errors in repeated runs
+
+If a run fails with `Event loop is closed` or `bound to a different event loop`, the HTTP client may have reused a connection from another loop. The server may already have processed the request. Check the outcome before you retry.
+
+When possible, call `asyncio.run()` once and use `await Runner.run(...)` for each prompt on that loop.
+
+If workers need separate loops, create and close an OpenAI client on each loop. This example uses HTTP and reads `OPENAI_API_KEY` from the environment.
+
+```python
+import asyncio
+
+from openai import AsyncOpenAI
+
+from agents import Agent, RunConfig, Runner
+from agents.models.openai_provider import OpenAIProvider
+
+
+async def run_batch(prompts):
+    async with AsyncOpenAI() as client:
+        config = RunConfig(
+            model_provider=OpenAIProvider(openai_client=client, use_responses_websocket=False)
+        )
+        agent = Agent(name="Assistant")
+        outputs = []
+        for prompt in prompts:
+            result = await Runner.run(agent, prompt, run_config=config)
+            outputs.append(result.final_output)
+        return outputs
+
+
+if __name__ == "__main__":
+    print(asyncio.run(run_batch(["Hello", "Goodbye"])))
+```
+
+Call the helper from a synchronous worker.
+
+```python
+def run_worker(prompt):
+    return asyncio.run(run_batch([prompt]))
+```
+
+In an async worker, use `await run_batch(prompts)`. For streaming, finish reading the stream before the client closes.
+
+`RunConfig.model_provider` resolves model names. If you pass an `OpenAIResponsesModel` instance, create it inside the `async with` block and pass it the same client. The provider cannot replace the client on an existing model.
 
 ### Error handlers
 
