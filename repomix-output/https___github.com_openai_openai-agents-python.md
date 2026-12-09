@@ -10925,7 +10925,7 @@ The OpenAI Chat Completions API can return audio output, but [`OpenAIChatComplet
 
 If a streaming or non-streaming Chat Completions response ends with `finish_reason="length"` before producing assistant text, a tool call, or a refusal, the adapter raises [`ModelBehaviorError`][agents.exceptions.ModelBehaviorError]. The SDK treats this empty result as token- or reasoning-budget exhaustion, not as a content-policy refusal, so model-refusal handlers do not run for it.
 
-Some OpenAI-compatible Chat Completions providers stream tool-call deltas in chunks that are not reliable enough for incremental SDK processing. In that case, enable streamed tool-call buffering so the SDK emits tool calls only after the provider stream finishes:
+To wait for the full arguments before the SDK emits any function calls, set `buffer_streamed_tool_calls=True`. The SDK then emits the calls when the Chat Completions stream ends.
 
 ```python
 from agents import OpenAIProvider
@@ -10937,6 +10937,8 @@ provider = OpenAIProvider(
 ```
 
 For [`MultiProvider`][agents.MultiProvider], use `openai_buffer_streamed_tool_calls=True`.
+
+The SDK uses each tool call's `index` to match argument fragments to the right call. If the provider omits the index, the SDK can combine arguments from different calls. With buffering enabled, it can reject the response instead. If your provider returns complete calls without streaming, use `await Runner.run(agent, prompt)` with the same model.
 
 ### Missing tool results on later turns
 
@@ -27219,6 +27221,8 @@ Input guardrails support two execution modes:
 
 - **Blocking execution** (`run_in_parallel=False`): The guardrail runs and completes *before* the agent starts. If the guardrail tripwire is triggered, the agent never executes, preventing token consumption and tool execution. This is ideal for cost optimization and when you want to avoid potential side effects from tool calls.
 
+If you pass a [session](sessions/index.md) to the runner, it saves the user input by default even if an input guardrail rejects it. This applies in both modes, with or without streaming. A later run with the same session can send the rejected input to the model. To keep that input out of session history, check it in your app and call the runner only if the check passes.
+
 ## Output guardrails
 
 Output guardrails run in 3 steps:
@@ -27598,6 +27602,10 @@ handoff_obj = handoff(
 1. This will automatically remove all tool-related items from the history when `FAQ agent` is called.
 
 `remove_all_tools` removes structured tool items. It does not redact tool arguments or results already copied into ordinary messages or nested-history summaries. Use a custom input filter to remove or redact those message contents when needed.
+
+If the model calls a function and hands off in the same response, `remove_all_tools` can drop the completed call and its result. If the run then pauses for approval, `RunState.from_json()` can fail to restore it.
+
+If your app manages the history and can store both items, leave the handoff unfiltered and keep nested history off. Use [`call_model_input_filter`](running_agents.md#call-model-input-filter) on every request to the receiving agent, including later runs. Omit the call and result with the matching `call_id` and any reasoning items tied to that call. The saved run, session history, and stream events can still contain these items.
 
 With `Runner.run_streamed`, the runner can emit `tool_called` and `handoff_requested` before `remove_all_tools` runs. The filter removes the output items from `new_items`, so you can see those calls without the corresponding `tool_output` and `handoff_occured` events. To track the active agent, read `new_agent` on `agent_updated_stream_event`.
 

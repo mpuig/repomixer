@@ -271,52 +271,383 @@ a, _ := llmagent.<span class="fn">New</span>(llmagent.<span class="fn">Config</s
 </div>
 
 ================
-File: docs/2.0/index.md
+File: docs/2.0/adk-go.md
 ================
----
-hide:
-  - navigation
----
+# ADK Go 2.0 release
 
-# Welcome to ADK 2.0
+ADK Go 2.0 introduces powerful tools for building sophisticated AI agents,
+and helps you structure agents to execute challenging tasks with more control,
+predictability, and reliability. ADK Go 2.0 includes the following key
+features:
 
-<div class="language-support-tag">
-  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.0.0</span><span class="lst-typescript">TypeScript v2.0.0</span><span class="lst-go">Go v2.0.0</span>
-</div>
-
-ADK 2.0 introduces powerful tools for building sophisticated AI agents, and
-helps you structure agents to execute challenging tasks with more control,
-predictability, and reliability. ADK 2.0 is available for Python, TypeScript,
-and Go, and includes the following key features:
-
--   [**Graph-based workflows**](/graphs/): Build deterministic agent
+-   [**Graph-based workflows**](/graphs/#go): Build deterministic agent
     workflows with more control over how tasks are routed and executed.
 
--   [**Dynamic workflows**](/graphs/dynamic/):
+-   [**Dynamic workflows**](/graphs/dynamic/#go):
     Use code-based logic for building more complex workflows including
     iterative loops and complex decision-based branching.
 
--   [**Collaborative workflows**](/workflows/collaboration/):
+-   [**Collaborative workflows**](/workflows/collaboration/#go):
     Build complex agent architectures with coordinator agents and multiple
     subagents working together.
 
-Check out the linked topics above for more information, and try out the new way
-to build agents with ADK 2.0!
+!!! tip "ADK Go v2.0.0 GA release"
+
+    ADK Go 2.0 was released for general availability as of June 30, 2026.
+
+For an overview of ADK 2.0 across all supported languages, see the
+[ADK 2.0 release page](/2.0/).
+
+## ADK Go 1.x compatibility with 2.x
+
+ADK Go 2.0 is designed to be compatible with agents developed with ADK Go 1.x
+releases. However, there are a few breaking changes you should be aware of
+before upgrading an ADK Go 1.x project to ADK Go 2.0.
+
+!!! warning "Breaking changes: ADK Go 1.x to 2.0 incompatibilities"
+
+    There are several known incompatibilities and breaking changes introduced
+    with ADK Go v2.0.0. Before upgrading, review these changes and take
+    mitigation steps, if necessary.
+
+The ADK Go 2.0 release introduces the Workflow Runtime, transitioning ADK Go
+from a hierarchical agent executor to a graph-based execution engine. In this
+new architecture, your Agents, Tools, and Functions are evaluated as individual
+*nodes* within a workflow graph. If you are upgrading from ADK Go 1.x, review
+the following breaking changes and migration steps.
+
+### Module import path
+
+ADK Go 2.0 uses a new major version module path. You must update all import
+paths in your Go source files and your `go.mod` file.
+
+*   **1.x import path:** `google.golang.org/adk`
+*   **2.0 import path:** `google.golang.org/adk/v2`
+
+**Migration action:** Run `go get google.golang.org/adk/v2` and update
+all import statements in your source files from `google.golang.org/adk/...` to
+`google.golang.org/adk/v2/...`.
+
+### Agent Execution: Custom Agents
+
+In ADK Go 2.0, agents can also run as individual *nodes* within the new
+Workflow Graph engine. Custom agents keep working as they did in 1.x: you pass a
+`Run` function to `agent.New`, and ADK calls it with an
+`agent.InvocationContext` and runs the agent's before and after callbacks
+around it. The `agent.Agent` interface keeps the same `Run` signature.
+
+**Migration action:** No change to how you create or register a custom agent.
+Code inside `Run` still needs the import path change above and any other
+changes on this page, such as the new `session.NewEvent` signature. See
+[Custom agents](/agents/custom-agents/).
+
+### Event Construction: `session.NewEvent` signature change
+
+`session.NewEvent` now requires a `context.Context` as its first argument:
+
+```go
+// Before (ADK Go 1.x)
+ev := session.NewEvent(ctx.InvocationID())
+// or
+ev := session.NewEventWithContext(ctx, ctx.InvocationID())
+
+// After (ADK Go 2.0)
+ev := session.NewEvent(ctx, ctx.InvocationID())
+```
+
+The event ID and timestamp are now obtained through the `platform` package,
+so a time or UUID provider installed on `ctx` controls them. This lets workflow
+engines produce deterministic, replay-safe events. The previous
+parameterless-context form and the temporary `NewEventWithContext` helper are
+removed.
+
+**Migration action:** Pass the context already in scope as the first argument
+to `session.NewEvent`. Any `context.Context` works — the `ctx` of an agent,
+tool, or callback (which embed `context.Context`), a request context, or in
+tests, `t.Context()`. If a helper that calls `NewEvent` does not yet receive a
+context, add a `ctx context.Context` parameter and thread it down from the
+caller. Avoid creating a new `context.Background()` mid-call-chain; reserve
+that for `main`, `init`, and top-level test setup.
+
+### Event Schema & Custom Session Storage
+
+ADK Go 2.0 adds five new fields to the core ***Event*** struct to support
+graph routing, workflow state, and human-in-the-loop pausing:
+
+| Go field | Serialized name | Purpose |
+|---|---|---|
+| `IsolationScope string` | `isolationScope` (`json:"isolationScope,omitempty"`) | Restricts which agent contexts see this event in LLM prompt history. |
+| `Routes []string` | `routes` (`json:"routes,omitempty"`) | Routing keys emitted by a node to drive conditional edge dispatch. |
+| `RequestedInput *RequestInput` | `requestedInput` (`json:"requestedInput,omitempty"`) | Signals that a workflow node is pausing for human input. |
+| `Output any` | `output` (`json:"output,omitempty"`) | Generic data output from a workflow node. |
+| `NodeInfo *NodeInfo` | `nodeInfo` (`json:"nodeInfo,omitempty"`) | Workflow-node metadata identifying which node emitted the event. |
+
+*   **Custom session storage:** If you have implemented a custom
+    `session.Service`, such as storing sessions in your own SQL or NoSQL
+    databases with rigid schemas, your underlying database schema must be
+    updated to accommodate all five new fields. Inserting a 2.0 ***Event***
+    into a rigid 1.x database table causes insertion or deserialization
+    failures. *However, if your custom session service stores events as
+    serialized JSON blobs, you do not need to update your schema.*
+
+**Migration action:** Update your database schemas and downstream client
+validators to expect and store the five new fields on all Event payloads,
+using the serialized names shown above. ADK Go versions before v2.2.0
+serialize `Routes`, `RequestedInput`, and `Output` under their Go field names,
+so events stored by those versions use those keys. ADK Go v2.2.0 and higher
+still decode those events. Non-Go validators and rigid schemas must accept
+both forms.
+
+If you encounter additional ADK Go 1.0 to ADK 2.0 incompatibilities, report
+them through the
+[issue tracker](https://github.com/google/adk-go/issues/new?template=bug_report.md&labels=v2).
+
+### Installing ADK Go 1.x {#install-go}
+
+If you want to continue using ADK Go 1.x and are not yet ready to upgrade to
+ADK Go 2.0, pin your dependency to the 1.x release line:
+
+```shell
+go get google.golang.org/adk@v1
+```
+
+## Next steps
+
+Read the developer guides for building agents with ADK 2.0 features:
+
+-   [**Graph-based workflows**](/graphs/#go)
+-   [**Collaborative agents**](/workflows/collaboration/#go)
+-   [**Dynamic workflows**](/graphs/dynamic/#go)
+
+Check out these ADK Go 2.0 code samples for testing and inspiration:
+
+-   [**All workflow agents samples**](https://github.com/google/adk-go/tree/main/examples/workflow)
+-   [**Collaborative task sample**](https://github.com/google/adk-go/tree/main/examples/multiagent/collaboration)
+
+Thanks for checking out ADK Go 2.0! We look forward to your
+[feedback](https://github.com/google/adk-go/issues/new).
+
+================
+File: docs/2.0/adk-kotlin.md
+================
+# ADK Kotlin 2.0 release
+
+ADK Kotlin 2.0 introduces powerful tools for building sophisticated AI agents,
+and helps you structure agents to execute challenging tasks with more control,
+predictability, and reliability. ADK Kotlin 2.0 includes the following key
+features:
+
+-   [**Graph-based workflows**](/graphs/#kotlin): Build workflows that connect
+    agents, tools, and your own Kotlin functions, with routing, parallel
+    branches, loops, retries, and human input.
+
+-   [**Dynamic workflows**](/graphs/dynamic/#kotlin): 
+    Use code-based logic for building more complex
+    workflows including iterative loops and complex decision-based branching,
+    by calling `Context.runNode` from a node.
+
+-   [**Collaborative workflows**](/workflows/collaboration/#kotlin):
+    Build complex agent architectures with
+    coordinator agents and multiple subagents working together, by setting a
+    subagent's `mode` to `AgentMode.TASK` or `AgentMode.SINGLE_TURN`.
+
+-   [**Live workflows**](/live/get-started/streaming-kotlin/): 
+    Run an entire workflow within one real-time
+    conversation, stepping through agents and code nodes over a single
+    connection and event stream.
+
+!!! tip "ADK Kotlin v2.0.0 GA release"
+
+    ADK Kotlin 2.0 was released for general availability as of
+    December 7, 2026.
+
+For an overview of ADK 2.0 across all supported languages, see the
+[ADK 2.0 release page](/2.0/).
+
+## Adopting workflows
+
+Workflows run on the same `App`, runners, and web server as agents. To use a
+workflow as the entry point of your app, pass it to `App` as `rootNode` instead
+of `rootAgent`:
+
+```kotlin
+// Agent-rooted app, unchanged from 1.x.
+val agentApp = App(appName = "assistant", rootAgent = assistant)
+
+// Workflow-rooted app: pass the workflow as rootNode.
+val pipeline = workflow("pipeline") {
+  // Nodes can be LlmAgents, node<In, Out> functions, tools via asNode(), or nested workflows.
+  chain(Start, triageAgent, lookupOrder, replyAgent)
+}
+val workflowApp = App(appName = "pipeline", rootNode = pipeline)
+
+// Both run the same way: via runAsync, runLive, or the web server.
+val runner = InMemoryRunner(app = workflowApp)
+AdkDevServer(AdkServerConfig.inMemory(workflowApp)).start(wait = true)
+```
+
+In Java, construct the app with
+`App.builder().appName("pipeline").rootNode(pipeline).build()`. An `LlmAgent`
+can also serve as the root node
+(`App(appName = "assistant", rootNode = assistant)`), and any agent tree whose
+agents set `mode` must be rooted this way.
+
+## ADK Kotlin 1.x compatibility with 2.x
+
+ADK Kotlin 2.0 is designed to be compatible with agents developed with ADK
+Kotlin 1.x releases. Agent-rooted apps, such as those built with
+`App(appName = ..., rootAgent = agent)` or `InMemoryRunner(agent)`, run
+unchanged on 2.0. The breaking changes are limited to previously deprecated or
+experimental APIs, along with stricter app name validation in
+`AdkServerConfig.inMemory(agent)`.
+
+!!! warning "Breaking changes: ADK Kotlin 1.x to 2.0 incompatibilities"
+
+    There are several known incompatibilities and breaking changes introduced
+    with ADK Kotlin v2.0.0. Before upgrading, review these changes and take
+    mitigation steps, if necessary.
+
+### App loading: `AgentLoader` removed
+
+`AgentLoader`, deprecated since ADK Kotlin 1.4.0, is removed, along with
+`SingleAgentLoader`, `MultiAgentLoader`, `AdkServerConfig.agentLoader`, and
+`AdkServerConfig.Builder.agentLoader()`. `AdkServerConfig` now requires a
+non-null `appLoader` as its first constructor parameter, and
+`Builder.build()` throws `IllegalStateException` if you omit it.
+
+```kotlin
+// Before (ADK Kotlin 1.x)
+val config = AdkServerConfig(
+  agentLoader = SingleAgentLoader(agent),
+  sessionService = sessionService,
+  artifactService = artifactService,
+)
+
+// After (ADK Kotlin 2.0)
+val config = AdkServerConfig(
+  appLoader = InMemoryAppLoader(App(appName = agent.name, rootAgent = agent)),
+  sessionService = sessionService,
+  artifactService = artifactService,
+)
+```
+
+**Migration action:** Serve apps through an `AppLoader`. Replace
+`SingleAgentLoader(agent)` or `MultiAgentLoader(...)` with
+`InMemoryAppLoader(App(appName = agent.name, rootAgent = agent), ...)`. ADK
+Kotlin 1.x served each agent under its name, so use that name as `appName` to
+preserve the app's URLs and saved sessions, unless it is not a valid app name
+(see the next section). Migrate custom `AgentLoader` implementations to
+`AppLoader`, implementing `listApps()` and `loadApp(appName)`, which returns an
+`App`.
+
+### App name validation in `AdkServerConfig.inMemory(agent)`
+
+The `AdkServerConfig.inMemory(agent)` method now throws `IllegalArgumentException` if
+the agent's name is not a valid format. App names must start with a letter and can contain
+only letters, digits, underscores, or hyphens.
+
+**Migration action:** Pass an `App` with a valid name instead:
+
+```kotlin
+AdkServerConfig.inMemory(App(appName = "support_bot", rootAgent = agent))
+```
+
+### Session state: `State.getREMOVED()` removed
+
+The `State.getREMOVED()` method is now removed, after being deprecated
+since ADK Kotlin 1.6.0.
+
+**Migration action:** In Java, read the `State.REMOVED` field instead of
+calling `State.getREMOVED()`.
+
+### Opt-in annotations: `@ExperimentalWorkflowApi` and `@ExperimentalLiveApi` removed
+
+The workflow and live APIs no longer require opt-in, and the
+`ExperimentalWorkflowApi` and `ExperimentalLiveApi` annotations are removed.
+Remaining references produce compile errors, or "unresolved marker" warnings in
+`-opt-in` compiler options.
+
+**Migration action:** Remove all references to these annotations, including
+`@OptIn` arguments, imports, and `-opt-in` compiler options. Other opt-in
+markers, such as `@ExperimentalClassifierApi`, remain.
+
+### Workflow edges: strict numeric type matching
+
+Workflow APIs were experimental in ADK Kotlin 1.x. In 2.0, graph validation
+rejects edges from an `INTEGER` output, such as `Int` or `Long`, to a `NUMBER`
+input, such as `Double`.
+
+**Migration action:** Convert the value to `Double` in the producing node, or
+type the receiving node's input as `Any?`.
+
+If you encounter additional ADK Kotlin 1.x to ADK 2.0 incompatibilities, report
+them through the
+[issue tracker](https://github.com/google/adk-kotlin/issues/new).
+
+### Installing ADK Kotlin 1.x {#install-kotlin}
+
+If you want to continue using ADK Kotlin 1.x and are not yet ready to upgrade
+to ADK Kotlin 2.0, pin your dependencies to the 1.x release line in your
+`build.gradle.kts` file:
+
+```kotlin
+dependencies {
+    implementation("com.google.adk:google-adk-kotlin-core:1.7.0")
+    ksp("com.google.adk:google-adk-kotlin-processor:1.7.0")
+}
+```
+
+We expect 1.x users to upgrade to 2.x. Bug fixes are considered for backporting
+to the 1.x branch
+only on request. To request a fix,
+[open an issue](https://github.com/google/adk-kotlin/issues) describing the bug
+and explicitly ask for it to be ported to 1.x.
+
+## Next steps
+
+Read the developer guides for building agents with ADK 2.0 features:
+
+-   [**Graph-based workflows**](/graphs/#kotlin)
+
+Check out these ADK Kotlin 2.0 code samples for testing and inspiration:
+
+-   [**Kotlin workflow samples**](https://github.com/google/adk-kotlin/tree/main/examples/src/main/kotlin/com/google/adk/kt/examples/workflow)
+-   [**Java workflow samples**](https://github.com/google/adk-kotlin/tree/main/examples/java/src/main/java/com/google/adk/kt/examples/workflow)
+-   [**Spring Boot sample**](https://github.com/google/adk-kotlin/tree/main/examples/spring-boot)
+-   [**Live workflow sample**](https://github.com/google/adk-kotlin/blob/main/examples/src/main/kotlin/com/google/adk/kt/examples/live/LiveWorkflow.kt)
+
+Thanks for checking out ADK Kotlin 2.0! We look forward to your
+[feedback](https://github.com/google/adk-kotlin/issues/new).
+
+================
+File: docs/2.0/adk-python.md
+================
+# ADK Python 2.0 release
+
+ADK Python 2.0 introduces powerful tools for building sophisticated AI agents,
+and helps you structure agents to execute challenging tasks with more control,
+predictability, and reliability. ADK Python 2.0 includes the following key
+features:
+
+-   [**Graph-based workflows**](/graphs/#python): Build deterministic agent
+    workflows with more control over how tasks are routed and executed.
+
+-   [**Dynamic workflows**](/graphs/dynamic/#python):
+    Use code-based logic for building more complex workflows including
+    iterative loops and complex decision-based branching.
+
+-   [**Collaborative workflows**](/workflows/collaboration/#python):
+    Build complex agent architectures with coordinator agents and multiple
+    subagents working together.
 
 !!! tip "ADK Python v2.0.0 GA release"
 
-    ADK Python 2.0 is released for general availability as of May 19, 2026.
+    ADK Python 2.0 was released for general availability as of May 19, 2026.
 
-!!! tip "ADK Go v2.0.0 GA release"
+For an overview of ADK 2.0 across all supported languages, see the
+[ADK 2.0 release page](/2.0/).
 
-    ADK Go 2.0 is released for general availability as of June 30, 2026.
-
-!!! tip "ADK TypeScript v2.0.0 GA release"
-
-    ADK TypeScript 2.0 is released for general availability as of
-    August 21, 2026.
-
-## ADK Python 1.x compatibility
+## ADK Python 1.x compatibility with 2.x
 
 ADK 2.0 is designed to be compatible with agents developed with ADK 1.x
 releases. However, there are a few breaking changes you should be aware of
@@ -464,7 +795,52 @@ To install the latest version of ADK 1.x, follow these steps:
         source .venv/bin/activate
         ```
 
-## ADK TypeScript 1.x compatibility
+## Next steps
+
+Read the developer guides for building agents with ADK 2.0 features:
+
+-   [**Graph-based workflows**](/graphs/#python)
+-   [**Collaborative agents**](/workflows/collaboration/#python)
+-   [**Dynamic workflows**](/graphs/dynamic/#python)
+
+Check out these ADK Python 2.0 code samples for testing and inspiration:
+
+-   [**Workflow samples**](https://github.com/google/adk-python/tree/main/contributing/samples/workflows)
+-   [**Collaborative task samples**](https://github.com/google/adk-python/tree/main/contributing/samples/multi_agent)
+
+Thanks for checking out ADK Python 2.0! We look forward to your
+[feedback](https://github.com/google/adk-python/issues/new).
+
+================
+File: docs/2.0/adk-typescript.md
+================
+# ADK TypeScript 2.0 release
+
+ADK TypeScript 2.0 introduces powerful tools for building sophisticated AI agents,
+and helps you structure agents to execute challenging tasks with more control,
+predictability, and reliability. ADK TypeScript 2.0 includes the following key
+features:
+
+-   [**Graph-based workflows**](/graphs/#typescript): Build deterministic agent
+    workflows with more control over how tasks are routed and executed.
+
+-   [**Dynamic workflows**](/graphs/dynamic/#typescript):
+    Use code-based logic for building more complex workflows including
+    iterative loops and complex decision-based branching.
+
+-   [**Collaborative workflows**](/workflows/collaboration/#typescript):
+    Build complex agent architectures with coordinator agents and multiple
+    subagents working together.
+
+!!! tip "ADK TypeScript v2.0.0 GA release"
+
+    ADK TypeScript 2.0 was released for general availability as of
+    August 21, 2026.
+
+For an overview of ADK 2.0 across all supported languages, see the
+[ADK 2.0 release page](/2.0/).
+
+## ADK TypeScript 1.x compatibility with 2.x
 
 ADK TypeScript 2.0 is designed to be compatible with agents developed with ADK
 TypeScript 1.x releases. However, there are a few breaking changes you should be
@@ -557,7 +933,7 @@ unchanged and continue to work in ADK TypeScript 2.0.
 
 **Migration action:** No immediate action is required. To stop the warning and
 gain more control over routing, express the same sequence, fan-out, or loop as
-a [graph workflow](/graphs/).
+a [graph workflow](/graphs/#typescript).
 
 If you encounter additional ADK TypeScript 1.x to ADK 2.0 incompatibilities,
 report them through the
@@ -572,118 +948,59 @@ upgrade to ADK TypeScript 2.0, pin your dependency to the 1.x release line:
 npm install @google/adk@^1.6.0
 ```
 
-## ADK Go 1.x compatibility
+## Next steps
 
-ADK Go 2.0 is designed to be compatible with agents developed with ADK Go 1.x
-releases. However, there are a few breaking changes you should be aware of
-before upgrading an ADK Go 1.x project to ADK Go 2.0.
+Read the developer guides for building agents with ADK 2.0 features:
 
-!!! warning "Breaking changes: ADK Go 1.x to 2.0 incompatibilities"
+-   [**Graph-based workflows**](/graphs/#typescript)
+-   [**Collaborative agents**](/workflows/collaboration/#typescript)
+-   [**Dynamic workflows**](/graphs/dynamic/#typescript)
 
-    There are several known incompatibilities and breaking changes introduced
-    with ADK Go v2.0.0. Before upgrading, review these changes and take
-    mitigation steps, if necessary.
+Check out these ADK TypeScript 2.0 code samples for testing and inspiration:
 
-The ADK Go 2.0 release introduces the Workflow Runtime, transitioning ADK Go
-from a hierarchical agent executor to a graph-based execution engine. In this
-new architecture, your Agents, Tools, and Functions are evaluated as individual
-*nodes* within a workflow graph. If you are upgrading from ADK Go 1.x, review
-the following breaking changes and migration steps.
+-   [**Workflow samples**](https://github.com/google/adk-js/tree/main/samples/workflows)
 
-### Module import path
+Thanks for checking out ADK TypeScript 2.0! We look forward to your
+[feedback](https://github.com/google/adk-js/issues/new).
 
-ADK Go 2.0 uses a new major version module path. You must update all import
-paths in your Go source files and your `go.mod` file.
+================
+File: docs/2.0/index.md
+================
+# Welcome to ADK 2.0
 
-*   **1.x import path:** `google.golang.org/adk`
-*   **2.0 import path:** `google.golang.org/adk/v2`
+<div class="language-support-tag">
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.0.0</span><span class="lst-typescript">TypeScript v2.0.0</span><span class="lst-go">Go v2.0.0</span><span class="lst-kotlin">Kotlin v2.0.0</span>
+</div>
 
-**Migration action:** Run `go get google.golang.org/adk/v2` and update
-all import statements in your source files from `google.golang.org/adk/...` to
-`google.golang.org/adk/v2/...`.
+ADK 2.0 introduces powerful tools for building sophisticated AI agents, and
+helps you structure agents to execute challenging tasks with more control,
+predictability, and reliability. ADK 2.0 is available for Python, TypeScript,
+Go, and Kotlin, and includes the following key features:
 
-### Agent Execution: Custom Agents
+-   [**Graph-based workflows**](/graphs/): Build deterministic agent
+    workflows with more control over how tasks are routed and executed.
 
-In ADK Go 2.0, agents can also run as individual *nodes* within the new
-Workflow Graph engine. Custom agents keep working as they did in 1.x: you pass a
-`Run` function to `agent.New`, and ADK calls it with an
-`agent.InvocationContext` and runs the agent's before and after callbacks
-around it. The `agent.Agent` interface keeps the same `Run` signature.
+-   [**Dynamic workflows**](/graphs/dynamic/):
+    Use code-based logic for building more complex workflows including
+    iterative loops and complex decision-based branching.
 
-**Migration action:** No change to how you create or register a custom agent.
-Code inside `Run` still needs the import path change above and any other
-changes on this page, such as the new `session.NewEvent` signature. See
-[Custom agents](/agents/custom-agents/).
+-   [**Collaborative workflows**](/workflows/collaboration/):
+    Build complex agent architectures with coordinator agents and multiple
+    subagents working together.
 
-### Event Construction: `session.NewEvent` signature change
+Check out the linked topics above for more information, and try out the new way
+to build agents with ADK 2.0!
 
-`session.NewEvent` now requires a `context.Context` as its first argument:
+## Language guides
 
-```go
-// Before (ADK Go 1.x)
-ev := session.NewEvent(ctx.InvocationID())
-// or
-ev := session.NewEventWithContext(ctx, ctx.InvocationID())
+ADK 2.0 introduces breaking changes for projects upgrading from ADK 1.x. Each
+language guide describes the 2.0 release for that language, lists its known
+incompatibilities with 1.x, and explains how to migrate or stay on 1.x:
 
-// After (ADK Go 2.0)
-ev := session.NewEvent(ctx, ctx.InvocationID())
-```
-
-The event ID and timestamp are now obtained through the `platform` package,
-so a time or UUID provider installed on `ctx` controls them. This lets workflow
-engines produce deterministic, replay-safe events. The previous
-parameterless-context form and the temporary `NewEventWithContext` helper are
-removed.
-
-**Migration action:** Pass the context already in scope as the first argument
-to `session.NewEvent`. Any `context.Context` works — the `ctx` of an agent,
-tool, or callback (which embed `context.Context`), a request context, or in
-tests, `t.Context()`. If a helper that calls `NewEvent` does not yet receive a
-context, add a `ctx context.Context` parameter and thread it down from the
-caller. Avoid creating a new `context.Background()` mid-call-chain; reserve
-that for `main`, `init`, and top-level test setup.
-
-### Event Schema & Custom Session Storage
-
-ADK Go 2.0 adds five new fields to the core ***Event*** struct to support
-graph routing, workflow state, and human-in-the-loop pausing:
-
-| Go field | Serialized name | Purpose |
-|---|---|---|
-| `IsolationScope string` | `isolationScope` (`json:"isolationScope,omitempty"`) | Restricts which agent contexts see this event in LLM prompt history. |
-| `Routes []string` | `routes` (`json:"routes,omitempty"`) | Routing keys emitted by a node to drive conditional edge dispatch. |
-| `RequestedInput *RequestInput` | `requestedInput` (`json:"requestedInput,omitempty"`) | Signals that a workflow node is pausing for human input. |
-| `Output any` | `output` (`json:"output,omitempty"`) | Generic data output from a workflow node. |
-| `NodeInfo *NodeInfo` | `nodeInfo` (`json:"nodeInfo,omitempty"`) | Workflow-node metadata identifying which node emitted the event. |
-
-*   **Custom session storage:** If you have implemented a custom
-    `session.Service`, such as storing sessions in your own SQL or NoSQL
-    databases with rigid schemas, your underlying database schema must be
-    updated to accommodate all five new fields. Inserting a 2.0 ***Event***
-    into a rigid 1.x database table causes insertion or deserialization
-    failures. *However, if your custom session service stores events as
-    serialized JSON blobs, you do not need to update your schema.*
-
-**Migration action:** Update your database schemas and downstream client
-validators to expect and store the five new fields on all Event payloads,
-using the serialized names shown above. ADK Go versions before v2.2.0
-serialize `Routes`, `RequestedInput`, and `Output` under their Go field names,
-so events stored by those versions use those keys. ADK Go v2.2.0 and higher
-still decode those events. Non-Go validators and rigid schemas must accept
-both forms.
-
-If you encounter additional ADK Go 1.0 to ADK 2.0 incompatibilities, report
-them through the
-[issue tracker](https://github.com/google/adk-go/issues/new?template=bug_report.md&labels=v2).
-
-### Installing ADK Go 1.x {#install-go}
-
-If you want to continue using ADK Go 1.x and are not yet ready to upgrade to
-ADK Go 2.0, pin your dependency to the 1.x release line:
-
-```shell
-go get google.golang.org/adk@v1
-```
+-   [**ADK Python 2.0**](/2.0/adk-python/)
+-   [**ADK TypeScript 2.0**](/2.0/adk-typescript/)
+-   [**ADK Go 2.0**](/2.0/adk-go/)
+-   [**ADK Kotlin 2.0**](/2.0/adk-kotlin/)
 
 ## Next steps
 
@@ -692,24 +1009,6 @@ Read the developer guides for building agents with ADK 2.0 features:
 -   [**Graph-based workflows**](/graphs/)
 -   [**Collaborative agents**](/workflows/collaboration/)
 -   [**Dynamic workflows**](/graphs/dynamic/)
-
-Check out these ADK 2.0 code samples for testing and inspiration:
-
-=== "Python"
-
-    -   [**Workflow samples**](https://github.com/google/adk-python/tree/main/contributing/samples/workflows)
-    -   [**Collaborative task samples**](https://github.com/google/adk-python/tree/main/contributing/samples/multi_agent)
-
-=== "TypeScript"
-
-    -   [**Workflow samples**](https://github.com/google/adk-js/tree/main/samples/workflows)
-
-=== "Go"
-
-    -   [**All workflow agents samples**](https://github.com/google/adk-go/tree/main/examples/workflow)
-    -   [**Collaborative task sample**](https://github.com/google/adk-go/tree/main/examples/multiagent/collaboration)
-
-Thanks for checking out ADK 2.0! We look forward to your feedback — let us know on [ADK Go](https://github.com/google/adk-go/issues/new), [ADK TypeScript](https://github.com/google/adk-js/issues/new) or [ADK Python](https://github.com/google/adk-python/issues/new).
 
 ================
 File: docs/a2a/a2a-extension.md
@@ -36119,6 +36418,188 @@ For a complete version of an ADK agent using this example code, see the
 [agent_engine_code_execution sample](https://github.com/google/adk-python/tree/main/contributing/samples/code_execution/agent_engine_code_execution).
 
 ================
+File: docs/integrations/code-exec-cloud-run.md
+================
+---
+catalog_title: Cloud Run Sandbox
+catalog_description: Execute generated Python code in isolated container sandboxes
+catalog_icon: /integrations/assets/gemini-spark.svg
+catalog_tags: ["code", "google"]
+---
+
+# Cloud Run Sandbox tool for ADK
+
+<div class="language-support-tag">
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.7.0</span><span class="lst-preview">Preview</span>
+</div>
+
+The `CloudRunSandboxCodeExecutor` class in Agent Development Kit (ADK) Python
+runs model-generated Python code inside a
+[Cloud Run sandbox](https://docs.cloud.google.com/run/docs/code-execution)
+within your deployed Cloud Run container. Because each sandbox runs inside the
+same second-generation Cloud Run instance as your agent container, you do not
+need to provision a separate virtual machine or cluster for each execution.
+
+!!! example "Preview"
+
+    The Cloud Run sandbox integration is a preview release, and Cloud Run
+    sandboxes are in Preview. This feature may have limitations and is not
+    recommended for production use. For more information, see the Google Cloud
+    [launch stages](https://cloud.google.com/products#product-launch-stages).
+
+## Use cases
+
+- **Isolated computation and data processing**: Run generated Python calculations,
+  transformations, and scripts inside a sandbox that separates execution from
+  your host container's writable filesystem, environment variables, and Google
+  Cloud metadata server by default.
+- **In-instance agent code execution on Cloud Run**: Execute generated code
+  directly alongside an agent deployed to Cloud Run without managing a separate
+  Google Kubernetes Engine (GKE) cluster or remote sandbox infrastructure.
+- **Configurable network egress**: Block outbound network traffic by default
+  during code execution, or opt in to egress when a workflow needs to reach
+  external endpoints.
+
+## Prerequisites
+
+- Python 3.11 or later with ADK Python v2.7.0 or higher, installed via
+  `google-adk`.
+- A Google Cloud project with Cloud Run enabled and the
+  [gcloud CLI](https://docs.cloud.google.com/sdk/docs) installed and configured.
+  Install the `beta` component with `gcloud components install beta` when using
+  `--with_cloud_run_sandbox`.
+- Deployment to a Cloud Run service with the sandbox launcher enabled, using
+  `--with_cloud_run_sandbox` with the ADK command-line interface (CLI) or
+  `--sandbox-launcher` with `gcloud beta run deploy`.
+
+## Installation
+
+Install the core ADK package. The `CloudRunSandboxCodeExecutor` class requires
+no extra packages:
+
+```bash
+pip install google-adk
+```
+
+## Use with agent
+
+Attach `CloudRunSandboxCodeExecutor` to the `code_executor` field of your agent,
+then deploy the agent to Cloud Run with the sandbox launcher enabled.
+
+### Configure the agent
+
+Create an agent module, such as `my_agent/agent.py`, that configures
+`CloudRunSandboxCodeExecutor`:
+
+```python
+from google.adk.agents import Agent
+from google.adk.integrations.cloud_run import CloudRunSandboxCodeExecutor
+
+root_agent = Agent(
+    model="gemini-flash-latest",
+    name="cloud_run_sandbox_agent",
+    instruction=(
+        "You are a helpful assistant that writes and executes Python code to "
+        "solve problems and answer questions. Print the output of your code so "
+        "you can verify the result before replying."
+    ),
+    code_executor=CloudRunSandboxCodeExecutor(
+        timeout_seconds=120,
+        allow_egress=False,
+    ),
+)
+```
+
+### Deploy to Cloud Run
+
+Deploy your agent using the ADK CLI with `--with_cloud_run_sandbox`. When you
+set this flag, ADK Python runs `gcloud beta run deploy` with
+`--sandbox-launcher`, which deploys to the Cloud Run second-generation execution
+environment and mounts the `sandbox` binary at `/usr/local/gcp/bin/sandbox`
+inside the container:
+
+```bash
+adk deploy cloud_run \
+  --project=$GOOGLE_CLOUD_PROJECT \
+  --region=$GOOGLE_CLOUD_LOCATION \
+  --service_name=my-sandbox-agent \
+  --with_cloud_run_sandbox \
+  ./my_agent
+```
+
+If you deploy your own container image with `gcloud` directly instead of the ADK
+CLI, include `--sandbox-launcher` on the `gcloud beta run deploy` command. See
+[Deploy to Cloud Run](/deploy/cloud-run/) and
+[Configure sandboxes for Cloud Run services](https://docs.cloud.google.com/run/docs/configuring/services/sandboxes)
+for full deployment options.
+
+## How it works
+
+When the model emits a Python code block, ADK Python extracts the code and calls
+`CloudRunSandboxCodeExecutor.execute_code`:
+
+1. **One-shot sandbox launch**: ADK Python invokes `<sandbox_bin> do`, adding
+   `--allow-egress` when `allow_egress=True`, with the current process's Python
+   executable path from `sys.executable` and pipes the generated Python code
+   over standard input.
+2. **Isolated execution**: Cloud Run runs the Python interpreter in an ephemeral
+   sandbox with a read-only view of the host container's root filesystem, so the
+   same Python runtime and packages installed in your container image are
+   available to the executed code.
+3. **Output capture and cleanup**: ADK Python captures `stdout`, filtered
+   `stderr`, and the process `exit_code` into a `CodeExecutionResult`, and Cloud
+   Run tears down the sandbox after execution completes. If execution exceeds
+   `timeout_seconds`, ADK Python terminates the sandbox process and returns any
+   partial output along with a timeout error or captured `stderr`.
+
+## Configuration
+
+Configure `CloudRunSandboxCodeExecutor` with the following parameters. For
+inherited base options such as `error_retry_attempts` and code block delimiters,
+see the [`CloudRunSandboxCodeExecutor` API reference](/api-reference/python/google-adk.html#google.adk.integrations.cloud_run.CloudRunSandboxCodeExecutor).
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `sandbox_bin` | `str` | `"/usr/local/gcp/bin/sandbox"` | Absolute path to the Cloud Run `sandbox` CLI binary inside the container. |
+| `allow_egress` | `bool` | `False` | When `True`, passes `--allow-egress` to `sandbox do` so executed code can make outbound network requests. Leave `False` unless your workflow requires network access. |
+| `timeout_seconds` | `int \| None` | `300` | Wall-clock timeout in seconds for a single code execution. Setting this option to `None` waits indefinitely, which is not recommended for untrusted or generated code. |
+
+!!! warning "Security considerations for untrusted code"
+
+    Enabling `allow_egress=True` allows generated code to reach external hosts
+    and any internal VPC endpoints accessible from your Cloud Run service. Also,
+    because the sandbox mounts the host container's root filesystem as read-only,
+    do not store secrets or credentials in files on the container filesystem. For
+    more details, see Cloud Run's
+    [Security boundaries for untrusted code](https://docs.cloud.google.com/run/docs/code-execution#security-boundaries-for-untrusted-code).
+
+## Limitations
+
+- **Cloud Run runtime required**: The `CloudRunSandboxCodeExecutor` class invokes
+  the local guest `sandbox` binary provided by Cloud Run and cannot execute code
+  remotely from a local workstation.
+- **Stateless execution only**: Each code block runs in a fresh, ephemeral
+  sandbox. Variables, imports, and temporary files do not persist across
+  executions. Setting `stateful=True` raises a `ValueError`.
+- **No automatic data-file optimization**: Setting `optimize_data_file=True`
+  raises a `ValueError`.
+- **No captured output files**: The `CloudRunSandboxCodeExecutor` class always
+  returns an empty `output_files` list. Print results to `stdout` so the agent
+  can read them.
+- **Shared container resources**: Sandboxes share the CPU and memory allocated
+  to your Cloud Run container instance. Size your service's CPU and memory limits
+  to cover both your agent and concurrent sandbox executions.
+
+## Additional resources
+
+- [Deploy to Cloud Run](/deploy/cloud-run/)
+- [Code execution in Cloud Run](https://docs.cloud.google.com/run/docs/code-execution)
+- [Configure sandboxes for Cloud Run services](https://docs.cloud.google.com/run/docs/configuring/services/sandboxes)
+- [Agent Runtime Code Execution tool for ADK](/integrations/code-exec-agent-runtime/)
+- [GKE Code Executor tool for ADK](/integrations/gke-code-executor/)
+- [ADK Python `CloudRunSandboxCodeExecutor` API reference](/api-reference/python/google-adk.html#google.adk.integrations.cloud_run.CloudRunSandboxCodeExecutor)
+
+================
 File: docs/integrations/code-execution.md
 ================
 ---
@@ -36784,6 +37265,264 @@ env={
 - [Couchbase MCP Server Repository](https://github.com/Couchbase-Ecosystem/mcp-server-couchbase)
 - [Couchbase Documentation](https://docs.couchbase.com/)
 - [Couchbase Capella](https://cloud.couchbase.com/)
+
+================
+File: docs/integrations/crewai.md
+================
+---
+catalog_title: CrewAI
+catalog_description: Wrap and reuse CrewAI framework tools inside ADK agents
+catalog_icon: /integrations/assets/toolbox.svg
+catalog_tags: ["connectors"]
+---
+
+# CrewAI tool for ADK
+
+<div class="language-support-tag">
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.14.0</span><span class="lst-typescript">TypeScript v2.4.0</span>
+</div>
+
+The `CrewaiTool` wrapper adapts [CrewAI](https://docs.crewai.com/) tools and CrewAI-compatible tool objects so your Agent Development Kit (ADK) agents can call them directly. Instead of rewriting existing tool definitions, you wrap a tool instance and register it in your agent's `tools` list. The wrapper translates parameter schemas into model-compatible function declarations, normalizes tool names, and forwards arguments and ADK context during execution.
+
+## Use cases
+
+- **Reuse existing tool implementations**: Bring CrewAI tools and CrewAI-compatible tool objects into ADK agents without rewriting parameter schemas.
+- **Flexible dynamic arguments**: Run tools that accept dynamic keyword arguments while keeping framework-internal parameters separate.
+- **Cross-framework interoperability**: Share tool definitions between CrewAI workflows and ADK agents without maintaining duplicate wrappers.
+
+## Prerequisites
+
+- An ADK project configured with model credentials, such as a Gemini API key set in `GOOGLE_API_KEY`.
+- Python 3.11 or higher for ADK Python, or Node.js 24.13.0 or higher for ADK TypeScript.
+- Any API keys or credentials required by the specific CrewAI tool you wrap.
+
+## Installation
+
+Install this integration using the ADK packages and supporting libraries, as shown below:
+
+=== "Python"
+
+    ```bash
+    pip install "google-adk[extensions]"
+    ```
+
+    ??? note "Using CrewAI pre-built tools"
+
+        The `extensions` extra installs `crewai[tools]` automatically on Python 3.11. On newer Python versions supported by CrewAI, install `google-adk` and `crewai`, plus `crewai-tools` if you use pre-built tools:
+
+        ```bash
+        pip install google-adk crewai crewai-tools
+        ```
+
+=== "TypeScript"
+
+    ```bash
+    npm install @google/adk @google/adk-integrations zod
+    ```
+
+## Use with agent
+
+Wrap a CrewAI tool with `CrewaiTool` and pass it to your agent's `tools` list.
+
+=== "Python"
+
+    ```python
+    from crewai.tools import BaseTool
+    from google.adk.agents import Agent
+    from google.adk.integrations.crewai import CrewaiTool
+    from pydantic import BaseModel, Field
+
+
+    class SearchInput(BaseModel):
+        query: str = Field(..., description="The search query string")
+        limit: int | None = Field(None, description="Maximum number of results")
+
+
+    class CustomSearchTool(BaseTool):
+        name: str = "Custom Search"
+        description: str = "Search for information with an optional result limit."
+        args_schema: type[BaseModel] = SearchInput
+
+        def _run(self, query: str, **kwargs) -> str:
+            limit = kwargs.get("limit", 5)
+            return f"Searching for '{query}' with limit {limit}"
+
+
+    crewai_search_tool = CustomSearchTool()
+
+    adk_search_tool = CrewaiTool(
+        crewai_search_tool,
+        name="search_with_filters",
+        description="Search for information with an optional result limit.",
+    )
+
+    root_agent = Agent(
+        model="gemini-flash-latest",
+        name="crewai_search_agent",
+        instruction="Help users search for information using the search_with_filters tool.",
+        tools=[adk_search_tool],
+    )
+    ```
+
+=== "TypeScript"
+
+    ```typescript
+    import { LlmAgent } from "@google/adk";
+    import { CrewaiTool } from "@google/adk-integrations";
+    import { z } from "zod";
+
+    const searchTool = new CrewaiTool({
+        name: "search_with_filters",
+        description: "Search for information with an optional result limit.",
+        tool: {
+            name: "Custom Search",
+            description: "Search for information with an optional result limit.",
+            argsSchema: z.object({
+                query: z.string().describe("The search query string"),
+                limit: z
+                    .number()
+                    .int()
+                    .optional()
+                    .describe("Maximum number of results"),
+            }),
+            run: ({ query, limit }: Record<string, unknown>) => {
+                const maxResults = typeof limit === "number" ? limit : 5;
+                return `Searching for '${String(query)}' with limit ${maxResults}`;
+            },
+        },
+    });
+
+    const rootAgent = new LlmAgent({
+        model: "gemini-flash-latest",
+        name: "crewai_search_agent",
+        instruction:
+            "Help users search for information using the search_with_filters tool.",
+        tools: [searchTool],
+    });
+
+    export { rootAgent };
+    ```
+
+## Available tools
+
+This integration wraps CrewAI tools you provide rather than exposing a fixed catalog of endpoints. In Python, you can wrap `crewai.tools.BaseTool` subclasses, including compatible pre-built tools from `crewai-tools`. In TypeScript, you can wrap objects that satisfy the `CrewaiToolLike` interface.
+
+The integration exports the following classes, functions, and interfaces:
+
+Symbol | Language | Description
+------ | -------- | -----------
+`CrewaiTool` | Python, TypeScript | Wraps a CrewAI tool as an ADK `FunctionTool`, translating its schema and forwarding calls.
+`CrewaiToolConfig` | Python, TypeScript | Configuration schema for creating a `CrewaiTool` from an Agent Config file in ADK Python or from constructor options in ADK TypeScript.
+`isCrewaiTool` | TypeScript | Type guard that checks whether an object is an instance of `CrewaiTool`.
+`CrewaiToolLike` | TypeScript | Structural interface for a CrewAI-compatible tool object with `name`, `description`, `argsSchema`, and `run`.
+`CrewaiSchemaLike` | TypeScript | Accepted parameter schema types: Zod schemas, objects with `jsonSchema()` or `modelJsonSchema()`, or plain JSON Schema objects.
+
+## Configuration
+
+This section describes configuration options for the CrewAI integration, including how to configure parameter schemas and context.
+ 
+### Constructor and config options
+
+You can override the wrapped tool's name and description when creating a `CrewaiTool`.
+
+Option | Required | Default | Description
+------ | -------- | ------- | -----------
+`tool` | Yes | None | The CrewAI tool instance to wrap. In ADK Python Agent Config files, specify the fully qualified import path to the tool instance.
+`name` | Python constructor: Yes, may be `""`; Config & TypeScript: No | Normalized `tool.name` | Custom tool name exposed to the model. When empty or omitted, ADK converts `tool.name` to lowercase and replaces spaces with underscores, so `"Custom Search"` becomes `"custom_search"`. In ADK TypeScript, if `tool.name` is also absent, ADK falls back to `tool.run.name` or `"crewai_tool"`.
+`description` | No | `tool.description` or `""` | Custom tool description exposed to the model. When empty or omitted, ADK uses the underlying tool's `description`.
+
+### Parameter schemas, arguments, and context
+
+During tool declaration and execution, `CrewaiTool` translates parameter schemas into model function declarations, forwards arguments, and passes ADK execution context when requested.
+
+=== "Python"
+
+    - **Schema translation**: Builds the model function declaration from the Pydantic model in `tool.args_schema`.
+    - **Keyword arguments (`**kwargs`)**: When the wrapped callable accepts `**kwargs`, ADK forwards all model arguments while stripping framework-internal keys like `self`. When the callable declares explicit parameters without `**kwargs`, ADK filters out unexpected arguments.
+    - **Context injection**: Declare a `tool_context` parameter, or any parameter annotated with `Context`, on the wrapped tool's `run` method to receive ADK's `Context`:
+
+    ```python
+    from crewai.tools import BaseTool
+    from google.adk.agents.context import Context
+    from google.adk.integrations.crewai import CrewaiTool
+    from pydantic import BaseModel, Field
+
+
+    class SessionSearchInput(BaseModel):
+        query: str = Field(..., description="The search query string")
+
+
+    class SessionSearchTool(BaseTool):
+        name: str = "Session Search"
+        description: str = "Search using the active session ID."
+        args_schema: type[BaseModel] = SessionSearchInput
+
+        def run(self, query: str, tool_context: Context | None = None, **kwargs) -> str:
+            session_id = tool_context.session.id if tool_context else "unknown"
+            return f"Searching for '{query}' in session {session_id}"
+
+        def _run(self, query: str, **kwargs) -> str:
+            return f"Searching for '{query}'"
+
+
+    context_aware_tool = CrewaiTool(
+        SessionSearchTool(),
+        name="session_search",
+    )
+    ```
+
+=== "TypeScript"
+
+    - **Schema translation**: Normalizes Zod schemas, objects exposing `jsonSchema()` or `modelJsonSchema()`, and plain JSON Schema objects (`CrewaiSchemaLike`).
+    - **Constructor forms**: Construct `CrewaiTool` with either a single `CrewaiToolConfig` object (`new CrewaiTool({ tool, name, description })`) or a tool instance followed by an options object (`new CrewaiTool(tool, { name, description })`).
+    - **Context injection**: Accept an optional `Context` second argument in the wrapped tool's `run` method:
+
+    ```typescript
+    import type { Context } from "@google/adk";
+    import { CrewaiTool } from "@google/adk-integrations";
+    import { z } from "zod";
+
+    const contextAwareTool = new CrewaiTool({
+        tool: {
+            name: "Session Search",
+            description: "Search using the active session ID.",
+            argsSchema: z.object({
+                query: z.string().describe("The search query string"),
+            }),
+            run: (args: Record<string, unknown>, toolContext?: Context) => {
+                const query = String(args.query ?? "");
+                const sessionId = toolContext?.sessionId ?? "unknown";
+                return `Searching for '${query}' in session ${sessionId}`;
+            },
+        },
+    });
+    ```
+
+## Load from Agent Config
+
+<div class="language-support-tag">
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python</span>
+</div>
+
+In ADK Python, you can instantiate `CrewaiTool` from an [Agent Config](/agents/config/) YAML file using `CrewaiTool.from_config` and `CrewaiToolConfig`. Specify `tool` as the fully qualified Python path to an existing CrewAI tool instance:
+
+```yaml
+tools:
+  - name: google.adk.integrations.crewai.CrewaiTool
+    args:
+      tool: my_package.my_tools.crewai_search_tool
+      name: search_with_filters
+      description: Search for information with an optional result limit.
+```
+
+## Additional resources
+
+- [ADK Custom Tools](/tools-custom/)
+- [CrewAI tool kwargs sample (Python)](https://github.com/google/adk-python/tree/main/contributing/samples/integrations/crewai_tool_kwargs)
+- [CrewAI Tools Documentation](https://docs.crewai.com/en/concepts/tools)
+- [CrewAI on GitHub](https://github.com/crewAIInc/crewAI)
+- [google-adk on PyPI](https://pypi.org/project/google-adk/)
+- [@google/adk-integrations on npm](https://www.npmjs.com/package/@google/adk-integrations)
 
 ================
 File: docs/integrations/dapr.md
@@ -43645,6 +44384,295 @@ between calls.
 - [Live and voice agents](../live/index.md)
 - [Build a custom server](../live/custom-server.md)
 - [LiveKit documentation](https://docs.livekit.io/)
+
+================
+File: docs/integrations/load-web-page.md
+================
+---
+catalog_title: Load Web Page
+catalog_description: Fetch a public URL and extract its readable text content
+catalog_icon: /integrations/assets/adk.png
+catalog_tags: ["google", "connectors", "data"]
+---
+
+# Load Web Page tool for ADK
+
+<div class="language-support-tag">
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v0.1.0</span><span class="lst-typescript">TypeScript v1.5.0</span>
+</div>
+
+Load Web Page is a built-in Agent Development Kit (ADK) tool that fetches a
+single public HTTP or HTTPS web page and returns its readable plain text. It
+strips HTML markup and short noise lines, letting your agent read articles,
+documentation pages, or reference URLs provided by a user or discovered during a
+workflow. Since the tool runs as a standard function tool in your application,
+it works with any model supported by ADK that supports tool calling and applies
+built-in URL validation checks to help mitigate server-side request forgery
+(SSRF).
+
+## Use cases
+
+- **Page summarization**: Fetch an article, blog post, or documentation URL and
+  summarize its key points for the user.
+- **Reference lookup**: Read a specific release note, specification, or FAQ page
+  so the agent answers questions from current page text.
+- **Multi-step web research**: Pair URL fetching with a search tool so the agent
+  can locate relevant links and then read individual pages in detail.
+
+## Prerequisites
+
+- A supported runtime: Python 3.11 or later, or Node.js 20.19 or later. The ADK
+  TypeScript tool requires Node.js networking modules and runs only in Node.js
+  environments.
+- Model credentials configured for ADK, such as a Gemini API key in
+  `GOOGLE_API_KEY`, or a Google Cloud project with the Agent Platform API
+  enabled.
+
+## Installation
+
+Install ADK and any required HTML parser dependencies for your runtime:
+
+=== "Python"
+
+    The `load_web_page` function requires `beautifulsoup4` and `lxml`, which the
+    base `google-adk` package does not install. Install ADK with the
+    `extensions` extra:
+
+    ```bash
+    pip install "google-adk[extensions]"
+    ```
+
+    If you prefer not to install the full `extensions` extra, install the parser
+    packages directly alongside `google-adk`:
+
+    ```bash
+    pip install google-adk beautifulsoup4 lxml
+    ```
+
+=== "TypeScript"
+
+    The core `@google/adk` package includes the Load Web Page tool with no
+    additional dependencies:
+
+    ```bash
+    npm install @google/adk
+    ```
+
+## Use with agent
+
+Attach the tool to an agent's `tools` list so the model can fetch public URLs on
+demand.
+
+=== "Python"
+
+    The top-level `google.adk.tools` package does not re-export
+    `load_web_page`. Passing the function directly in `tools` wraps it
+    automatically as a `FunctionTool`.
+
+    ```python
+    from google.adk.agents import Agent
+    from google.adk.tools.load_web_page import load_web_page
+
+    root_agent = Agent(
+        model="gemini-flash-latest",
+        name="web_reader_agent",
+        instruction=(
+            "You are a helpful assistant that reads public web pages. "
+            "Use the load_web_page tool to fetch a URL and answer questions "
+            "based on its text."
+        ),
+        tools=[load_web_page],
+    )
+    ```
+
+=== "TypeScript"
+
+    ```typescript
+    import { LlmAgent, LOAD_WEB_PAGE } from "@google/adk";
+
+    const rootAgent = new LlmAgent({
+      model: "gemini-flash-latest",
+      name: "web_reader_agent",
+      instruction:
+        "You are a helpful assistant that reads public web pages. " +
+        "Use the load_web_page tool to fetch a URL and answer questions " +
+        "based on its text.",
+      tools: [LOAD_WEB_PAGE],
+    });
+
+    export { rootAgent };
+    ```
+
+### Call directly or set a custom timeout
+
+Call the fetch function directly in application code or customize the request
+timeout where your runtime supports it:
+
+=== "Python"
+
+    ```python
+    from google.adk.tools.load_web_page import load_web_page
+
+    page_text = load_web_page("https://example.com")
+    print(page_text)
+    ```
+
+=== "TypeScript"
+
+    Pass `LoadWebPageOptions` to `loadWebPage` to set a custom request timeout:
+
+    ```typescript
+    import { loadWebPage } from "@google/adk";
+
+    async function fetchSummarySource() {
+      const pageText = await loadWebPage("https://example.com", {
+        timeoutMs: 10_000,
+      });
+      console.log(pageText);
+    }
+
+    fetchSummarySource();
+    ```
+
+    To use a custom timeout with an agent, wrap `loadWebPage` in a
+    `FunctionTool`. Install `zod` in your project if your package manager does
+    not hoist transitive dependencies:
+
+    ```typescript
+    import { FunctionTool, LlmAgent, loadWebPage } from "@google/adk";
+    import { z } from "zod";
+
+    const customLoadWebPage = new FunctionTool({
+      name: "load_web_page",
+      description:
+        "Fetches the content at the given URL and returns the readable text extracted from the page.",
+      parameters: z.object({
+        url: z.string().describe("The URL to fetch and extract text from."),
+      }),
+      execute: ({ url }) => loadWebPage(url, { timeoutMs: 10_000 }),
+    });
+
+    const rootAgent = new LlmAgent({
+      model: "gemini-flash-latest",
+      name: "web_reader_agent",
+      instruction: "Fetch public web pages and summarize them for the user.",
+      tools: [customLoadWebPage],
+    });
+
+    export { rootAgent };
+    ```
+
+## Available tools
+
+Adding this integration exposes a single tool to your agent:
+
+| Tool | Parameter | Description |
+| :--- | :--- | :--- |
+| `load_web_page`{ style="white-space: nowrap" } | `url` (`string`) | Fetches a public HTTP or HTTPS URL and returns the extracted plain text from the page. |
+
+## Configuration
+
+Request limits and timeout options depend on the runtime:
+
+=== "Python"
+
+    The `load_web_page(url: str) -> str` function exposes only the `url`
+    argument so timeout settings stay out of the model's function-calling
+    schema. The tool enforces a 30-second connect and inter-chunk socket
+    timeout, a 60-second total body-read deadline, and a 10 MiB streamed
+    response size limit.
+
+=== "TypeScript"
+
+    The `loadWebPage` function accepts an optional `LoadWebPageOptions` object:
+
+    | Option | Type | Default | Description |
+    | :--- | :--- | :--- | :--- |
+    | `timeoutMs`{ style="white-space: nowrap" } | `number` | `30000` | Request timeout in milliseconds. Defaults to 30 seconds. |
+
+    The pre-configured `LOAD_WEB_PAGE` tool uses the default 30-second timeout.
+    To set a different timeout for an agent, wrap `loadWebPage` in a custom
+    `FunctionTool` as shown in [Call directly or set a custom
+    timeout](#call-directly-or-set-a-custom-timeout).
+
+## Request validation and extraction behavior
+
+Since a model can supply untrusted URLs, the Load Web Page tool applies URL
+validation checks to help mitigate server-side request forgery (SSRF) and
+normalizes output before returning it to the agent.
+
+!!! note "Defense in depth"
+
+    The built-in URL and IP checks are application-level controls, not a full
+    network sandbox. In production or restricted environments, combine this tool
+    with network-level egress policies, and treat fetched web page text as
+    untrusted input to your agent. ADK Python `v1.31.0` and lower, and
+    releases prior to `v2.11.0`, do not enforce these SSRF checks, timeouts, or
+    response size limits.
+
+- **Public HTTP and HTTPS URLs only**: Accepts `http` and `https` URLs that
+  resolve to globally routable public IP addresses. The tool rejects non-HTTP
+  schemes such as `file://`, loopback and private networks, cloud metadata
+  endpoints, and internal hostnames such as `localhost`
+  before connecting.
+- **Text extraction**: Strips HTML markup and removes lines with three words or
+  fewer to filter out navigation links, short headings, and boilerplate labels.
+- **Uniform failure response**: Returns `"Failed to fetch url: <url>"` instead
+  of raising an exception for blocked targets, unsupported schemes, non-200 HTTP
+  statuses, timeouts, oversized responses, or network errors.
+
+## Limitations
+
+The Load Web Page tool has these general constraints across runtimes:
+
+- **Static HTML only**: Fetches the raw HTTP response without executing
+  JavaScript, so client-side rendered pages may return incomplete or empty text.
+- **No redirects or authentication**: Does not follow HTTP `3xx` redirects, such
+  as `http://` to `https://` redirects or shortened URLs, and does not send
+  custom headers or cookies. Any non-200 response returns the failure string.
+
+### Runtime-specific behavior and limitations
+
+Review these runtime-specific validation, extraction, and networking details:
+
+=== "Python"
+
+    - **Additional blocked hostnames**: Rejects `metadata`, `metadata.goog`,
+      `*.local`, `*.internal`, and `*.metadata.goog` hostnames before
+      connecting.
+    - **Unspaced scripts**: Counts characters individually in unspaced scripts
+      such as Chinese, Japanese, and Thai so text extraction preserves pages in
+      those languages.
+    - **Missing parser dependencies**: Raises `ImportError` if `beautifulsoup4`
+      or `lxml` is not installed.
+    - **Outbound proxy behavior**: Pins direct connections to the vetted IP
+      address. When you configure an outbound proxy, such as through
+      `HTTP_PROXY` or `HTTPS_PROXY`, the proxy resolves hostnames remotely and
+      connection IP pinning does not apply. Enforce egress rules in your proxy
+      policy for proxy-only hostnames.
+
+=== "TypeScript"
+
+    - **Node.js only**: Runs only in Node.js, not in browser builds.
+    - **DNS rebinding and response size**: Global `fetch` performs its own DNS
+      lookup at connect time, leaving a residual DNS-rebinding window, and does
+      not enforce a response body byte cap.
+    - **Whitespace-delimited word counting**: Counts words by whitespace, so
+      lines in unspaced scripts such as Chinese, Japanese, and Thai may be
+      filtered out.
+
+## Additional resources
+
+- [Google Search tool for ADK](/integrations/google-search/)
+- [Enterprise Web Search tool for ADK](/integrations/enterprise-web-search/)
+- [Configure ADK agents as MCP servers][mcp-server]: Includes an example that
+  exposes `load_web_page` through Model Context Protocol (MCP).
+- [Python API reference: `google.adk.tools.load_web_page`][python-api]
+- [TypeScript API reference: `LOAD_WEB_PAGE`][typescript-api]
+
+[mcp-server]: /tools-custom/mcp-tools/agent-as-server/
+[python-api]: /api-reference/python/google-adk.html#google-adk-tools-load-web-page-module
+[typescript-api]: /api-reference/typescript/variables/LOAD_WEB_PAGE.html
 
 ================
 File: docs/integrations/mailgun.md
