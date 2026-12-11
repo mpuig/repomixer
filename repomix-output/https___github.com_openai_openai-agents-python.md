@@ -11,7 +11,7 @@ search:
 ---
 # 모델
 
-Agents SDK는 다음 두 가지 형태의 OpenAI 모델을 기본으로 지원합니다.
+Agents SDK는 다음 두 가지 형태로 OpenAI 모델을 기본 지원합니다.
 
 -   **권장**: 새로운 [Responses API](https://platform.openai.com/docs/api-reference/responses)를 사용하여 OpenAI API를 호출하는 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel]
 -   [Chat Completions API](https://platform.openai.com/docs/api-reference/chat)를 사용하여 OpenAI API를 호출하는 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]
@@ -20,19 +20,19 @@ Agents SDK는 다음 두 가지 형태의 OpenAI 모델을 기본으로 지원�
 
 에이전트 실행과 함께 분류를 수행하려면 [OpenAI Decisions API](https://developers.openai.com/api/docs/guides/decisions)를 사용합니다. `AsyncOpenAI.decisions.create()`를 직접 호출한 다음, 기존 Agents SDK 가드레일, 승인 콜백 또는 모델 선택 단계에서 답변을 사용합니다. Decisions는 Agents SDK `Model` 인터페이스를 구현하지 않습니다.
 
-네이티브 Decisions 클라이언트를 사용하려면 `openai>=3.26.0,<4`를 설치합니다. Agents SDK의 최소 종속성 버전만으로는 Decisions 리소스 사용 가능 여부가 보장되지 않습니다. 사용자 지정 자격 증명이나 기본 URL을 포함해 네이티브 클라이언트를 명시적으로 구성해야 합니다. `set_default_openai_client()` 같은 Agents SDK 기본값은 별도로 생성된 `AsyncOpenAI` 인스턴스를 구성하지 않습니다.
+네이티브 Decisions 클라이언트를 사용하려면 `openai>=3.26.0,<4`를 설치합니다. Agents SDK의 최소 종속성 버전만으로는 Decisions 리소스의 사용 가능 여부가 보장되지 않습니다. 사용자 지정 자격 증명이나 기본 URL을 포함하여 네이티브 클라이언트를 명시적으로 구성해야 합니다. `set_default_openai_client()` 같은 Agents SDK 기본값은 별도로 생성된 `AsyncOpenAI` 인스턴스를 구성하지 않습니다.
 
 [실행 가능한 Decisions 예제](https://github.com/openai/openai-agents-python/tree/main/examples/decisions)는 세 가지 워크플로를 보여 줍니다.
 
 | 워크플로 | 기존 SDK API | 애플리케이션의 책임 |
 | --- | --- | --- |
-| 최초 요청 확인 | `@input_guardrail(run_in_parallel=False)` | 술어와 임곗값을 선택하고, 에이전트가 시작되기 전에 거부를 처리합니다. |
-| 함수 도구 콘텐츠 검토 | `@tool_input_guardrail` 또는 호출 가능한 `needs_approval` | 콘텐츠 정책을 정의하고 호출을 거부할지, 사람의 승인을 요청할지 선택합니다. |
-| 실행 전 모델 선택 | `agent.clone(model=...)` | 선택형 답변을 허용된 모델에 매핑하고 거부 시 대체 동작을 선택합니다. |
+| 초기 요청 확인 | `@input_guardrail(run_in_parallel=False)` | 조건자와 임계값을 선택하고, 에이전트가 시작되기 전에 거부를 처리합니다. |
+| 함수 도구 콘텐츠 검토 | `@tool_input_guardrail` 또는 호출 가능한 `needs_approval` | 콘텐츠 정책을 정의하고 호출을 거부할지 휴먼 승인을 요청할지 선택합니다. |
+| 실행 전 모델 선택 | `agent.clone(model=...)` | 선택 답변을 허용된 모델에 매핑하고 거부 시 대체 동작을 선택합니다. |
 
 ### 이름별 답변 조회 {#read-answers-by-name}
 
-Decisions 요청에는 술어, 선택형, 점수형 질문이 포함될 수 있습니다. 네이티브 응답에는 `answers` 목록이 포함됩니다. 질문 이름을 기준으로 답변을 인덱싱한 다음, 유형별 필드를 읽기 전에 각 답변의 `type`를 확인합니다.
+Decisions 요청에는 조건자, 선택, 점수 질문이 포함될 수 있습니다. 네이티브 응답에는 `answers` 목록이 포함됩니다. 질문 이름으로 답변을 인덱싱한 다음, 유형별 필드를 읽기 전에 각 답변의 `type`를 검사합니다.
 
 ```python
 from openai import AsyncOpenAI
@@ -57,41 +57,41 @@ async def is_support_request(client: AsyncOpenAI, text: str) -> bool:
     return answer.probability >= 0.8
 ```
 
-위 임곗값은 예시입니다. 애플리케이션의 레이블이 지정된 예제를 사용하여 임곗값을 선택합니다. 거부는 하나의 질문에만 적용되므로 같은 응답의 다른 질문은 여전히 답변을 반환할 수 있습니다. 각 워크플로에서 거부, 누락된 답변 또는 API 오류를 어떻게 처리할지 별도로 결정합니다. 예제에서는 사용할 수 없는 분류기를 긍정 답변으로 취급하지 않고 API 오류를 전파합니다.
+위 임계값은 예시일 뿐입니다. 애플리케이션에서 레이블이 지정된 예제를 사용해 임계값을 선택합니다. 거부는 하나의 질문에 적용되며, 같은 응답에 있는 다른 질문은 여전히 답변을 반환할 수 있습니다. 각 워크플로가 거부, 누락된 답변 또는 API 오류를 처리하는 방법을 별도로 결정합니다. 예제에서는 사용할 수 없는 분류기를 긍정 답변으로 취급하지 않고 API 오류를 전파합니다.
 
 ### 통합 경계 정의 {#define-the-integration-boundary}
 
-입력 가드레일 예제는 단일 텍스트 요청을 받고 검사가 끝날 때까지 에이전트 실행을 차단합니다. 도구 예제는 공지 인수를 평가하고 게시를 시뮬레이션하기만 합니다. 해당 분류기는 편집 검토 정책을 구현하며 사용자 권한을 판단하지 않습니다. 권한은 신뢰할 수 있는 애플리케이션 코드에서 별도로 적용합니다.
+입력 가드레일 예제는 단일 텍스트 요청을 받아 검사가 완료될 때까지 에이전트 실행을 차단합니다. 도구 예제는 공지 인수를 평가하고 게시를 시뮬레이션하기만 합니다. 이 예제의 분류기는 편집 검토 정책을 구현하며 사용자 권한을 판별하지 않습니다. 권한은 신뢰할 수 있는 애플리케이션 코드에서 별도로 적용해야 합니다.
 
-호출 가능한 `needs_approval`을 사용할 때, 데코레이트된 함수 도구에서 인수 검증에 변환, 기본값 또는 애플리케이션 정의 검증이 필요하면 수동 승인이 필요합니다. 이 경우 SDK는 조건부 승인 콜백을 호출하지 않습니다. 명시적으로 승인하면 SDK는 해당 콜백을 다시 평가하지 않고 호출을 재개합니다. 도구 입력 가드레일은 별도의 검사이며 호출 직전에 다시 실행될 수 있습니다. [휴먼인더루프](../human_in_the_loop.md)와 [도구 가드레일](../guardrails.md#tool-guardrails)을 참조하세요.
+호출 가능한 `needs_approval`을 사용할 때 인수 검증에 변환, 기본값 또는 애플리케이션 정의 검증이 필요하면 데코레이터로 정의한 함수 도구에 수동 승인이 필요합니다. 이 경우 SDK는 조건부 승인 콜백을 호출하지 않습니다. 명시적으로 승인하면 SDK는 해당 콜백을 다시 평가하지 않고 호출을 재개합니다. 도구 입력 가드레일은 별도의 검사이며 호출 직전에 다시 실행될 수 있습니다. [휴먼인더루프](../human_in_the_loop.md)와 [도구 가드레일](../guardrails.md#tool-guardrails)을 참조하세요.
 
-실행 전 라우팅은 시작 에이전트의 모델을 선택합니다. 핸드오프의 모델을 자동으로 선택하거나 재개된 실행을 다시 라우팅하지는 않습니다. 사용할 분류 근거는 직접 제공해야 합니다. 이러한 텍스트 전용 레시피는 서버에 보관된 기록을 가져오거나 임의의 대화 항목과 첨부 파일을 Decisions 입력으로 변환하지 않습니다.
+실행 전 라우팅은 시작 에이전트의 모델을 선택합니다. 핸드오프의 모델을 자동으로 선택하거나 재개된 실행을 다시 라우팅하지 않습니다. 사용할 분류 근거는 직접 제공해야 합니다. 이러한 텍스트 전용 방식은 서버에 보관된 기록을 가져오거나 임의의 대화 항목과 첨부 파일을 Decisions 입력으로 변환하지 않습니다.
 
-직접적인 Decisions 호출은 Runner의 모델 어댑터 외부에서 이루어집니다. 사용량 정보는 네이티브 응답에서 확인할 수 있으며 `RunResult.context_wrapper.usage` 또는 Agents SDK 생성 스팬에 자동으로 포함되지 않습니다. 예제와 마찬가지로 `async with AsyncOpenAI() as client`를 사용하여 네이티브 클라이언트의 수명 주기를 관리합니다.
+직접 수행하는 Decisions 호출은 러너의 모델 어댑터 외부에 있습니다. 사용량 정보는 네이티브 응답에서 확인할 수 있으며 `RunResult.context_wrapper.usage` 또는 Agents SDK 생성 span에 자동으로 포함되지 않습니다. 예제처럼 `async with AsyncOpenAI() as client`를 사용하여 네이티브 클라이언트의 수명 주기를 관리합니다.
 
-## 모델 구성 선택 {#choosing-a-model-setup}
+## 모델 설정 선택 {#choosing-a-model-setup}
 
-설정에 적합한 가장 간단한 방법부터 시작합니다.
+설정에 맞는 가장 간단한 방식부터 시작하세요.
 
-| 수행하려는 작업 | 권장 방법 | 자세히 알아보기 |
+| 수행하려는 작업 | 권장 방식 | 자세히 보기 |
 | --- | --- | --- |
-| OpenAI 모델만 사용 | Responses 모델 경로와 함께 기본 OpenAI 프로바이더 사용 | [OpenAI 모델](#openai-models) |
+| OpenAI 모델만 사용 | Responses 모델 경로에서 기본 OpenAI 제공자 사용 | [OpenAI 모델](#openai-models) |
 | WebSocket 전송을 통해 OpenAI Responses API 사용 | Responses 모델 경로를 유지하고 WebSocket 전송 활성화 | [Responses WebSocket 전송](#responses-websocket-transport) |
-| OpenAI 호스트 서브에이전트 사용 | 실험적 호스트 멀티 에이전트 모델 사용 | [호스트 멀티 에이전트](#hosted-multi-agent-experimental) |
-| OpenAI 이외의 단일 프로바이더 사용 | 기본 제공 프로바이더 통합 지점으로 시작 | [OpenAI 이외의 모델](#non-openai-models) |
-| 에이전트 간에 모델 또는 프로바이더 혼합 | 실행별 또는 에이전트별로 프로바이더를 선택하고 기능 차이 검토 | [하나의 워크플로에서 모델 혼합](#mixing-models-in-one-workflow) 및 [프로바이더 간 모델 혼합](#mixing-models-across-providers) |
+| OpenAI가 호스팅하는 하위 에이전트 사용 | 실험적 호스티드 멀티 에이전트 모델 사용 | [호스티드 멀티 에이전트](#hosted-multi-agent-experimental) |
+| OpenAI 이외의 제공자 하나 사용 | 기본 제공 제공자 통합 지점으로 시작 | [OpenAI 이외의 모델](#non-openai-models) |
+| 에이전트마다 모델 또는 제공자 혼합 | 실행별 또는 에이전트별로 제공자를 선택하고 기능 차이 검토 | [하나의 워크플로에서 모델 혼합](#mixing-models-in-one-workflow) 및 [여러 제공자의 모델 혼합](#mixing-models-across-providers) |
 | 고급 OpenAI Responses 요청 설정 조정 | OpenAI Responses 경로에서 `ModelSettings` 사용 | [고급 OpenAI Responses 설정](#advanced-openai-responses-settings) |
-| OpenAI 이외의 프로바이더 또는 혼합 프로바이더 라우팅에 타사 어댑터 사용 | 지원되는 베타 어댑터를 비교하고 배포하려는 프로바이더 경로 검증 | [타사 어댑터](#third-party-adapters) |
+| OpenAI 이외의 제공자 또는 혼합 제공자 라우팅에 서드 파티 어댑터 사용 | 지원되는 베타 어댑터를 비교하고 배포할 제공자 경로 검증 | [서드 파티 어댑터](#third-party-adapters) |
 
 ## OpenAI 모델 {#openai-models}
 
-OpenAI만 사용하는 대부분의 앱에서는 기본 OpenAI 프로바이더와 함께 문자열 모델 이름을 사용하고 Responses 모델 경로를 유지하는 것이 좋습니다.
+OpenAI 모델만 사용하는 대부분의 앱에서는 기본 OpenAI 제공자와 문자열 모델 이름을 사용하고 Responses 모델 경로를 유지하는 방식을 권장합니다.
 
-[`Agent`][agents.agent.Agent]가 모델을 지정하지 않으면 Agents SDK는 비용에 민감한 대규모 에이전트 워크플로를 위해 기본적으로 `reasoning.effort="none"` 및 `verbosity="low"`과 함께 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)을 사용합니다. 최첨단 기능이 필요한 애플리케이션은 `model="gpt-6.2-sol"`을 명시적으로 설정하고 워크로드에 적합한 `model_settings`를 선택할 수 있습니다.
+[`Agent`][agents.agent.Agent]가 모델을 지정하지 않으면 Agents SDK는 비용에 민감한 대규모 에이전트 워크플로를 위해 기본적으로 `reasoning.effort="none"` 및 `verbosity="low"`과 함께 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)을 사용합니다. 최첨단 성능이 필요한 애플리케이션은 `model="gpt-6.2-sol"`을 명시적으로 설정하고 워크로드에 적합한 `model_settings`를 선택할 수 있습니다.
 
-저장된 OpenAI 프롬프트를 사용해 모델을 선택하거나 설정을 구성했다면 `Agent.model`과 `Agent.model_settings`를 명시적으로 설정합니다. instructions와 실행 입력은 애플리케이션 코드에서 구성합니다. [저장된 프롬프트에서 마이그레이션](../agents.md#prompt-templates)을 참조하세요.
+저장된 OpenAI 프롬프트를 사용하여 모델을 선택하거나 설정을 구성했다면 `Agent.model` 및 `Agent.model_settings`를 명시적으로 설정합니다. instructions와 실행 입력은 애플리케이션 코드에서 구성합니다. [저장된 프롬프트에서 마이그레이션](../agents.md#prompt-templates)을 참조하세요.
 
-`gpt-6.2-sol` 같은 다른 모델로 전환하려면 두 가지 방법으로 에이전트를 구성할 수 있습니다.
+`gpt-6.2-sol` 같은 다른 모델로 전환하려면 에이전트를 구성하는 두 가지 방법이 있습니다.
 
 ### 기본 모델 {#default-model}
 
@@ -102,7 +102,7 @@ export OPENAI_DEFAULT_MODEL=gpt-6.2-sol
 python3 my_awesome_agent.py
 ```
 
-둘째, `RunConfig`을 통해 실행의 기본 모델을 설정할 수 있습니다. 에이전트에 모델을 설정하지 않으면 이 실행의 모델이 사용됩니다.
+두 번째로, `RunConfig`을 통해 실행의 기본 모델을 설정할 수 있습니다. 에이전트에 모델을 설정하지 않으면 이 실행의 모델이 사용됩니다.
 
 ```python
 from agents import Agent, RunConfig, Runner
@@ -121,7 +121,7 @@ result = await Runner.run(
 
 #### GPT-5 모델 {#gpt-5-models}
 
-이 방식으로 `gpt-5.6-sol` 같은 GPT-5 모델을 사용하면 SDK가 기본 `ModelSettings`를 적용합니다. 대부분의 사용 사례에 가장 적합한 설정값이 지정됩니다. 기본 모델의 추론 노력을 조정하려면 자체 `ModelSettings`을 전달합니다.
+이 방식으로 `gpt-5.6-sol` 같은 GPT-5 모델을 사용하면 SDK가 기본 `ModelSettings`를 적용합니다. 여기에는 대부분의 사용 사례에 가장 적합한 설정이 지정됩니다. 기본 모델의 추론 노력을 조정하려면 직접 설정한 `ModelSettings`을 전달합니다.
 
 ```python
 from openai.types.shared import Reasoning
@@ -137,9 +137,9 @@ my_agent = Agent(
 )
 ```
 
-지연 시간을 줄이려면 GPT-5 모델과 함께 `reasoning.effort="none"`을 사용하는 것이 좋습니다.
+지연 시간을 줄이려면 GPT-5 모델에서 `reasoning.effort="none"`을 사용하는 것이 좋습니다.
 
-GPT-5.6은 기존 `reasoning` 설정을 통해 추론 모드, 대화 턴 간에 유지되는 추론 컨텍스트, `"max"` 노력 수준도 지원합니다. 이러한 제어 기능은 Responses API 경로에서 사용할 수 있습니다.
+GPT-5.6은 기존 `reasoning` 설정을 통해 추론 모드, 대화 턴 간에 유지되는 추론 컨텍스트 및 `"max"` 노력 수준도 지원합니다. 이러한 제어 기능은 Responses API 경로에서 사용할 수 있습니다.
 
 ```python
 from openai.types.shared import Reasoning
@@ -158,21 +158,21 @@ agent = Agent(
 )
 ```
 
-`reasoning.mode`와 `reasoning.context`는 Responses 전용 설정입니다. Chat Completions는 `reasoning.effort`만 사용하며, 지원되는 노력 수준은 모델과 API 표면에 따라 달라집니다. GPT-5.6 `"max"` 노력에는 Responses API를 사용합니다. Chat Completions 어댑터는 경고와 함께 모드와 컨텍스트를 무시합니다. 해당 경고를 오류로 전환하려면 OpenAI 프로바이더에서 `strict_feature_validation=True`을 설정합니다.
+`reasoning.mode` 및 `reasoning.context`는 Responses 전용 설정입니다. Chat Completions는 `reasoning.effort`만 사용하며 지원되는 노력 수준은 모델과 API 표면에 따라 달라집니다. GPT-5.6의 `"max"` 노력 수준에는 Responses API를 사용합니다. Chat Completions 어댑터는 경고와 함께 모드와 컨텍스트를 무시합니다. 해당 경고를 오류로 전환하려면 OpenAI 제공자에서 `strict_feature_validation=True`을 설정합니다.
 
-`context="all_turns"`를 사용할 때는 `previous_response_id`, 서버 측 Responses API 대화 또는 다음 요청에 이전 추론 항목을 포함하는 방식으로 대화를 보존합니다. 상태 비저장 `store=False` 호출의 경우 응답에서 `reasoning.encrypted_content`를 요청한 다음, 다음 요청의 입력에 해당 추론 항목을 포함합니다.
+`context="all_turns"`를 사용할 때는 `previous_response_id`, 서버 측 Responses API 대화 또는 다음 요청에 이전 추론 항목을 포함하는 방식으로 대화를 유지합니다. 상태 비저장 `store=False` 호출에서는 응답에 `reasoning.encrypted_content`를 요청한 다음 해당 추론 항목을 다음 요청의 입력에 포함합니다.
 
 #### ComputerTool 모델 선택 {#computertool-model-selection}
 
-에이전트에 [`ComputerTool`][agents.tool.ComputerTool]이 포함되어 있으면 실제 Responses 요청에 적용되는 모델에 따라 SDK가 전송할 컴퓨터 도구 페이로드가 결정됩니다. 에이전트가 `model`를 설정하지 않으면 일반적인 SDK 모델 선택 우선순위가 적용됩니다. 현재 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)인 SDK 기본 제공 모델은 정식 출시된 기본 제공 `computer` 도구를 지원합니다. `OPENAI_DEFAULT_MODEL` 또는 `RunConfig.model`이 해당 기본값을 재정의하면 컴퓨터 사용을 지원하는 모델을 선택합니다. 컴퓨터 사용 워크로드에 대해 다른 기능 및 비용 프로필을 선택하려면 에이전트에서 `model`를 설정합니다. 예를 들어 `model="gpt-6.2-sol"`은 GPT-6.2 Sol을 선택합니다. 명시적인 `computer-use-preview` 요청은 이전 `computer_use_preview` 페이로드를 유지합니다.
+에이전트에 [`ComputerTool`][agents.tool.ComputerTool]이 포함되어 있으면 실제 Responses 요청에 적용되는 모델에 따라 SDK가 전송할 컴퓨터 도구 페이로드가 결정됩니다. 에이전트가 `model`를 설정하지 않으면 일반적인 SDK 모델 선택 우선순위가 적용됩니다. 현재 SDK의 기본 제공 기본값인 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)은 GA 기본 제공 `computer` 도구를 지원합니다. `OPENAI_DEFAULT_MODEL` 또는 `RunConfig.model`이 이 기본값을 재정의한다면 컴퓨터 사용을 지원하는 모델을 선택합니다. 컴퓨터 사용 워크로드에 대해 다른 기능 및 비용 프로필을 선택하려면 에이전트에 `model`를 설정합니다. 예를 들어 `model="gpt-6.2-sol"`은 GPT-6.2 Sol을 선택합니다. 명시적인 `computer-use-preview` 요청은 이전 `computer_use_preview` 페이로드를 유지합니다.
 
-등록된 [`ComputerTool`][agents.tool.ComputerTool]을 사용하는 경우 `tool_choice="computer"`, `"computer_use"`, `"computer_use_preview"`은 실제 요청 모델과 일치하는 기본 제공 선택자로 정규화됩니다. 등록된 `ComputerTool`이 없으면 이러한 문자열은 계속 일반 함수 이름처럼 동작합니다.
+[`ComputerTool`][agents.tool.ComputerTool]이 등록된 경우 `tool_choice="computer"`, `"computer_use"` 및 `"computer_use_preview"`은 실제 요청 모델과 일치하는 기본 제공 선택기로 정규화됩니다. 등록된 `ComputerTool`이 없으면 이러한 문자열은 계속 일반 함수 이름처럼 동작합니다.
 
-컴퓨터 도구 페이로드와 프로바이더 팩토리에 대한 자세한 내용은 [도구](../tools.md#computertool-and-the-responses-computer-tool)를 참조하세요.
+컴퓨터 도구 페이로드와 제공자 팩터리에 관한 자세한 내용은 [도구](../tools.md#computertool-and-the-responses-computer-tool)를 참조하세요.
 
 #### GPT-5 이외의 모델 {#non-gpt-5-models}
 
-GPT-6.2 Sol의 경우 SDK는 기본적으로 낮은 텍스트 상세도를 사용하고 API가 추론 노력을 선택하도록 합니다. 노력을 명시적으로 설정하려면 `ModelSettings(reasoning=Reasoning(effort="low"))`을 전달합니다. SDK는 GPT-5 이상 추론 모델군 외부의 모델에 범용 `ModelSettings`를 사용합니다.
+GPT-6.2 Sol에서 SDK는 기본적으로 텍스트 상세도를 낮게 설정하고 API가 추론 노력을 선택하도록 합니다. 노력을 명시적으로 설정하려면 `ModelSettings(reasoning=Reasoning(effort="low"))`을 전달합니다. SDK는 GPT-5 이상 추론 모델 계열에 속하지 않는 모델에 일반 `ModelSettings`를 사용합니다.
 
 ### Responses 전용 도구 기능 {#responses-only-tool-features}
 
@@ -181,13 +181,13 @@ GPT-6.2 Sol의 경우 SDK는 기본적으로 낮은 텍스트 상세도를 사�
 -   [`ToolSearchTool`][agents.tool.ToolSearchTool]
 -   [`tool_namespace()`][agents.tool.tool_namespace]
 -   `@function_tool(defer_loading=True)` 및 기타 지연 로딩 Responses 도구 표면
--   [`ProgrammaticToolCallingTool`][agents.tool.ProgrammaticToolCallingTool], `allowed_callers`, `tool_choice="programmatic_tool_calling"`
+-   [`ProgrammaticToolCallingTool`][agents.tool.ProgrammaticToolCallingTool], `allowed_callers` 및 `tool_choice="programmatic_tool_calling"`
 
-이러한 기능은 Chat Completions 모델 및 Responses가 아닌 백엔드에서 거부됩니다. 지연 로딩 도구를 사용할 때는 에이전트에 `ToolSearchTool()`을 추가하고, 네임스페이스 이름이나 지연 전용 함수 이름을 직접 강제하는 대신 모델이 `auto` 또는 `required` 도구 선택을 통해 도구를 로드하도록 합니다. 설정 방법과 현재 제약 조건은 [호스티드 도구 검색](../tools.md#hosted-tool-search)과 [프로그래밍 방식 도구 호출](../tools.md#programmatic-tool-calling)을 참조하세요.
+이러한 기능은 Chat Completions 모델과 Responses 이외의 백엔드에서 거부됩니다. 지연 로딩 도구를 사용할 때는 에이전트에 `ToolSearchTool()`을 추가하고, 단순 네임스페이스 이름이나 지연 전용 함수 이름을 강제하는 대신 모델이 `auto` 또는 `required` 도구 선택을 통해 도구를 로드하도록 합니다. 설정 세부 정보와 현재 제약 사항은 [호스티드 도구 검색](../tools.md#hosted-tool-search) 및 [프로그래매틱 도구 호출](../tools.md#programmatic-tool-calling)을 참조하세요.
 
 ### Responses WebSocket 전송 {#responses-websocket-transport}
 
-기본적으로 OpenAI Responses API 요청은 HTTP 전송을 사용합니다. OpenAI Responses 프로바이더 경로를 사용할 때 WebSocket 전송을 활성화할 수 있습니다.
+기본적으로 OpenAI Responses API 요청은 HTTP 전송을 사용합니다. OpenAI Responses 제공자 경로를 사용할 때 WebSocket 전송을 선택적으로 활성화할 수 있습니다.
 
 #### 기본 설정 {#basic-setup}
 
@@ -197,13 +197,13 @@ from agents import set_default_openai_responses_transport
 set_default_openai_responses_transport("websocket")
 ```
 
-이는 기본 OpenAI 프로바이더가 모델 이름을 해석할 때 생성되는 OpenAI Responses 모델에 영향을 줍니다. 여기에는 `"gpt-6.2-sol"` 같은 문자열 모델 이름도 포함됩니다.
+이는 기본 OpenAI 제공자가 모델 이름을 해석할 때 생성되는 OpenAI Responses 모델에 영향을 줍니다(`"gpt-6.2-sol"` 같은 문자열 모델 이름 포함).
 
-전송 방식은 SDK가 모델 이름을 모델 인스턴스로 해석할 때 선택됩니다. 구체적인 [`Model`][agents.models.interface.Model] 객체를 전달하면 해당 전송 방식은 이미 고정되어 있습니다. [`OpenAIResponsesWSModel`][agents.models.openai_responses.OpenAIResponsesWSModel]은 WebSocket을 사용하고, [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel]은 HTTP를 사용하며, [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]은 Chat Completions를 계속 사용합니다. `RunConfig(model_provider=...)`를 전달하면 전역 기본값 대신 해당 프로바이더가 전송 방식을 제어합니다.
+전송 방식은 SDK가 모델 이름을 모델 인스턴스로 해석할 때 선택됩니다. 구체적인 [`Model`][agents.models.interface.Model] 객체를 전달하면 해당 전송 방식은 이미 고정되어 있습니다. [`OpenAIResponsesWSModel`][agents.models.openai_responses.OpenAIResponsesWSModel]은 WebSocket을 사용하고, [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel]은 HTTP를 사용하며, [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]은 Chat Completions를 계속 사용합니다. `RunConfig(model_provider=...)`를 전달하면 전역 기본값 대신 해당 제공자가 전송 방식을 제어합니다.
 
-#### 프로바이더 또는 실행 수준 설정 {#provider-or-run-level-setup}
+#### 제공자 또는 실행 수준 설정 {#provider-or-run-level-setup}
 
-프로바이더별 또는 실행별로 WebSocket 전송을 구성할 수도 있습니다.
+제공자별 또는 실행별로 WebSocket 전송을 구성할 수도 있습니다.
 
 ```python
 from agents import Agent, OpenAIProvider, RunConfig, Runner
@@ -224,7 +224,7 @@ result = await Runner.run(
 )
 ```
 
-SDK의 OpenAI 통합을 통해 라우팅하는 프로바이더는 선택적 에이전트 등록 구성도 허용합니다. 이는 OpenAI 설정에서 하네스 ID 같은 프로바이더 수준 등록 메타데이터를 요구하는 경우를 위한 고급 옵션입니다.
+SDK의 OpenAI 통합을 통해 라우팅하는 제공자는 선택적 에이전트 등록 구성도 받을 수 있습니다. 이는 OpenAI 설정에서 하네스 ID 같은 제공자 수준 등록 메타데이터가 필요한 경우를 위한 고급 옵션입니다.
 
 ```python
 from agents import (
@@ -248,16 +248,16 @@ result = await Runner.run(
 )
 ```
 
-#### `MultiProvider`을 사용한 고급 라우팅 {#advanced-routing-with-multiprovider}
+#### `MultiProvider`를 사용한 고급 라우팅 {#advanced-routing-with-multiprovider}
 
-접두사 기반 모델 라우팅이 필요한 경우, 예를 들어 한 번의 실행에서 `openai/...`과 `any-llm/...` 모델 이름을 혼합하려면 [`MultiProvider`][agents.MultiProvider]을 사용하고 여기에서 `openai_use_responses_websocket=True`를 설정합니다.
+접두사 기반 모델 라우팅이 필요하다면(예: 하나의 실행에서 `openai/...` 및 `any-llm/...` 모델 이름 혼합) [`MultiProvider`][agents.MultiProvider]를 사용하고 여기에서 `openai_use_responses_websocket=True`를 설정합니다.
 
 `MultiProvider`은 두 가지 기존 기본 동작을 유지합니다.
 
--   `openai/...`은 OpenAI 프로바이더의 별칭으로 취급되므로 `openai/gpt-4.1`는 모델 `gpt-4.1`으로 라우팅됩니다.
+-   `openai/...`은 OpenAI 제공자의 별칭으로 취급되므로 `openai/gpt-4.1`는 모델 `gpt-4.1`으로 라우팅됩니다.
 -   알 수 없는 접두사는 그대로 전달되지 않고 `UserError`를 발생시킵니다.
 
-OpenAI 프로바이더가 리터럴 네임스페이스 모델 ID를 요구하는 OpenAI 호환 엔드포인트를 가리키도록 할 때는 통과 동작을 명시적으로 활성화합니다. WebSocket이 활성화된 설정에서는 `MultiProvider`에도 `openai_use_responses_websocket=True`를 유지합니다.
+OpenAI 제공자가 리터럴 네임스페이스 모델 ID를 요구하는 OpenAI 호환 엔드포인트를 가리키도록 할 때는 통과 동작을 명시적으로 활성화합니다. WebSocket이 활성화된 설정에서는 `MultiProvider`에도 `openai_use_responses_websocket=True`를 유지합니다.
 
 ```python
 from agents import Agent, MultiProvider, RunConfig, Runner
@@ -283,27 +283,27 @@ result = await Runner.run(
 )
 ```
 
-백엔드가 리터럴 `openai/...` 문자열을 요구하면 `openai_prefix_mode="model_id"`을 사용합니다. 백엔드가 `openrouter/openai/gpt-4.1-mini` 같은 다른 네임스페이스 모델 ID를 요구하면 `unknown_prefix_mode="model_id"`를 사용합니다. 이러한 옵션은 WebSocket 전송 외부의 `MultiProvider`에서도 동작합니다. 이 예제에서는 이 섹션에서 설명하는 전송 설정의 일부이므로 WebSocket을 활성화한 상태로 유지합니다. 같은 옵션은 [`responses_websocket_session()`][agents.responses_websocket_session]에서도 사용할 수 있습니다.
+백엔드가 리터럴 `openai/...` 문자열을 요구할 때 `openai_prefix_mode="model_id"`을 사용합니다. 백엔드가 `openrouter/openai/gpt-4.1-mini` 같은 다른 네임스페이스 모델 ID를 요구할 때 `unknown_prefix_mode="model_id"`를 사용합니다. 이러한 옵션은 WebSocket 전송 외부의 `MultiProvider`에서도 동작합니다. 이 예제에서는 이 섹션에서 설명하는 전송 설정의 일부이므로 WebSocket을 계속 활성화합니다. 같은 옵션은 [`responses_websocket_session()`][agents.responses_websocket_session]에서도 사용할 수 있습니다.
 
-`MultiProvider`을 통해 라우팅하면서 동일한 프로바이더 수준 등록 메타데이터가 필요하면 `openai_agent_registration=OpenAIAgentRegistrationConfig(...)`를 전달합니다. 이 값은 기반 OpenAI 프로바이더로 전달됩니다.
+`MultiProvider`을 통해 라우팅하면서 동일한 제공자 수준 등록 메타데이터가 필요하면 `openai_agent_registration=OpenAIAgentRegistrationConfig(...)`를 전달합니다. 그러면 기반 OpenAI 제공자에 전달됩니다.
 
-사용자 지정 OpenAI 호환 엔드포인트나 프록시를 사용하는 경우 WebSocket 전송에도 호환되는 WebSocket `/responses` 엔드포인트가 필요합니다. 이러한 설정에서는 `websocket_base_url`을 명시적으로 설정해야 할 수 있습니다.
+사용자 지정 OpenAI 호환 엔드포인트나 프록시를 사용하는 경우 WebSocket 전송에는 호환되는 WebSocket `/responses` 엔드포인트도 필요합니다. 이러한 설정에서는 `websocket_base_url`을 명시적으로 설정해야 할 수 있습니다.
 
 #### 참고 사항 {#notes}
 
--   이는 [Realtime API](../realtime/guide.md)가 아니라 WebSocket 전송을 사용하는 Responses API입니다. Chat Completions에는 적용되지 않습니다. OpenAI 이외의 프로바이더에는 Responses WebSocket `/responses` 엔드포인트를 지원하는 경우에만 적용됩니다.
+-   이는 [Realtime API](../realtime/guide.md)가 아니라 WebSocket 전송을 통한 Responses API입니다. Chat Completions에는 적용되지 않습니다. OpenAI 이외의 제공자에는 해당 제공자가 Responses WebSocket `/responses` 엔드포인트를 지원하는 경우에만 적용됩니다.
 -   환경에 `websockets` 패키지가 아직 없다면 설치합니다.
--   WebSocket 전송을 활성화한 후 [`Runner.run_streamed()`][agents.run.Runner.run_streamed]을 직접 사용할 수 있습니다. 여러 턴과 중첩된 에이전트 도구 호출에서 동일한 WebSocket 연결을 재사용하려는 다중 턴 워크플로에는 [`responses_websocket_session()`][agents.responses_websocket_session] 헬퍼가 권장됩니다. [에이전트 실행](../running_agents.md) 가이드와 [`examples/basic/stream_ws.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/stream_ws.py)을 참조하세요.
--   긴 추론 턴이나 지연 시간 급증이 있는 네트워크에서는 `responses_websocket_options`를 사용하여 WebSocket 연결 유지 동작을 사용자 지정합니다. 지연된 pong 프레임을 허용하려면 `ping_timeout`을 늘리고, ping은 계속 활성화하면서 하트비트 타임아웃을 비활성화하려면 `ping_timeout=None`를 설정합니다. WebSocket 지연 시간보다 안정성이 더 중요하면 HTTP/SSE 전송을 사용하는 것이 좋습니다.
--   기본적으로 SDK는 수신 메시지 크기 제한을 비활성화합니다(`max_size=None`). 프록시 뒤에서 장기 실행되는 에이전트 프로세스나 메모리가 제한된 컨테이너에서는 메시지별 메모리 사용량을 제한하도록 `responses_websocket_options={"max_size": 8 * 1024 * 1024}`을 설정합니다.
--   [Responses API WebSocket 서비스](https://developers.openai.com/api/docs/guides/websocket-mode)는 각 연결에서 한 번에 하나의 응답을 처리하며 연결당 시간을 60분으로 제한합니다. 이 제한에 도달하면 새 연결을 엽니다. 병렬 실행이 필요하면 여러 연결을 사용합니다.
--   서비스는 연결 로컬 메모리에 가장 최근 응답만 유지합니다. 실패한 `4xx` 또는 `5xx` 턴은 `previous_response_id`가 참조하는 응답을 해당 메모리에서 제거합니다. 다시 연결한 후에도 저장된 응답이 있으면 계속할 수 있지만 `store=False` 및 ZDR 흐름에는 영구 저장된 대체 데이터가 없습니다. `previous_response_id=None`로 새 체인을 시작하고 전체 입력 컨텍스트를 보내거나, 로컬에서 관리하는 세션 상태로 해당 컨텍스트를 다시 구성합니다.
+-   WebSocket 전송을 활성화한 직후 [`Runner.run_streamed()`][agents.run.Runner.run_streamed]를 직접 사용할 수 있습니다. 여러 턴과 중첩된 에이전트 도구 호출에서 동일한 WebSocket 연결을 재사용하려는 멀티턴 워크플로에는 [`responses_websocket_session()`][agents.responses_websocket_session] 도우미를 권장합니다. [에이전트 실행](../running_agents.md) 가이드와 [`examples/basic/stream_ws.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/stream_ws.py)을 참조하세요.
+-   긴 추론 턴이나 지연 시간이 급증하는 네트워크에서는 `responses_websocket_options`를 사용하여 WebSocket 연결 유지 동작을 사용자 지정합니다. 지연된 pong 프레임을 허용하려면 `ping_timeout`을 늘리거나, ping을 활성화된 상태로 유지하면서 하트비트 시간 제한을 비활성화하려면 `ping_timeout=None`를 설정합니다. WebSocket 지연 시간보다 안정성이 더 중요하다면 HTTP/SSE 전송을 사용하세요.
+-   기본적으로 SDK는 수신 메시지 크기 제한을 비활성화합니다(`max_size=None`). 프록시 뒤에서 실행되거나 메모리가 제한된 컨테이너에 있는 장기 실행 에이전트 프로세스에서는 메시지당 메모리 사용량을 제한하도록 `responses_websocket_options={"max_size": 8 * 1024 * 1024}`을 설정합니다.
+-   [Responses API WebSocket 서비스](https://developers.openai.com/api/docs/guides/websocket-mode)는 각 연결에서 한 번에 하나의 응답을 처리하며 각 연결을 60분으로 제한합니다. 이 제한 이후에는 새 연결을 열고, 병렬 실행이 필요하면 여러 연결을 사용합니다.
+-   서비스는 연결 로컬 메모리에 가장 최근 응답만 유지합니다. 실패한 `4xx` 또는 `5xx` 턴은 `previous_response_id`가 참조하는 응답을 해당 메모리에서 제거합니다. 다시 연결한 후에도 저장된 응답이 있다면 계속 진행할 수 있지만 `store=False` 및 ZDR 흐름에는 지속되는 대체 수단이 없습니다. `previous_response_id=None`로 새 체인을 시작하고 전체 입력 컨텍스트를 보내거나, 로컬에서 관리하는 세션 상태로 해당 컨텍스트를 재구성합니다.
 
-### 호스트 멀티 에이전트(실험적) {#hosted-multi-agent-experimental}
+### 호스티드 멀티 에이전트(실험적) {#hosted-multi-agent-experimental}
 
-OpenAI Responses API 호스트 멀티 에이전트 베타를 사용하면 GPT-5.6 루트 모델이 서버에서 호스트되는 서브에이전트를 생성하고 조율할 수 있습니다. Agents SDK는 일반적인 `Runner`를 계속 사용할 수 있습니다. 호스트 오케스트레이션은 서비스에서 유지되고 개발자가 정의한 함수 도구는 애플리케이션에서 실행됩니다.
+OpenAI Responses API 호스티드 멀티 에이전트 베타를 사용하면 GPT-5.6 루트 모델이 서버에서 호스팅되는 하위 에이전트를 생성하고 조정할 수 있습니다. Agents SDK는 일반적인 `Runner`를 계속 사용할 수 있습니다. 호스티드 오케스트레이션은 서비스에서 유지되고 개발자가 정의한 함수 도구는 애플리케이션에서 실행됩니다.
 
-이 통합은 실험적이며, 로컬 함수 출력을 `response.inject`을 사용하여 활성 호스트 에이전트에 반환할 수 있도록 Responses WebSocket 전송을 사용합니다. `client.beta.responses.connect`를 노출하는 `openai[realtime]` 버전 2.45.0 이상의 빌드가 필요합니다. 인터페이스와 베타 항목 스키마는 정식 출시 전에 변경될 수 있습니다.
+이 통합은 실험적이며 활성 호스티드 에이전트에 `response.inject`으로 로컬 함수 출력을 반환할 수 있도록 Responses WebSocket 전송을 사용합니다. `client.beta.responses.connect`를 노출하는 `openai[realtime]` 버전 2.45.0 이상의 빌드가 필요합니다. 인터페이스와 베타 항목 스키마는 정식 출시 전에 변경될 수 있습니다.
 
 #### 모델 구성 {#configure-the-model}
 
@@ -324,9 +324,9 @@ agent = Agent(
 
 #### 로컬 함수 도구 {#local-function-tools}
 
-모든 호스트 에이전트는 요청에 구성된 모델과 tools를 공유합니다. 어떤 호스트 에이전트가 함수를 호출할지는 Responses API가 결정합니다. 일반 SDK Runner는 함수를 로컬에서 실행하고 동일한 호출 ID를 가진 `function_call_output`를 활성 WebSocket 응답에 삽입합니다. 이를 통해 서비스가 원래 호스트 호출자를 재개할 수 있습니다. 함수 실행은 계속 Runner의 일반 가드레일, 훅 및 실패 변환을 거칩니다. SDK 도구 승인 인터럽션(중단 처리)은 지원되지 않습니다. `needs_approval` 설정이 `False`가 아닌 함수 도구는 요청을 보내기 전에 거부됩니다.
+모든 호스티드 에이전트는 요청에 구성된 모델과 도구를 공유합니다. 어떤 호스티드 에이전트가 함수를 호출할지는 Responses API가 결정합니다. 일반 SDK 러너는 함수를 로컬에서 실행하고 동일한 호출 ID가 있는 `function_call_output`를 활성 WebSocket 응답에 삽입합니다. 이를 통해 서비스는 원래 호스티드 호출자를 재개할 수 있습니다. 함수 실행에는 러너의 일반 가드레일, 훅 및 실패 변환이 계속 적용됩니다. SDK 도구 승인 인터럽션(중단 처리)은 지원되지 않습니다. `needs_approval` 설정이 `False`가 아닌 함수 도구는 요청을 전송하기 전에 거부됩니다.
 
-도구에 호출자 인식 로깅 또는 권한 부여가 필요하면 `get_hosted_agent_metadata()`를 사용합니다.
+도구에 호출자별 로깅이나 권한 부여가 필요할 때 `get_hosted_agent_metadata()`를 사용합니다.
 
 ```python
 from typing import Any
@@ -344,48 +344,48 @@ def lookup_document(ctx: ToolContext[Any], section: str) -> str:
     return f"Contents for {section}"
 ```
 
-호스트 에이전트 이름은 관찰용 메타데이터이며 로컬 라우팅 메커니즘이 아닙니다. SDK가 제공하는 호출 ID를 사용해 출력을 라우팅합니다. 부수 효과가 있는 도구에서는 해당 호출 ID를 멱등성 키로 사용하고, 도구 실행 전이나 실행 중 애플리케이션 코드에서 필요한 권한 부여를 적용합니다. 이 모델에서는 `needs_approval`을 사용하지 마세요. 도구 인수와 출력은 Responses API 경계를 통과합니다.
+호스티드 에이전트 이름은 관찰용 메타데이터일 뿐 로컬 라우팅 메커니즘이 아닙니다. SDK가 제공한 호출 ID로 출력을 라우팅합니다. 부수 효과가 있는 도구에서는 해당 호출 ID를 멱등성 키로 사용하고, 도구 실행 전이나 도중에 애플리케이션 코드에서 필요한 권한을 적용합니다. 이 모델에는 `needs_approval`을 사용하지 마세요. 도구 인수와 출력은 Responses API 경계를 통과합니다.
 
 #### 출력 및 스트리밍 동작 {#output-and-streaming-behavior}
 
-`/root`에 귀속되고 단계가 `final_answer`인 메시지만 일반 최종 메시지가 됩니다. 실험적 어댑터는 상위 수준 `RunResult`에서 서브에이전트 메시지와 호스트 오케스트레이션 레코드를 필터링합니다. SDK는 이러한 레코드를 로컬 함수로 실행하지 않습니다.
+`/root`에 귀속되고 단계가 `final_answer`인 메시지만 일반 최종 메시지가 됩니다. 실험적 어댑터는 상위 수준 `RunResult`에서 하위 에이전트 메시지와 호스티드 오케스트레이션 레코드를 필터링합니다. SDK는 이러한 레코드를 로컬 함수로 실행하지 않습니다.
 
-raw 스트리밍에서는 호스트 출력 항목과 `response.inject.created` 확인을 포함한 베타 Responses 이벤트가 계속 노출됩니다. 함수 호출이 준비되면 어댑터는 하나의 활성 프로바이더 응답을 SDK에 표시되는 논리적 모델 턴으로 분할한 다음, Runner가 출력을 생성하면 동일한 프로바이더 응답을 재개합니다. raw 호스트 항목 또는 `ToolContext`와 함께 `get_hosted_agent_metadata()`을 사용해 해당 항목이나 도구 호출이 어느 호스트 에이전트에 귀속되는지 식별합니다.
+raw 스트리밍은 호스티드 출력 항목과 `response.inject.created` 확인 응답을 포함한 베타 Responses 이벤트를 계속 노출합니다. 어댑터는 함수 호출이 준비되면 하나의 활성 제공자 응답을 SDK에 표시되는 논리적 모델 턴으로 나눈 다음, 러너가 출력을 생성하면 같은 제공자 응답을 재개합니다. raw 호스티드 항목이나 `ToolContext`와 함께 `get_hosted_agent_metadata()`을 사용하여 해당 항목 또는 도구 호출이 귀속된 호스티드 에이전트를 식별합니다.
 
 #### SDK 오케스트레이션과의 관계 {#relationship-to-sdk-orchestration}
 
-호스트 멀티 에이전트는 SDK 핸드오프 및 Agents-as-tools와 별개입니다.
+호스티드 멀티 에이전트는 SDK 핸드오프 및 Agents-as-tools와 별개입니다.
 
--   호스트 멀티 에이전트는 OpenAI 서비스에서 서브에이전트를 생성합니다. 애플리케이션은 이러한 서브에이전트를 생성하거나 예약하지 않습니다.
--   SDK 핸드오프는 활성 로컬 SDK `Agent`을 변경합니다. 모든 호스트 에이전트가 동일한 핸드오프 도구를 받아 소유권 충돌이 발생하므로 이 실험적 모델을 사용할 때는 핸드오프가 거부됩니다.
--   Agents-as-tools는 계속 사용할 수 있지만, 이를 사용하면 중첩된 클라이언트 측 및 서버 측 오케스트레이션이 생성됩니다. 추가 지연 시간, 비용 및 도구 노출을 신중하게 평가하세요.
+-   호스티드 멀티 에이전트는 OpenAI 서비스에서 하위 에이전트를 생성합니다. 애플리케이션은 해당 하위 에이전트를 생성하거나 예약하지 않습니다.
+-   SDK 핸드오프는 활성 로컬 SDK `Agent`를 변경합니다. 모든 호스티드 에이전트가 동일한 핸드오프 도구를 받아 소유권 충돌이 발생하므로 이 실험적 모델을 사용할 때는 핸드오프가 거부됩니다.
+-   Agents-as-tools는 계속 사용할 수 있지만, 사용하면 중첩된 클라이언트 측 및 서버 측 오케스트레이션이 생성됩니다. 추가 지연 시간, 비용 및 도구 노출을 신중히 평가하세요.
 
 #### 현재 제한 사항 {#current-limitations}
 
-실험적 모델은 `reasoning.summary`, `max_tool_calls`, 호출자가 제공한 `multi_agent` 또는 `betas` 재정의를 거부합니다. 베타에서는 Responses `/compact` 엔드포인트가 지원되지 않습니다. 다만 서비스가 각 호스트 에이전트 컨텍스트를 독립적으로 자동 압축하므로 명시적인 `context_management.compact_threshold`는 사용할 수 있습니다.
+실험적 모델은 `reasoning.summary`, `max_tool_calls` 및 호출자가 제공하는 `multi_agent` 또는 `betas` 재정의를 거부합니다. 베타에서는 Responses `/compact` 엔드포인트를 지원하지 않습니다. 다만 서비스가 각 호스티드 에이전트 컨텍스트를 독립적으로 자동 압축하므로 명시적 `context_management.compact_threshold`는 사용할 수 있습니다.
 
-하나의 `OpenAIHostedMultiAgentModel` 인스턴스는 한 번에 최대 하나의 활성 호스트 응답을 소유합니다. 로컬 함수 출력을 기다리는 동안 실행을 중단하면 `await model.close()`을 호출해 해당 WebSocket을 해제합니다. 진행 중인 호스트 응답을 다른 프로세스나 이벤트 루프에서 복원하는 기능은 현재 지원되지 않습니다.
+하나의 `OpenAIHostedMultiAgentModel` 인스턴스는 한 번에 최대 하나의 활성 호스티드 응답을 소유합니다. 로컬 함수 출력을 기다리는 동안 실행이 중단되면 `await model.close()`을 호출하여 해당 WebSocket을 해제합니다. 현재는 진행 중인 호스티드 응답을 다른 프로세스나 이벤트 루프에서 복원할 수 없습니다.
 
 기반 Responses API 베타 동작은 [OpenAI 멀티 에이전트 가이드](https://developers.openai.com/api/docs/guides/tools-multi-agent)를 참조하세요. 비스트리밍 및 스트리밍 SDK 사용법은 [`examples/agent_patterns/hosted_multi_agent_beta.py`](https://github.com/openai/openai-agents-python/tree/main/examples/agent_patterns/hosted_multi_agent_beta.py)를 참조하세요.
 
 ## OpenAI 이외의 모델 {#non-openai-models}
 
-OpenAI 이외의 프로바이더가 필요하면 SDK의 기본 제공 프로바이더 통합 지점부터 시작합니다. 많은 설정에서는 타사 어댑터를 추가하지 않아도 충분합니다. 각 패턴의 예제는 [examples/model_providers](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/)에 있습니다.
+OpenAI 이외의 제공자가 필요하면 SDK의 기본 제공 제공자 통합 지점부터 시작합니다. 대부분의 설정에서는 서드 파티 어댑터를 추가하지 않아도 충분합니다. 각 패턴의 예제는 [examples/model_providers](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/)에 있습니다.
 
-### OpenAI 이외의 프로바이더 통합 방법 {#ways-to-integrate-non-openai-providers}
+### OpenAI 이외의 제공자 통합 방식 {#ways-to-integrate-non-openai-providers}
 
 | 접근 방식 | 사용 시점 | 범위 |
 | --- | --- | --- |
 | [`set_default_openai_client`][agents.set_default_openai_client] | 하나의 OpenAI 호환 엔드포인트를 대부분 또는 모든 에이전트의 기본값으로 사용해야 할 때 | 전역 기본값 |
-| [`ModelProvider`][agents.models.interface.ModelProvider] | 하나의 사용자 지정 프로바이더를 단일 실행에 적용해야 할 때 | 실행별 |
-| [`Agent.model`][agents.agent.Agent.model] | 에이전트마다 서로 다른 프로바이더 또는 구체적인 모델 객체가 필요할 때 | 에이전트별 |
-| 타사 어댑터 | 기본 제공 경로에서 제공하지 않는 프로바이더 지원 범위나 라우팅이 필요할 때 | [타사 어댑터](#third-party-adapters) 참조 |
+| [`ModelProvider`][agents.models.interface.ModelProvider] | 하나의 사용자 지정 제공자를 단일 실행에 적용해야 할 때 | 실행별 |
+| [`Agent.model`][agents.agent.Agent.model] | 에이전트마다 다른 제공자 또는 구체적인 모델 객체가 필요할 때 | 에이전트별 |
+| 서드 파티 어댑터 | 기본 제공 경로로는 제공되지 않는 제공자 지원 범위 또는 라우팅이 어댑터를 통해 필요할 때 | [서드 파티 어댑터](#third-party-adapters) 참조 |
 
-다음 기본 제공 경로를 사용하여 다른 LLM 프로바이더를 통합할 수 있습니다.
+다음 기본 제공 경로로 다른 LLM 제공자를 통합할 수 있습니다.
 
-1. [`set_default_openai_client`][agents.set_default_openai_client]은 `AsyncOpenAI` 인스턴스를 LLM 클라이언트로 전역에서 사용하려는 경우에 유용합니다. LLM 프로바이더에 OpenAI 호환 API 엔드포인트가 있어 `base_url`과 `api_key`를 설정할 수 있는 경우를 위한 방법입니다. 구성 가능한 예제는 [examples/model_providers/custom_example_global.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_global.py)를 참조하세요.
-2. [`ModelProvider`][agents.models.interface.ModelProvider]은 `Runner.run` 수준에서 적용됩니다. 이를 사용하면 "이 실행의 모든 에이전트에 사용자 지정 모델 프로바이더를 사용"하도록 지정할 수 있습니다. 구성 가능한 예제는 [examples/model_providers/custom_example_provider.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_provider.py)를 참조하세요.
-3. [`Agent.model`][agents.agent.Agent.model]을 사용하면 특정 Agent 인스턴스에 모델을 지정할 수 있습니다. 이를 통해 에이전트마다 서로 다른 프로바이더를 조합할 수 있습니다. 구성 가능한 예제는 [examples/model_providers/custom_example_agent.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_agent.py)를 참조하세요.
+1. [`set_default_openai_client`][agents.set_default_openai_client]은 `AsyncOpenAI` 인스턴스를 LLM 클라이언트로 전역에서 사용하려는 경우 유용합니다. LLM 제공자에 OpenAI 호환 API 엔드포인트가 있고 `base_url` 및 `api_key`를 설정할 수 있는 경우에 사용합니다. 구성 가능한 예제는 [examples/model_providers/custom_example_global.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_global.py)를 참조하세요.
+2. [`ModelProvider`][agents.models.interface.ModelProvider]은 `Runner.run` 수준에 있습니다. 이를 통해 "이 실행의 모든 에이전트에 사용자 지정 모델 제공자를 사용"하도록 지정할 수 있습니다. 구성 가능한 예제는 [examples/model_providers/custom_example_provider.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_provider.py)를 참조하세요.
+3. [`Agent.model`][agents.agent.Agent.model]를 사용하면 특정 Agent 인스턴스에 모델을 지정할 수 있습니다. 따라서 에이전트마다 서로 다른 제공자를 조합할 수 있습니다. 구성 가능한 예제는 [examples/model_providers/custom_example_agent.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_agent.py)를 참조하세요.
 
 `platform.openai.com`의 API 키가 없는 경우 `set_tracing_disabled()`를 통해 트레이싱을 비활성화하거나 [다른 트레이싱 프로세서](../tracing.md)를 설정하는 것이 좋습니다.
 
@@ -402,11 +402,11 @@ agent = Agent(name="Helping Agent", instructions="You are a Helping Agent", mode
 
 !!! note
 
-    이 예제에서는 아직 Responses API를 지원하지 않는 LLM 프로바이더가 많으므로 Chat Completions API/모델을 사용합니다. 사용하는 LLM 프로바이더가 Responses API를 지원한다면 Responses를 사용하는 것이 좋습니다.
+    이 예제에서는 아직 많은 LLM 제공자가 Responses API를 지원하지 않으므로 Chat Completions API/모델을 사용합니다. LLM 제공자가 Responses API를 지원한다면 Responses 사용을 권장합니다.
 
 ## 하나의 워크플로에서 모델 혼합 {#mixing-models-in-one-workflow}
 
-단일 워크플로 내에서 에이전트마다 서로 다른 모델을 사용할 수 있습니다. 예를 들어 분류에는 더 작고 빠른 모델을 사용하고 복잡한 작업에는 더 크고 성능이 뛰어난 모델을 사용할 수 있습니다. [`Agent`][agents.Agent]를 구성할 때 다음 방법 중 하나로 특정 모델을 선택할 수 있습니다.
+단일 워크플로 내에서 각 에이전트에 서로 다른 모델을 사용해야 할 수 있습니다. 예를 들어 분류에는 더 작고 빠른 모델을 사용하고 복잡한 작업에는 더 크고 성능이 뛰어난 모델을 사용할 수 있습니다. [`Agent`][agents.Agent]를 구성할 때 다음 중 하나로 특정 모델을 선택할 수 있습니다.
 
 1. 모델 이름 전달
 2. 임의의 모델 이름과 해당 이름을 Model 인스턴스에 매핑할 수 있는 [`ModelProvider`][agents.models.interface.ModelProvider] 전달
@@ -414,7 +414,7 @@ agent = Agent(name="Helping Agent", instructions="You are a Helping Agent", mode
 
 !!! note
 
-    SDK는 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 및 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 형식을 모두 지원하지만, 두 형식에서 지원하는 기능과 tools가 서로 다르므로 각 워크플로에서는 하나의 모델 형식만 사용하는 것이 좋습니다. 워크플로에서 모델 형식을 혼합해야 한다면 사용하는 모든 기능이 두 형식 모두에서 제공되는지 확인하세요.
+    SDK는 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 및 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 형태를 모두 지원하지만, 두 형태에서 지원하는 기능과 도구 집합이 다르므로 각 워크플로에서는 하나의 모델 형태만 사용하는 것이 좋습니다. 워크플로에서 여러 모델 형태를 혼합해야 한다면 사용하는 모든 기능이 양쪽 모두에서 제공되는지 확인하세요.
 
 ```python
 import asyncio
@@ -455,7 +455,7 @@ if __name__ == "__main__":
 1.  OpenAI 모델 이름을 직접 설정합니다.
 2.  [`Model`][agents.models.interface.Model] 구현을 제공합니다.
 
-에이전트에 사용하는 모델을 더 세부적으로 구성하려면 temperature 같은 선택적 모델 구성 매개변수를 제공하는 [`ModelSettings`][agents.model_settings.ModelSettings]를 전달할 수 있습니다.
+에이전트에 사용되는 모델을 추가로 구성하려면 temperature 같은 선택적 모델 구성 매개변수를 제공하는 [`ModelSettings`][agents.model_settings.ModelSettings]를 전달할 수 있습니다.
 
 ```python
 from agents import Agent, ModelSettings
@@ -474,18 +474,18 @@ OpenAI Responses 경로에서 더 세밀한 제어가 필요하면 `ModelSetting
 
 ### 일반적인 고급 `ModelSettings` 옵션 {#common-advanced-modelsettings-options}
 
-OpenAI Responses API를 사용할 때는 여러 요청 필드에 직접 대응하는 `ModelSettings` 필드가 이미 있으므로 해당 필드에 `extra_args`가 필요하지 않습니다.
+OpenAI Responses API를 사용할 때 여러 요청 필드에 대응하는 `ModelSettings` 필드가 이미 직접 제공되므로 이러한 필드에는 `extra_args`가 필요하지 않습니다.
 
-- `parallel_tool_calls`: 동일한 턴에서 여러 도구 호출을 허용하거나 금지합니다.
-- `truncation`: 컨텍스트가 넘칠 때 실패하는 대신 Responses API가 가장 오래된 대화 항목을 삭제하도록 `"auto"`을 설정합니다.
-- `store`: 생성된 응답을 나중에 조회할 수 있도록 서버 측에 저장할지 제어합니다. 이는 응답 ID에 의존하는 후속 워크플로와 `store=False`일 때 로컬 입력으로 대체해야 할 수 있는 세션 압축 흐름에서 중요합니다.
+- `parallel_tool_calls`: 같은 턴에서 여러 도구 호출을 허용하거나 금지합니다.
+- `truncation`: 컨텍스트가 초과될 때 실패하는 대신 Responses API가 가장 오래된 대화 항목을 제거하도록 `"auto"`을 설정합니다.
+- `store`: 생성된 응답을 나중에 가져올 수 있도록 서버 측에 저장할지 제어합니다. 이는 응답 ID에 의존하는 후속 워크플로와 `store=False`일 때 로컬 입력으로 대체해야 할 수 있는 세션 압축 흐름에 중요합니다.
 - `context_management`: `compact_threshold`를 사용하는 Responses 압축 같은 서버 측 컨텍스트 처리를 구성합니다.
-- `prompt_cache_retention`: 이전 모델군의 연장 보존을 구성합니다. 예를 들면
+- `prompt_cache_retention`: 이전 모델 계열의 연장된 보존을 구성합니다. 예를 들면
   `"24h"`를 사용합니다.
-- `prompt_cache_options`: 암시적 또는 명시적 프롬프트 캐싱을 선택하고, GPT-5.6에서는 `"30m"` 캐시 TTL을 구성합니다.
-- `response_include`: `web_search_call.action.sources`, `file_search_call.results`, `reasoning.encrypted_content` 같은 더 풍부한 응답 페이로드를 요청합니다.
-- `top_logprobs`: 출력 텍스트의 상위 토큰 logprob를 요청합니다. SDK는 `message.output_text.logprobs`도 자동으로 추가합니다.
-- `retry`: 모델 호출에 Runner가 관리하는 재시도 설정을 사용하도록 활성화합니다. [Runner가 관리하는 재시도](#runner-managed-retries)를 참조하세요.
+- `prompt_cache_options`: 암시적 또는 명시적 프롬프트 캐싱을 선택하고 GPT-5.6의 경우 `"30m"` 캐시 TTL을 구성합니다.
+- `response_include`: `web_search_call.action.sources`, `file_search_call.results` 또는 `reasoning.encrypted_content` 같은 더 풍부한 응답 페이로드를 요청합니다.
+- `top_logprobs`: 출력 텍스트에 대한 상위 토큰 logprob를 요청합니다. SDK는 `message.output_text.logprobs`도 자동으로 추가합니다.
+- `retry`: 모델 호출에 러너 관리형 재시도 설정을 선택적으로 활성화합니다. [러너 관리형 재시도](#runner-managed-retries)를 참조하세요.
 
 ```python
 from agents import Agent, ModelSettings
@@ -505,7 +505,7 @@ research_agent = Agent(
 )
 ```
 
-명시적 프롬프트 캐싱에서는 재사용 가능한 접두사가 끝나는 콘텐츠 부분에 중단점을 추가합니다. 동일한 `ModelSettings.prompt_cache_options` 필드가 Responses 및 Chat Completions 요청에 그대로 전달되며, Chat Completions 변환기는 텍스트, 이미지, 오디오, 파일 콘텐츠 부분의 중단점을 유지합니다.
+명시적 프롬프트 캐싱을 사용할 때 재사용 가능한 접두사가 끝나는 콘텐츠 부분에 중단점을 추가합니다. 동일한 `ModelSettings.prompt_cache_options` 필드가 Responses 및 Chat Completions 요청에 그대로 전달되며, Chat Completions 변환기는 텍스트, 이미지, 오디오 및 파일 콘텐츠 부분의 중단점을 유지합니다.
 
 ```python
 from agents import Runner
@@ -531,18 +531,19 @@ result = await Runner.run(
 )
 ```
 
-`prompt_cache_retention`는 기존 보존 제어를 사용하는 이전 모델군에서 계속 사용할 수 있습니다.
-직접 지정한 `ModelSettings` 필드와 `extra_args`의 동일한 키를 함께 사용하지 마세요.
+레거시 보존 제어를 사용하는 이전 모델 계열에서는 `prompt_cache_retention`를 계속 사용할 수
+있습니다. 직접 지정한 `ModelSettings` 필드와 `extra_args`의 동일한 키를
+함께 사용하지 마세요.
 
-`store=False`을 설정하면 Responses API는 해당 응답을 나중에 서버 측에서 조회할 수 있도록 보관하지 않습니다. 이는 상태 비저장 또는 데이터 미보존 방식의 흐름에 유용하지만, 원래 응답 ID를 재사용하는 기능이 로컬에서 관리하는 상태에 의존해야 한다는 의미이기도 합니다. 예를 들어 마지막 응답이 저장되지 않은 경우 [`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession]은 기본 `"auto"` 압축 경로를 입력 기반 압축으로 전환합니다. [세션 가이드](../sessions/index.md#openai-responses-compaction-sessions)를 참조하세요.
+`store=False`을 설정하면 Responses API는 해당 응답을 나중에 서버 측에서 가져올 수 있도록 보관하지 않습니다. 이는 상태 비저장 또는 데이터 무보존 방식의 흐름에 유용하지만, 원래 응답 ID를 재사용할 기능은 대신 로컬에서 관리하는 상태에 의존해야 한다는 의미이기도 합니다. 예를 들어 [`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession]은 마지막 응답이 저장되지 않은 경우 기본 `"auto"` 압축 경로를 입력 기반 압축으로 전환합니다. [세션 가이드](../sessions/index.md#openai-responses-compaction-sessions)를 참조하세요.
 
-서버 측 압축은 [`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession]과 다릅니다. `context_management=[{"type": "compaction", "compact_threshold": ...}]`는 각 Responses API 요청과 함께 전송되며, 렌더링된 컨텍스트가 임곗값을 넘으면 API가 응답의 일부로 압축 항목을 내보낼 수 있습니다. `OpenAIResponsesCompactionSession`은 턴 사이에 독립형 `responses.compact` 엔드포인트를 호출하고 로컬 세션 기록을 다시 작성합니다.
+서버 측 압축은 [`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession]과 다릅니다. `context_management=[{"type": "compaction", "compact_threshold": ...}]`는 각 Responses API 요청과 함께 전송되며, 렌더링된 컨텍스트가 임계값을 넘으면 API가 응답의 일부로 압축 항목을 생성할 수 있습니다. `OpenAIResponsesCompactionSession`은 턴 사이에 독립형 `responses.compact` 엔드포인트를 호출하고 로컬 세션 기록을 다시 작성합니다.
 
 ### `extra_args` 전달 {#passing-extra_args}
 
-SDK가 아직 최상위 수준에서 직접 노출하지 않는 프로바이더별 요청 필드나 최신 요청 필드가 필요하면 `extra_args`을 사용합니다.
+SDK가 아직 최상위 수준에서 직접 노출하지 않는 제공자별 또는 최신 요청 필드가 필요할 때 `extra_args`을 사용합니다.
 
-OpenAI 모델을 사용할 때 `extra_args`을 통해 Responses API와 Chat Completions API 모두에 선택적 매개변수를 전달할 수 있습니다. 예를 들면 `user`과 `service_tier`입니다. 지원되는 모델에서 [Fast 모드](https://developers.openai.com/api/docs/guides/fast-mode)를 사용하려면 `extra_args={"service_tier": "fast"}`을 설정합니다. `"priority"`도 동일하게 동작합니다. 직접 지정한 `ModelSettings` 필드를 통해 동일한 요청 필드를 중복 설정하지 마세요.
+OpenAI 모델을 사용할 때 `extra_args`은 Responses API와 Chat Completions API 모두에 선택적 매개변수를 전달할 수 있습니다(예: `user` 및 `service_tier`). 지원되는 모델에서 [고속 모드](https://developers.openai.com/api/docs/guides/fast-mode)를 사용하려면 `extra_args={"service_tier": "fast"}`을 설정합니다. `"priority"`도 동일하게 동작합니다. 직접 지정한 `ModelSettings` 필드로 동일한 요청 필드를 함께 설정하지 마세요.
 
 ```python
 from agents import Agent, ModelSettings
@@ -558,9 +559,9 @@ english_agent = Agent(
 )
 ```
 
-## 모델 호출 타임아웃 {#model-call-timeouts}
+## 모델 호출 시간 제한 {#model-call-timeouts}
 
-각 모델 호출 시도의 시간을 제한하려면 [`ModelSettings.timeout`][agents.model_settings.ModelSettings.timeout]을 양수 초 단위로 설정합니다. 타임아웃은 스트리밍 및 비스트리밍 호출에 적용되며 전송 대기를 포함한 전체 시도를 포괄합니다. 전체 에이전트 실행, 함수 도구 실행 또는 재시도 백오프는 제한하지 않습니다.
+각 모델 호출 시도의 시간을 제한하려면 [`ModelSettings.timeout`][agents.model_settings.ModelSettings.timeout]을 양의 초 단위 값으로 설정합니다. 시간 제한은 스트리밍 및 비스트리밍 호출에 적용되며 전송 대기를 포함한 전체 시도를 포괄합니다. 전체 에이전트 실행, 함수 도구 실행 또는 재시도 백오프는 제한하지 않습니다.
 
 ```python
 from agents import Agent, ModelSettings
@@ -571,11 +572,11 @@ agent = Agent(
 )
 ```
 
-시도가 제한 시간을 초과하면 SDK는 해당 시도를 취소하고 정리가 완료될 때까지 기다린 후 [`ModelTimeoutError`][agents.exceptions.ModelTimeoutError]를 발생시킵니다. Runner가 관리하는 재시도가 활성화되어 있으면 SDK는 `context.normalized.is_timeout`를 `True`으로 설정해 타임아웃 실패를 재시도 정책에 전달합니다. 예를 들어 `retry_policies.network_error()`은 해당 분류와 일치합니다. 허용된 각 재시도에는 새로운 시도별 타임아웃이 적용됩니다. SDK는 재시도 전에 일반적인 [재실행 안전 규칙](#safety-boundaries)을 계속 적용합니다.
+시도가 제한을 초과하면 SDK는 해당 시도를 취소하고 정리가 끝날 때까지 기다린 후 [`ModelTimeoutError`][agents.exceptions.ModelTimeoutError]를 발생시킵니다. 러너 관리형 재시도가 활성화되어 있으면 SDK는 `context.normalized.is_timeout`가 `True`으로 설정된 시간 제한 실패를 재시도 정책에 전달합니다. 예를 들어 `retry_policies.network_error()`은 이 분류와 일치합니다. 허용된 각 재시도에는 새로운 시도별 시간 제한이 적용됩니다. SDK는 재시도 전에 일반적인 [재실행 안전 규칙](#safety-boundaries)을 계속 적용합니다.
 
-## Runner가 관리하는 재시도 {#runner-managed-retries}
+## 러너 관리형 재시도 {#runner-managed-retries}
 
-재시도는 런타임에만 적용되며 명시적으로 활성화해야 합니다. `ModelSettings(retry=...)`을 설정하고 재시도 정책이 재시도를 선택하지 않는 한 SDK는 일반 모델 요청을 재시도하지 않습니다.
+재시도는 런타임 전용이며 선택적으로 활성화해야 합니다. `ModelSettings(retry=...)`을 설정하고 재시도 정책에서 재시도를 선택하지 않으면 SDK는 일반 모델 요청을 재시도하지 않습니다.
 
 Responses WebSocket 전송에서 `retry_policies.provider_suggested()`는 응답 전 과부하 프레임과 코드가 없는 `server_error` 프레임을 재시도 제안으로 인식합니다. 이것만으로 재시도가 활성화되지는 않습니다. 여전히 `ModelRetrySettings`이 필요하며 일반적인 재실행 안전 검사도 적용됩니다. 응답 이벤트가 하나라도 이미 도착했다면 SDK는 요청을 재실행하지 않습니다.
 
@@ -611,39 +612,39 @@ agent = Agent(
 
 | 필드 | 유형 | 참고 사항 |
 | --- | --- | --- |
-| `max_retries` | `int | None` | 최초 요청 후 허용되는 재시도 횟수입니다. |
-| `backoff` | `ModelRetryBackoffSettings | dict | None` | 정책이 명시적인 지연 시간을 반환하지 않고 재시도할 때 사용하는 기본 지연 전략입니다. `backoff.max_delay`은 계산된 이 백오프 지연만 제한합니다. 정책이 반환한 명시적 지연이나 retry-after 힌트는 제한하지 않습니다. |
+| `max_retries` | `int | None` | 최초 요청 이후 허용되는 재시도 횟수입니다. |
+| `backoff` | `ModelRetryBackoffSettings | dict | None` | 정책이 명시적 지연 시간을 반환하지 않고 재시도할 때의 기본 지연 전략입니다. `backoff.max_delay`은 계산된 백오프 지연 시간만 제한합니다. 정책이 반환하는 명시적 지연 시간이나 retry-after 힌트는 제한하지 않습니다. |
 | `policy` | `RetryPolicy | None` | 재시도 여부를 결정하는 콜백입니다. 이 필드는 런타임 전용이며 직렬화되지 않습니다. |
 
 </div>
 
-재시도 정책은 다음을 포함하는 [`RetryPolicyContext`][agents.retry.RetryPolicyContext]을 받습니다.
+재시도 정책은 다음 정보가 포함된 [`RetryPolicyContext`][agents.retry.RetryPolicyContext]를 받습니다.
 
-- `attempt` 및 `max_retries`: 시도 횟수를 고려한 결정을 내리는 데 사용합니다.
+- `attempt` 및 `max_retries`: 시도를 고려한 결정을 내리는 데 사용합니다.
 - `stream`: 스트리밍 동작과 비스트리밍 동작을 분기하는 데 사용합니다.
 - `error`: raw 검사에 사용합니다.
-- `normalized`: `status_code`, `retry_after`, `error_code`, `is_network_error`, `is_timeout`, `is_abort` 같은 정보입니다.
+- `normalized`: `status_code`, `retry_after`, `error_code`, `is_network_error`, `is_timeout` 및 `is_abort` 같은 정보입니다.
 - `provider_advice`: 기반 모델 어댑터가 재시도 지침을 제공할 수 있을 때 사용합니다.
-- `response_started`, `replay_safety`, `stateful_request`: 정책 실행 전에 수집된 안정적인 재실행 안전 정보입니다. `replay_safety`은 `"safe"`, `"unsafe"`, `"unknown"` 중 하나이며, 요청에서 `previous_response_id` 또는 `conversation_id`를 사용하면 `stateful_request`은 true입니다.
+- `response_started`, `replay_safety` 및 `stateful_request`: 정책 실행 전에 캡처되는 안정적인 재실행 안전 정보입니다. `replay_safety`은 `"safe"`, `"unsafe"` 또는 `"unknown"`이며, 요청에서 `previous_response_id` 또는 `conversation_id`를 사용할 때 `stateful_request`은 true입니다.
 
 정책은 다음 중 하나를 반환할 수 있습니다.
 
 - 간단한 재시도 결정을 위한 `True` / `False`
-- 지연 시간을 재정의하거나 진단 사유를 첨부하거나 범위가 엄격히 제한된 안전하지 않은 재실행을 명시적으로 승인하려는 경우의 [`RetryDecision`][agents.retry.RetryDecision]
+- 지연 시간을 재정의하거나 진단 사유를 첨부하거나 범위가 좁게 제한된 안전하지 않은 재실행을 명시적으로 승인하려는 경우 [`RetryDecision`][agents.retry.RetryDecision]
 
-SDK는 `retry_policies`에 즉시 사용할 수 있는 헬퍼를 내보냅니다.
+SDK는 `retry_policies`에 즉시 사용할 수 있는 도우미를 제공합니다.
 
-| 헬퍼 | 동작 |
+| 도우미 | 동작 |
 | --- | --- |
 | `retry_policies.never()` | 항상 재시도하지 않습니다. |
-| `retry_policies.provider_suggested()` | 가능한 경우 프로바이더의 재시도 권고를 따릅니다. |
-| `retry_policies.network_error()` | 일시적인 전송 및 타임아웃 실패와 일치합니다. |
+| `retry_policies.provider_suggested()` | 제공자의 재시도 권고가 있으면 따릅니다. |
+| `retry_policies.network_error()` | 일시적인 전송 및 시간 제한 실패와 일치합니다. |
 | `retry_policies.http_status([...])` | 선택된 HTTP 상태 코드와 일치합니다. |
-| `retry_policies.retry_after()` | retry-after 힌트를 사용할 수 있을 때만 해당 지연 시간으로 재시도합니다. 이 헬퍼는 retry-after 값을 명시적 정책 지연으로 취급하므로 `backoff.max_delay`가 이를 제한하지 않습니다. |
+| `retry_policies.retry_after()` | retry-after 힌트가 있을 때만 해당 지연 시간을 사용해 재시도합니다. 이 도우미는 retry-after 값을 명시적 정책 지연 시간으로 취급하므로 `backoff.max_delay`가 이를 제한하지 않습니다. |
 | `retry_policies.any(...)` | 중첩된 정책 중 하나라도 재시도를 선택하면 재시도합니다. |
 | `retry_policies.all(...)` | 중첩된 모든 정책이 재시도를 선택할 때만 재시도합니다. |
 
-정책을 조합할 때 `provider_suggested()`는 프로바이더가 재시도 거부와 재실행 안전 승인을 구분할 수 있는 경우 이를 보존하므로 가장 안전한 첫 구성 요소입니다.
+정책을 조합할 때 제공자가 구분할 수 있는 경우 제공자의 거부와 재실행 안전 승인을 유지하므로 `provider_suggested()`를 첫 번째 구성 요소로 사용하는 것이 가장 안전합니다.
 
 ##### 안전 경계 {#safety-boundaries}
 
@@ -651,46 +652,46 @@ SDK는 `retry_policies`에 즉시 사용할 수 있는 헬퍼를 내보냅니다
 
 - 중단 오류
 - 출력이 이미 시작되어 재실행이 안전하지 않은 스트리밍 실행
-- 프로바이더가 별도로 재실행을 안전하다고 표시하지 않은 경우, Programmatic Tool Calling 요청을 포함해 로컬 부수 효과에 대한 별도의 재실행 거부가 있는 요청
+- 제공자가 재실행을 별도로 안전하다고 표시하지 않은 경우, 프로그래매틱 도구 호출 요청을 포함하여 별도의 로컬 부수 효과 재실행 거부가 있는 요청
 
-프로바이더가 안전하지 않다고 표시한 실패도 기본적으로 차단됩니다. 별도의 로컬 부수 효과 거부가 없는 비스트리밍 요청에서는 애플리케이션이 `RetryDecision(retry=True, approve_unsafe_replay=True)`을 반환하여 프로바이더 측 재실행 위험을 수락할 수 있습니다. 이를 승인하기 전에 `context.response_started`, `context.replay_safety`, `context.stateful_request`를 확인하고 프로바이더 측 작업을 반복해도 괜찮을 때만 승인합니다. 일반적인 `RetryDecision(retry=True)`은 재실행 보호를 우회하지 않으며 `approve_unsafe_replay=True`은 스트리밍 재시도나 로컬 부수 효과를 승인할 수 없습니다.
+제공자가 안전하지 않다고 표시한 실패도 기본적으로 차단됩니다. 별도의 로컬 부수 효과 거부가 없는 비스트리밍 요청에서는 애플리케이션이 `RetryDecision(retry=True, approve_unsafe_replay=True)`을 반환하여 제공자 측 재실행 위험을 수용할 수 있습니다. 이 승인을 부여하기 전에 `context.response_started`, `context.replay_safety` 및 `context.stateful_request`를 확인하고, 제공자 측 작업을 반복해도 괜찮을 때만 승인합니다. 일반적인 `RetryDecision(retry=True)`은 재실행 보호를 우회하지 않으며 `approve_unsafe_replay=True`은 스트리밍 재시도나 로컬 부수 효과를 승인할 수 없습니다.
 
-`previous_response_id` 또는 `conversation_id`을 사용하는 상태 유지 후속 요청은 재실행 안전 여부를 알 수 없을 때 기본적으로 실패합니다. 이러한 요청에서는 `network_error()` 또는 `http_status([500])` 같은 프로바이더 외부 술어만으로는 충분하지 않습니다. 일반적으로 `retry_policies.provider_suggested()`을 통해 프로바이더의 재실행 안전 승인을 포함하거나, 위에서 설명한 대로 프로바이더가 안전하지 않다고 표시한 비스트리밍 실패를 명시적으로 승인합니다.
+`previous_response_id` 또는 `conversation_id`을 사용하는 상태 유지 후속 요청은 재실행 안전 여부를 알 수 없으면 차단 방식으로 실패합니다. 이러한 요청에는 `network_error()` 또는 `http_status([500])` 같은 비제공자 조건자만으로 충분하지 않습니다. 일반적으로 `retry_policies.provider_suggested()`을 통해 제공자의 재실행 안전 승인을 포함하거나, 위에서 설명한 것처럼 제공자가 안전하지 않다고 표시한 비스트리밍 실패를 명시적으로 승인합니다.
 
-##### Runner와 에이전트의 병합 동작 {#runner-and-agent-merge-behavior}
+##### 러너 및 에이전트 병합 동작 {#runner-and-agent-merge-behavior}
 
-`retry`은 Runner 수준과 에이전트 수준의 `ModelSettings` 사이에서 깊은 병합이 적용됩니다.
+러너 수준과 에이전트 수준 `ModelSettings` 사이에서 `retry`이 심층 병합됩니다.
 
-- 에이전트는 `retry.max_retries`만 재정의하면서 Runner의 `policy`을 계속 상속할 수 있습니다.
-- 에이전트는 `retry.backoff`의 일부만 재정의하고 Runner의 다른 백오프 필드를 유지할 수 있습니다.
-- `policy`는 런타임 전용이므로 직렬화된 `ModelSettings`은 `max_retries`와 `backoff`를 유지하지만 콜백 자체는 생략합니다.
+- 에이전트는 `retry.max_retries`만 재정의하면서 러너의 `policy`을 계속 상속할 수 있습니다.
+- 에이전트는 `retry.backoff`의 일부만 재정의하면서 러너의 다른 백오프 필드를 유지할 수 있습니다.
+- `policy`는 런타임 전용이므로 직렬화된 `ModelSettings`은 `max_retries` 및 `backoff`를 유지하지만 콜백 자체는 생략합니다.
 
-더 자세한 예제는 [`examples/basic/retry.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry.py)과 [어댑터 기반 재시도 예제](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry_litellm.py)를 참조하세요.
+더 자세한 예제는 [`examples/basic/retry.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry.py) 및 [어댑터 기반 재시도 예제](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry_litellm.py)를 참조하세요.
 
-## OpenAI 이외의 프로바이더 문제 해결 {#troubleshooting-non-openai-providers}
+## OpenAI 이외의 제공자 문제 해결 {#troubleshooting-non-openai-providers}
 
 ### 트레이싱 클라이언트 오류 401 {#tracing-client-error-401}
 
-트레이싱 관련 오류가 발생하는 이유는 트레이스가 OpenAI 서버에 업로드되지만 OpenAI API 키가 없기 때문입니다. 이 문제를 해결하는 방법은 세 가지입니다.
+트레이싱 관련 오류가 발생하는 이유는 trace가 OpenAI 서버에 업로드되지만 OpenAI API 키가 없기 때문입니다. 다음 세 가지 방법으로 해결할 수 있습니다.
 
-1. 트레이싱을 완전히 비활성화합니다: [`set_tracing_disabled(True)`][agents.set_tracing_disabled]
-2. 트레이싱용 OpenAI 키를 설정합니다: [`set_tracing_export_api_key(...)`][agents.set_tracing_export_api_key]. 이 API 키는 트레이스 업로드에만 사용되며 [platform.openai.com](https://platform.openai.com/)에서 발급한 키여야 합니다.
-3. OpenAI 이외의 트레이스 프로세서를 사용합니다. [트레이싱 문서](../tracing.md#custom-tracing-processors)를 참조하세요.
+1. 트레이싱 완전히 비활성화: [`set_tracing_disabled(True)`][agents.set_tracing_disabled]
+2. 트레이싱용 OpenAI 키 설정: [`set_tracing_export_api_key(...)`][agents.set_tracing_export_api_key]. 이 API 키는 trace 업로드에만 사용되며 [platform.openai.com](https://platform.openai.com/)에서 발급된 키여야 합니다.
+3. OpenAI 이외의 trace 프로세서 사용. [트레이싱 문서](../tracing.md#custom-tracing-processors)를 참조하세요.
 
 ### Responses API 지원 {#responses-api-support}
 
-SDK는 기본적으로 Responses API를 사용하지만 다른 많은 LLM 프로바이더는 아직 이를 지원하지 않습니다. 그 결과 404 또는 유사한 문제가 발생할 수 있습니다. 이를 해결하는 방법은 두 가지입니다.
+SDK는 기본적으로 Responses API를 사용하지만 아직 많은 다른 LLM 제공자가 이를 지원하지 않습니다. 따라서 404 또는 이와 유사한 문제가 발생할 수 있습니다. 다음 두 가지 방법으로 해결할 수 있습니다.
 
-1. [`set_default_openai_api("chat_completions")`][agents.set_default_openai_api]를 호출합니다. 환경 변수를 통해 `OPENAI_API_KEY`과 `OPENAI_BASE_URL`을 설정하는 경우 사용할 수 있습니다.
+1. [`set_default_openai_api("chat_completions")`][agents.set_default_openai_api]를 호출합니다. 환경 변수를 통해 `OPENAI_API_KEY` 및 `OPENAI_BASE_URL`을 설정하는 경우 사용할 수 있습니다.
 2. [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]을 사용합니다. 예제는 [여기](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/)에서 확인할 수 있습니다.
 
 ### Chat Completions 호환성 옵션 {#chat-completions-compatibility-options}
 
-Chat Completions 실행을 시작할 때 `conversation_id`과 `previous_response_id`를 생략하고 `auto_previous_response_id=False`를 유지합니다. 그렇지 않으면 Runner가 일치하는 호출 없이 도구 결과를 전송할 수 있습니다. 재개할 때 이러한 기본값은 `RunState`에 저장된 설정을 변경하지 않습니다.
+Chat Completions 실행을 시작할 때 `conversation_id` 및 `previous_response_id`를 생략하고 `auto_previous_response_id=False`를 유지합니다. 그렇지 않으면 러너가 일치하는 호출 없이 도구 결과를 전송할 수 있습니다. 재개 시 이러한 기본값은 `RunState`에 저장된 설정을 변경하지 않습니다.
 
-[실행 간 기록을 유지](../running_agents.md#choose-a-memory-strategy)하려면 세션을 사용하거나 다음 사용자 메시지와 함께 `result.to_input_list()`을 전달합니다. `call_model_input_filter`에서 데이터를 마스킹한다면 Runner가 이전 항목을 포함할 때마다 이를 확인합니다.
+[실행 간 기록을 유지](../running_agents.md#choose-a-memory-strategy)하려면 세션을 사용하거나 다음 사용자 메시지와 함께 `result.to_input_list()`을 전달합니다. `call_model_input_filter`에서 데이터를 수정하는 경우 러너가 이전 항목을 포함할 때마다 이를 확인합니다.
 
-OpenAI Chat Completions 어댑터는 명시적인 대화 ID, 응답 ID 또는 기존 `prompt` 구성을 무시할 때 경고합니다. 텍스트가 없는 도구 결과를 대체할 때도 경고합니다. 이러한 경우 오류를 발생시키려면 `strict_feature_validation=True`을 설정합니다. `auto_previous_response_id=True`만 사용하는 경우 새로운 실행에는 검증할 응답 ID가 없습니다.
+OpenAI Chat Completions 어댑터는 명시적 대화 ID, 응답 ID 또는 레거시 `prompt` 구성을 무시할 때 경고합니다. 텍스트가 없는 도구 결과를 교체할 때도 경고합니다. 이러한 경우 오류를 발생시키려면 `strict_feature_validation=True`을 설정합니다. `auto_previous_response_id=True`만 있으면 새로운 실행에는 검증할 응답 ID가 없습니다.
 
 ```python
 from agents import Agent, OpenAIProvider, RunConfig, Runner
@@ -710,11 +711,13 @@ result = await Runner.run(
 
 [`MultiProvider`][agents.MultiProvider]를 사용한다면 대신 `openai_strict_feature_validation=True`을 전달합니다.
 
-OpenAI Chat Completions API는 오디오 출력을 반환할 수 있지만 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]은 현재 오디오 출력을 Agents SDK 실행 항목으로 변환하지 않습니다. 비스트리밍 메시지나 스트리밍 델타에 오디오 출력이 포함되어 있으면 어댑터는 일부만 있거나 비어 있는 결과를 반환하는 대신 `AgentsException("Audio is not currently supported")`를 발생시킵니다. SDK가 관리하는 오디오 워크플로에는 [실시간 에이전트](../realtime/guide.md) 또는 [음성 에이전트](../voice/quickstart.md)를 사용합니다.
+OpenAI Chat Completions API는 오디오 출력을 반환할 수 있지만 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]은 현재 오디오 출력을 Agents SDK 실행 항목으로 변환하지 않습니다. 비스트리밍 메시지나 스트리밍 델타에 오디오 출력이 포함되어 있으면 어댑터는 부분적이거나 빈 결과를 반환하는 대신 `AgentsException("Audio is not currently supported")`를 발생시킵니다. SDK에서 관리하는 오디오 워크플로에는 [실시간 에이전트](../realtime/guide.md) 또는 [음성 에이전트](../voice/quickstart.md)를 사용하세요.
 
-스트리밍 또는 비스트리밍 Chat Completions 응답이 어시스턴트 텍스트, 도구 호출 또는 거부를 생성하기 전에 `finish_reason="length"`으로 종료되면 어댑터는 [`ModelBehaviorError`][agents.exceptions.ModelBehaviorError]를 발생시킵니다. SDK는 이 빈 결과를 콘텐츠 정책 거부가 아니라 토큰 또는 추론 예산 소진으로 취급하므로 모델 거부 핸들러가 실행되지 않습니다.
+스트리밍 또는 비스트리밍 Chat Completions 응답이 어시스턴트 텍스트, 도구 호출 또는 거부를 생성하기 전에 `finish_reason="length"`으로 끝나면 어댑터는 [`ModelBehaviorError`][agents.exceptions.ModelBehaviorError]를 발생시킵니다. SDK는 이 빈 결과를 콘텐츠 정책에 따른 거부가 아니라 토큰 또는 추론 예산 소진으로 취급하므로 모델 거부 핸들러가 실행되지 않습니다.
 
-SDK가 함수 호출을 내보내기 전에 전체 인수를 기다리도록 하려면 `buffer_streamed_tool_calls=True`을 설정합니다. 그러면 SDK는 Chat Completions 스트림이 끝날 때 호출을 내보냅니다.
+일부 제공자는 텍스트, 거부 또는 도구 호출 없이 `finish_reason="content_filter:<reason>"`을 반환합니다. 이러한 응답을 거부로 인식하려면 `OpenAIChatCompletionsModel`에서 `recognize_extended_content_filter=True`를 설정합니다. 누락된 메시지가 있는 단독 `content_filter`도 처리하며 버퍼링된 스트림을 포함한 스트리밍에도 적용됩니다. 기본적으로 어댑터는 빈 메시지 또는 빈 스트림이 있는 단독 `content_filter`에 대해서만 거부를 생성합니다.
+
+SDK가 함수 호출을 생성하기 전에 전체 인수가 도착할 때까지 기다리려면 `buffer_streamed_tool_calls=True`을 설정합니다. 그러면 SDK는 Chat Completions 스트림이 종료될 때 호출을 생성합니다.
 
 ```python
 from agents import OpenAIProvider
@@ -725,19 +728,19 @@ provider = OpenAIProvider(
 )
 ```
 
-[`MultiProvider`][agents.MultiProvider]에서는 `openai_buffer_streamed_tool_calls=True`을 사용합니다.
+[`MultiProvider`][agents.MultiProvider]에서는 `openai_buffer_streamed_tool_calls=True`를 사용합니다.
 
-SDK는 각 도구 호출의 `index`를 사용해 인수 조각을 올바른 호출과 일치시킵니다. 프로바이더가 인덱스를 생략하면 SDK가 서로 다른 호출의 인수를 결합할 수 있습니다. 버퍼링을 활성화하면 대신 응답을 거부할 수 있습니다. 프로바이더가 스트리밍 없이 완전한 호출을 반환한다면 동일한 모델과 함께 `await Runner.run(agent, prompt)`를 사용합니다.
+SDK는 각 도구 호출의 `index`을 사용하여 인수 조각을 올바른 호출과 일치시킵니다. 제공자가 인덱스를 생략하면 SDK가 서로 다른 호출의 인수를 결합할 수 있습니다. 버퍼링을 활성화하면 대신 응답을 거부할 수 있습니다. 제공자가 스트리밍 없이 완전한 호출을 반환한다면 같은 모델에서 `await Runner.run(agent, prompt)`을 사용합니다.
 
 ### 이후 턴에서 누락된 도구 결과 {#missing-tool-results-on-later-turns}
 
-Chat Completions 요청에서 저장된 도구 결과가 누락되면 `await session.get_items()`을 사용해 `function_call` 항목의 `call_id` 값을 비교합니다. 여러 턴에서 서로 다른 호출이 같은 ID를 공유하면 Runner가 이전 결과를 생략하고 최신 호출을 잘못된 사용자 메시지 아래에 전송할 수 있습니다.
+Chat Completions 요청에서 저장된 도구 결과가 누락되면 `await session.get_items()`을 사용하여 `function_call` 항목의 `call_id` 값을 비교합니다. 여러 턴에서 서로 다른 호출이 같은 ID를 공유하면 러너가 이전 결과를 생략하고 최신 호출을 잘못된 사용자 메시지 아래에 전송할 수 있습니다.
 
-프로바이더 또는 게이트웨이는 대화의 각 새 호출에 고유 ID를 할당하고 동일한 호출을 재실행할 때 원래 ID를 유지해야 합니다. 프로바이더 또는 게이트웨이를 업데이트해도 기존 세션 기록은 변경되지 않습니다.
+제공자 또는 게이트웨이는 대화의 각 새 호출에 고유 ID를 할당하고 같은 호출을 재실행할 때는 원래 ID를 유지해야 합니다. 제공자나 게이트웨이를 업데이트해도 기존 세션 기록은 변경되지 않습니다.
 
 ### structured outputs 지원 {#structured-outputs-support}
 
-일부 모델 프로바이더는 [structured outputs](https://platform.openai.com/docs/guides/structured-outputs)를 지원하지 않습니다. 이로 인해 때때로 다음과 비슷한 오류가 발생합니다.
+일부 모델 제공자는 [structured outputs](https://platform.openai.com/docs/guides/structured-outputs)를 지원하지 않습니다. 이 경우 다음과 같은 오류가 발생할 수 있습니다.
 
 ```
 
@@ -745,47 +748,47 @@ BadRequestError: Error code: 400 - {'error': {'message': "'response_format.type'
 
 ```
 
-이는 일부 모델 프로바이더의 한계입니다. JSON 출력은 지원하지만 출력에 사용할 `json_schema`을 지정하도록 허용하지 않습니다. 현재 이 문제를 해결 중이지만, JSON 스키마 출력을 지원하는 프로바이더를 사용하는 것이 좋습니다. 그렇지 않으면 잘못된 형식의 JSON으로 인해 앱이 자주 중단될 수 있습니다.
+이는 일부 모델 제공자의 한계입니다. JSON 출력은 지원하지만 출력에 사용할 `json_schema`을 지정할 수는 없습니다. 이 문제를 해결하고 있지만, JSON 스키마 출력을 지원하는 제공자를 사용하는 것이 좋습니다. 그렇지 않으면 잘못된 형식의 JSON으로 인해 앱이 자주 중단될 수 있습니다.
 
-## 프로바이더 간 모델 혼합 {#mixing-models-across-providers}
+## 여러 제공자의 모델 혼합 {#mixing-models-across-providers}
 
-모델 프로바이더 간 기능 차이를 인지해야 합니다. 그렇지 않으면 오류가 발생할 수 있습니다. 예를 들어 OpenAI는 structured outputs, 멀티모달 입력, 호스티드 파일 검색과 웹 검색을 지원하지만 다른 많은 프로바이더는 이러한 기능을 지원하지 않습니다. 다음 제한 사항에 유의하세요.
+모델 제공자 간 기능 차이를 인지하지 않으면 오류가 발생할 수 있습니다. 예를 들어 OpenAI는 structured outputs, 멀티모달 입력, 호스티드 파일 검색 및 웹 검색을 지원하지만 다른 많은 제공자는 이러한 기능을 지원하지 않습니다. 다음 제한 사항에 유의하세요.
 
--   이해하지 못하는 프로바이더에 지원되지 않는 `tools`을 보내지 않습니다.
--   텍스트 전용 모델을 호출하기 전에 멀티모달 입력을 필터링합니다.
--   구조화된 JSON 출력을 지원하지 않는 프로바이더는 간혹 유효하지 않은 JSON을 생성할 수 있다는 점에 유의합니다.
+-   이해하지 못하는 제공자에는 지원되지 않는 `tools`를 보내지 않습니다
+-   텍스트 전용 모델을 호출하기 전에 멀티모달 입력을 필터링합니다
+-   구조화된 JSON 출력을 지원하지 않는 제공자는 간혹 잘못된 JSON을 생성할 수 있다는 점에 유의합니다.
 
-## 타사 어댑터 {#third-party-adapters}
+## 서드 파티 어댑터 {#third-party-adapters}
 
-SDK의 기본 제공 프로바이더 통합 지점만으로 충분하지 않을 때만 타사 어댑터를 사용합니다. 이 SDK에서 OpenAI 모델만 사용한다면 Any-LLM이나 LiteLLM 대신 기본 제공 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 경로를 사용하는 것이 좋습니다. 타사 어댑터는 OpenAI 모델과 OpenAI 이외의 프로바이더를 결합해야 하거나 어댑터에서만 제공하는 프로바이더 지원 범위 또는 라우팅이 필요한 경우를 위한 것입니다. 어댑터는 SDK와 업스트림 모델 프로바이더 사이에 또 하나의 호환성 계층을 추가하므로 기능 지원 및 요청 의미 체계가 프로바이더마다 다를 수 있습니다. 현재 SDK에는 Any-LLM 및 LiteLLM이 최선형 베타 어댑터 통합으로 포함되어 있습니다.
+SDK의 기본 제공 제공자 통합 지점만으로 충분하지 않을 때만 서드 파티 어댑터를 사용하세요. 이 SDK에서 OpenAI 모델만 사용한다면 Any-LLM 또는 LiteLLM 대신 기본 제공 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 경로를 사용하는 것이 좋습니다. 서드 파티 어댑터는 OpenAI 모델을 OpenAI 이외의 제공자와 결합해야 하거나 어댑터에서만 제공하는 제공자 지원 범위 또는 라우팅이 필요한 경우에 사용합니다. 어댑터는 SDK와 업스트림 모델 제공자 사이에 또 다른 호환성 계층을 추가하므로 기능 지원과 요청 의미 체계가 제공자마다 다를 수 있습니다. 현재 SDK에는 Any-LLM과 LiteLLM이 최선 노력 방식의 베타 어댑터 통합으로 포함되어 있습니다.
 
 ### Any-LLM {#any-llm}
 
-Any-LLM 지원은 Any-LLM이 관리하는 프로바이더 지원 범위 또는 라우팅이 필요한 경우를 위해 최선형 베타로 제공됩니다.
+Any-LLM 지원은 Any-LLM에서 관리하는 제공자 지원 범위 또는 라우팅이 필요한 경우를 위해 최선 노력 방식의 베타로 포함됩니다.
 
-업스트림 프로바이더 경로에 따라 Any-LLM은 Responses API, Chat Completions 호환 API 또는 프로바이더별 호환성 계층을 사용할 수 있습니다.
+업스트림 제공자 경로에 따라 Any-LLM은 Responses API, Chat Completions 호환 API 또는 제공자별 호환성 계층을 사용할 수 있습니다.
 
-Any-LLM이 필요하면 `openai-agents[any-llm]`를 설치한 다음 [`examples/model_providers/any_llm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_auto.py) 또는 [`examples/model_providers/any_llm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_provider.py)부터 시작합니다. [`MultiProvider`][agents.MultiProvider]과 함께 `any-llm/...` 모델 이름을 사용하거나, `AnyLLMModel`를 직접 인스턴스화하거나, 실행 범위에서 `AnyLLMProvider`를 사용할 수 있습니다. 모델 표면을 명시적으로 고정해야 한다면 `AnyLLMModel`을 생성할 때 `api="responses"` 또는 `api="chat_completions"`을 전달합니다.
+Any-LLM이 필요하면 `openai-agents[any-llm]`를 설치한 다음 [`examples/model_providers/any_llm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_auto.py) 또는 [`examples/model_providers/any_llm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_provider.py)에서 시작합니다. [`MultiProvider`][agents.MultiProvider]와 함께 `any-llm/...` 모델 이름을 사용하거나, `AnyLLMModel`를 직접 인스턴스화하거나, 실행 범위에서 `AnyLLMProvider`을 사용할 수 있습니다. 모델 표면을 명시적으로 고정해야 한다면 `AnyLLMModel`을 생성할 때 `api="responses"` 또는 `api="chat_completions"`를 전달합니다.
 
-Any-LLM Chat Completions 경로에서 [`ModelSettings.extra_body`][agents.model_settings.ModelSettings.extra_body]는 중첩된 `extra_body` 인수로 유지됩니다. Agents SDK는 해당 매핑을 Any-LLM의 최상위 호출 인수에 병합하지 않으므로 프로바이더별 요청 본문 필드는 `extra_body` 매핑 안에 유지합니다.
+Any-LLM Chat Completions 경로에서 [`ModelSettings.extra_body`][agents.model_settings.ModelSettings.extra_body]는 중첩된 `extra_body` 인수로 유지됩니다. Agents SDK는 해당 매핑을 Any-LLM의 최상위 호출 인수에 병합하지 않으므로 제공자별 요청 본문 필드는 `extra_body` 매핑 내부에 유지합니다.
 
-Any-LLM은 타사 어댑터 계층이므로 프로바이더 종속성과 기능 격차는 SDK가 아니라 Any-LLM 업스트림에서 정의됩니다. 업스트림 프로바이더가 사용량 지표를 반환하면 자동으로 전파되지만 스트리밍 Chat Completions 백엔드에서 사용량 청크를 내보내려면 `ModelSettings(include_usage=True)`가 필요할 수 있습니다. structured outputs, 도구 호출, 사용량 보고 또는 Responses 전용 동작에 의존한다면 배포하려는 정확한 프로바이더 백엔드를 검증하세요.
+Any-LLM은 서드 파티 어댑터 계층이므로 제공자 종속성과 기능 차이는 SDK가 아니라 Any-LLM 업스트림에서 정의합니다. 업스트림 제공자가 사용량 메트릭을 반환하면 자동으로 전파되지만 스트리밍 Chat Completions 백엔드는 사용량 청크를 생성하기 전에 `ModelSettings(include_usage=True)`이 필요할 수 있습니다. structured outputs, 도구 호출, 사용량 보고 또는 Responses별 동작에 의존한다면 배포하려는 정확한 제공자 백엔드를 검증하세요.
 
 ### LiteLLM {#litellm}
 
-LiteLLM 지원은 LiteLLM 전용 프로바이더 지원 범위 또는 라우팅이 필요한 경우를 위해 최선형 베타로 제공됩니다.
+LiteLLM 지원은 LiteLLM별 제공자 지원 범위 또는 라우팅이 필요한 경우를 위해 최선 노력 방식의 베타로 포함됩니다.
 
-LiteLLM이 필요하면 `openai-agents[litellm]`을 설치한 다음 [`examples/model_providers/litellm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_auto.py) 또는 [`examples/model_providers/litellm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_provider.py)부터 시작합니다. `litellm/...` 모델 이름을 사용하거나 [`LitellmModel`][agents.extensions.models.litellm_model.LitellmModel]을 직접 인스턴스화할 수 있습니다.
+LiteLLM이 필요하면 `openai-agents[litellm]`을 설치한 다음 [`examples/model_providers/litellm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_auto.py) 또는 [`examples/model_providers/litellm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_provider.py)에서 시작합니다. `litellm/...` 모델 이름을 사용하거나 [`LitellmModel`][agents.extensions.models.litellm_model.LitellmModel]을 직접 인스턴스화할 수 있습니다.
 
-LiteLLM 어댑터를 통해 접근하는 일부 프로바이더는 기본적으로 SDK 사용량 지표를 채우지 않습니다. 사용량 보고가 필요하면 `ModelSettings(include_usage=True)`을 전달하고, structured outputs, 도구 호출, 사용량 보고 또는 어댑터별 라우팅 동작에 의존한다면 배포하려는 정확한 프로바이더 백엔드를 검증하세요.
+LiteLLM 어댑터를 통해 접근하는 일부 제공자는 기본적으로 SDK 사용량 메트릭을 채우지 않습니다. 사용량 보고가 필요하면 `ModelSettings(include_usage=True)`을 전달하고, structured outputs, 도구 호출, 사용량 보고 또는 어댑터별 라우팅 동작에 의존한다면 배포하려는 정확한 제공자 백엔드를 검증하세요.
 
-LiteLLM이 응답 객체에 대한 Pydantic 직렬화 경고를 내보내는 경우 LiteLLM 어댑터를 가져오기 전에 SDK의 호환성 패치를 활성화할 수 있습니다.
+LiteLLM이 응답 객체에 대한 Pydantic 직렬화 경고를 생성한다면 LiteLLM 어댑터를 가져오기 전에 SDK의 호환성 패치를 선택적으로 활성화할 수 있습니다.
 
 ```bash
 export OPENAI_AGENTS_ENABLE_LITELLM_SERIALIZER_PATCH=true
 ```
 
-이 패치는 기본적으로 비활성화되어 있으며 값이 `1` 또는 `true`인 경우에만 활성화됩니다. 비공개 LiteLLM 로깅 헬퍼를 래핑하여 특정 유형의 LiteLLM 응답 직렬화 경고를 억제하므로 일반적인 직렬화 설정이 아니라 특정 문제를 위한 우회 방법으로 취급하세요. 비공개 LiteLLM API에 의존하므로 LiteLLM을 업그레이드할 때 다시 검증하고 업스트림 경고가 더 이상 발생하지 않으면 환경 변수를 제거하세요.
+이 패치는 기본적으로 비활성화되어 있으며 `1` 또는 `true` 값에 대해서만 활성화됩니다. 비공개 LiteLLM 로깅 도우미를 래핑하여 특정 유형의 LiteLLM 응답 직렬화 경고를 억제하므로 일반적인 직렬화 설정이 아니라 제한적인 해결 방법으로 취급해야 합니다. 비공개 LiteLLM API에 의존하므로 LiteLLM을 업그레이드할 때 다시 검증하고 업스트림 경고가 더 이상 발생하지 않으면 환경 변수를 제거하세요.
 
 ================
 File: docs/ko/models/litellm.md
@@ -3978,46 +3981,46 @@ search:
 
 에이전트는 앱의 핵심 구성 요소입니다. 에이전트는 instructions, tools와 핸드오프, 가드레일, structured outputs 같은 선택적 런타임 동작으로 구성된 대규모 언어 모델(LLM)입니다.
 
-`SandboxAgent` 대신 단일 기본 `Agent`을 정의하거나 커스터마이즈하려면 이 페이지를 사용하세요. 여러 에이전트의 협업 방식을 결정하려면 [에이전트 오케스트레이션](multi_agent.md)을 읽어보세요. 에이전트를 매니페스트로 정의된 파일과 샌드박스 네이티브 기능을 갖춘 격리된 워크스페이스 내에서 실행해야 한다면 [샌드박스 에이전트 개념](sandbox/guide.md)을 읽어보세요.
+`SandboxAgent`가 아니라 단일 기본 `Agent`를 정의하거나 사용자 지정하려는 경우 이 페이지를 사용하세요. 여러 에이전트의 협업 방식을 결정하려면 [에이전트 오케스트레이션](multi_agent.md)을 읽으세요. 매니페스트에 정의된 파일과 샌드박스 네이티브 기능을 갖춘 격리된 워크스페이스에서 에이전트를 실행해야 한다면 [샌드박스 에이전트 개념](sandbox/guide.md)을 읽으세요.
 
-SDK는 OpenAI 모델에 기본적으로 Responses API를 사용하지만, 여기서 중요한 차이는 오케스트레이션입니다. `Agent`와 `Runner`을 함께 사용하면 SDK가 턴, 도구, 가드레일, 핸드오프, 세션을 대신 관리합니다. 이 루프를 직접 관리하려면 Responses API를 직접 사용하세요.
+SDK는 OpenAI 모델에 기본적으로 Responses API를 사용하지만, 여기서 중요한 차이는 오케스트레이션입니다. `Agent`와 `Runner`를 함께 사용하면 SDK가 턴, 도구, 가드레일, 핸드오프, 세션을 대신 관리합니다. 이 루프를 직접 관리하려면 Responses API를 직접 사용하세요.
 
 ## 다음 가이드 선택 {#choose-the-next-guide}
 
-이 페이지를 에이전트 정의를 위한 허브로 사용하세요. 다음으로 내려야 할 결정에 맞는 인접 가이드로 이동하세요.
+이 페이지를 에이전트 정의의 허브로 사용하세요. 다음으로 내려야 할 결정에 맞는 인접 가이드로 이동하세요.
 
 | 원하는 작업 | 다음 가이드 |
 | --- | --- |
 | 모델 또는 제공자 설정 선택 | [모델](models/index.md) |
 | 에이전트에 기능 추가 | [도구](tools.md) |
 | 실제 리포지토리, 문서 묶음 또는 격리된 워크스페이스에서 에이전트 실행 | [샌드박스 에이전트 빠른 시작](sandbox_agents.md) |
-| 관리자 스타일 오케스트레이션과 핸드오프 중 선택 | [에이전트 오케스트레이션](multi_agent.md) |
+| 관리자 방식 오케스트레이션과 핸드오프 중 선택 | [에이전트 오케스트레이션](multi_agent.md) |
 | 핸드오프 동작 구성 | [핸드오프](handoffs.md) |
 | 턴 실행, 이벤트 스트리밍 또는 대화 상태 관리 | [에이전트 실행](running_agents.md) |
-| 최종 출력, 실행 항목 또는 재개 가능한 상태 확인 | [결과](results.md) |
+| 최종 출력, 실행 항목 또는 재개 가능한 상태 검사 | [결과](results.md) |
 | 로컬 종속성과 런타임 상태 공유 | [컨텍스트 관리](context.md) |
 
 ## 기본 구성 {#basic-configuration}
 
-에이전트에서 가장 일반적으로 사용하는 속성은 다음과 같습니다.
+에이전트의 가장 일반적인 속성은 다음과 같습니다.
 
 | 속성 | 필수 | 설명 |
 | --- | --- | --- |
-| `name` | 예 | 사람이 읽을 수 있는 에이전트 이름입니다. |
-| `instructions` | 아니요 | 시스템 프롬프트 또는 동적 instructions 콜백입니다. 사용을 적극 권장합니다. [동적 지침](#dynamic-instructions)을 참조하세요. |
-| `handoff_description` | 아니요 | 이 에이전트가 핸드오프 대상으로 제공될 때 표시되는 간단한 설명입니다. |
+| `name` | 예 | 사람이 읽을 수 있는 에이전트 이름 |
+| `instructions` | 아니요 | 시스템 프롬프트 또는 동적 지침 콜백. 사용을 적극 권장합니다. [동적 지침](#dynamic-instructions)을 참조하세요. |
+| `handoff_description` | 아니요 | 이 에이전트가 핸드오프 대상으로 제공될 때 노출되는 간단한 설명 |
 | `handoffs` | 아니요 | 대화를 전문 에이전트에게 위임합니다. [핸드오프](handoffs.md)를 참조하세요. |
 | `model` | 아니요 | 사용할 LLM입니다. [모델](models/index.md)을 참조하세요. |
-| `model_settings` | 아니요 | `temperature`, `top_p`, `tool_choice` 같은 모델 튜닝 매개변수입니다. |
+| `model_settings` | 아니요 | `temperature`, `top_p`, `tool_choice` 같은 모델 튜닝 매개변수 |
 | `tools` | 아니요 | 에이전트가 호출할 수 있는 도구입니다. [도구](tools.md)를 참조하세요. |
 | `mcp_servers` | 아니요 | 에이전트에 MCP 기반 도구를 제공하는 MCP 서버입니다. [MCP 가이드](mcp.md)를 참조하세요. |
-| `mcp_config` | 아니요 | 스키마를 strict 모드로 변환하고 MCP 오류 형식을 지정하는 등 MCP 도구의 준비 방식을 세부 조정합니다. [MCP 가이드](mcp.md#agent-level-mcp-configuration)를 참조하세요. |
-| `input_guardrails` | 아니요 | 이 에이전트 체인의 첫 번째 사용자 입력에 대해 실행되는 가드레일입니다. [가드레일](guardrails.md)을 참조하세요. |
-| `output_guardrails` | 아니요 | 이 에이전트의 최종 출력에 대해 실행되는 가드레일입니다. [가드레일](guardrails.md)을 참조하세요. |
+| `mcp_config` | 아니요 | 스키마를 엄격 모드로 변환하고 MCP 오류의 형식을 지정하는 등 MCP 도구의 준비 방식을 세부 조정합니다. [MCP 가이드](mcp.md#agent-level-mcp-configuration)를 참조하세요. |
+| `input_guardrails` | 아니요 | 이 에이전트가 실행을 시작할 때 입력을 검사합니다. 다른 에이전트가 이 에이전트로 핸드오프할 때도 입력을 검사하려면 [핸드오프 후 입력 가드레일](guardrails.md#input-guardrails-after-a-handoff)을 활성화하세요. |
+| `output_guardrails` | 아니요 | 이 에이전트의 최종 출력에 실행되는 가드레일입니다. [가드레일](guardrails.md)을 참조하세요. |
 | `output_type` | 아니요 | 일반 텍스트 대신 사용할 구조화된 출력 유형입니다. [출력 유형](#output-types)을 참조하세요. |
 | `hooks` | 아니요 | 에이전트 범위의 수명 주기 콜백입니다. [수명 주기 이벤트(훅)](#lifecycle-events-hooks)를 참조하세요. |
-| `tool_use_behavior` | 아니요 | 도구 결과를 모델에 다시 전달할지, 아니면 실행을 종료할지 제어합니다. [도구 사용 동작](#tool-use-behavior)을 참조하세요. |
-| `reset_tool_choice` | 아니요 | 도구 사용 루프를 방지하기 위해 도구 호출 후 `tool_choice`을 재설정합니다(기본값: `True`). [도구 사용 강제](#forcing-tool-use)를 참조하세요. |
+| `tool_use_behavior` | 아니요 | 도구 결과를 모델로 다시 보내 루프를 계속할지, 아니면 실행을 종료할지 제어합니다. [도구 사용 동작](#tool-use-behavior)을 참조하세요. |
+| `reset_tool_choice` | 아니요 | 도구 사용 루프를 방지하기 위해 도구 호출 후 `tool_choice`를 재설정합니다(기본값: `True`). [도구 사용 강제](#forcing-tool-use)를 참조하세요. |
 
 ```python
 from agents import Agent
@@ -4038,23 +4041,23 @@ agent = Agent(
 )
 ```
 
-이 섹션의 모든 내용은 `Agent`에 적용됩니다. `SandboxAgent`은 동일한 개념을 기반으로 하며, 워크스페이스 범위 실행을 위한 `default_manifest`, `base_instructions`, `capabilities`, `run_as`을 추가합니다. [샌드박스 에이전트 개념](sandbox/guide.md)을 참조하세요.
+이 섹션의 모든 내용은 `Agent`에 적용됩니다. `SandboxAgent`는 동일한 개념을 기반으로 하며, 워크스페이스 범위 실행을 위해 `default_manifest`, `base_instructions`, `capabilities`, `run_as`를 추가합니다. [샌드박스 에이전트 개념](sandbox/guide.md)을 참조하세요.
 
-## 저장된 프롬프트 마이그레이션 {#prompt-templates}
+## 저장된 프롬프트에서 마이그레이션 {#prompt-templates}
 
-OpenAI는 2026년 11월 30일부터 저장된 프롬프트 객체 지원을 중단했습니다. 에이전트 구성에서 `prompt`을 제거하고 애플리케이션 코드에서 instructions와 입력을 구성하세요.
+OpenAI는 2026년 11월 30일에 저장된 프롬프트 객체 지원을 종료했습니다. 에이전트 구성에서 `prompt`을 제거하고 애플리케이션 코드에서 지침과 입력을 구성하세요.
 
-- 신뢰할 수 있는 instructions에는 `Agent.instructions`을 사용하세요. 문자열 또는 [instructions를 반환하는 함수](#dynamic-instructions)를 제공하세요.
-- 입력을 `Runner.run()`에 전달하세요. 사용자가 제공한 값은 사용자 메시지에 유지하세요. 저장된 프롬프트에 여러 메시지가 포함되어 있다면 입력 목록에서 각 메시지의 역할과 순서를 유지하세요.
-- 저장된 프롬프트에 모델, 모델 설정 또는 tools가 지정되어 있다면 `Agent.model`, `Agent.model_settings`, `Agent.tools`을 사용하여 에이전트에 구성하세요.
+- 신뢰할 수 있는 지침에는 `Agent.instructions`을 사용하세요. 문자열 또는 [지침을 반환하는 함수](#dynamic-instructions)를 제공하세요.
+- 입력은 `Runner.run()`에 전달하세요. 사용자가 제공한 값은 사용자 메시지에 유지하세요. 저장된 프롬프트에 여러 메시지가 포함되어 있었다면 입력 목록에서 각 메시지의 역할과 순서를 유지하세요.
+- 저장된 프롬프트에 모델, 모델 설정 또는 도구가 지정되어 있었다면 `Agent.model`, `Agent.model_settings`, `Agent.tools`를 사용하여 에이전트에 구성하세요.
 
-각 프롬프트 버전을 다시 만들고 테스트하는 단계는 [OpenAI 마이그레이션 가이드](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object)를 참조하세요.
+각 프롬프트 버전을 다시 생성하고 테스트하는 단계는 [OpenAI 마이그레이션 가이드](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object)를 참조하세요.
 
 ## 컨텍스트 {#context}
 
-에이전트는 `context` 타입을 제네릭으로 사용합니다. 컨텍스트는 종속성 주입 도구입니다. 컨텍스트는 사용자가 생성하여 `Runner.run()`에 전달하는 객체이며, 모든 에이전트, 도구, 핸드오프 등에 전달되어 에이전트 실행에 필요한 종속성과 상태를 모아두는 역할을 합니다. 어떤 Python 객체든 컨텍스트로 제공할 수 있습니다.
+에이전트는 `context` 유형을 제네릭으로 사용합니다. 컨텍스트는 종속성 주입 도구입니다. 컨텍스트는 사용자가 생성하여 `Runner.run()`에 전달하는 객체이며, 모든 에이전트, 도구, 핸드오프 등에 전달됩니다. 또한 에이전트 실행에 필요한 종속성과 상태를 모아 두는 역할을 합니다. 컨텍스트로 어떤 Python 객체든 제공할 수 있습니다.
 
-전체 `RunContextWrapper` 인터페이스, 공유 사용량 추적, 중첩된 `tool_input`, 직렬화 시 주의사항은 [컨텍스트 가이드](context.md)를 참조하세요.
+전체 `RunContextWrapper` 인터페이스, 공유 사용량 추적, 중첩된 `tool_input`, 직렬화 시 주의 사항은 [컨텍스트 가이드](context.md)를 참조하세요.
 
 ```python
 from dataclasses import dataclass
@@ -4083,7 +4086,7 @@ agent = Agent[UserContext](
 
 ## 출력 유형 {#output-types}
 
-기본적으로 에이전트는 일반 텍스트(즉, `str`) 출력을 생성합니다. 에이전트가 특정 유형의 출력을 생성하도록 하려면 `output_type` 매개변수를 사용할 수 있습니다. 일반적으로 [Pydantic](https://docs.pydantic.dev/) 객체를 사용하지만, Pydantic [TypeAdapter](https://docs.pydantic.dev/latest/api/type_adapter/)로 래핑할 수 있는 모든 유형을 지원합니다. 여기에는 데이터 클래스, 리스트, TypedDict 등이 포함됩니다.
+기본적으로 에이전트는 일반 텍스트(즉, `str`) 출력을 생성합니다. 에이전트가 특정 유형의 출력을 생성하도록 하려면 `output_type` 매개변수를 사용할 수 있습니다. 일반적으로 [Pydantic](https://docs.pydantic.dev/) 객체를 사용하지만, Pydantic [TypeAdapter](https://docs.pydantic.dev/latest/api/type_adapter/)로 래핑할 수 있는 모든 유형을 지원합니다. 여기에는 데이터 클래스, 목록, TypedDict 등이 포함됩니다.
 
 ```python
 from pydantic import BaseModel
@@ -4105,20 +4108,20 @@ agent = Agent(
 
 !!! note
 
-    `output_type`을 전달하면 일반적인 일반 텍스트 응답 대신 [structured outputs](https://platform.openai.com/docs/guides/structured-outputs)을 사용하도록 모델에 지시합니다.
+    `output_type`를 전달하면 일반적인 일반 텍스트 응답 대신 [structured outputs](https://platform.openai.com/docs/guides/structured-outputs)을 사용하도록 모델에 지시합니다.
 
 ## 다중 에이전트 시스템 설계 패턴 {#multi-agent-system-design-patterns}
 
-다중 에이전트 시스템을 설계하는 방법은 다양하지만, 일반적으로 폭넓게 적용할 수 있는 두 가지 패턴이 사용됩니다.
+다중 에이전트 시스템을 설계하는 방법은 많지만, 일반적으로 폭넓게 적용할 수 있는 두 가지 패턴이 사용됩니다.
 
 1. 관리자(agents as tools): 중앙 관리자/오케스트레이터가 전문 하위 에이전트를 도구로 호출하고 대화 제어권을 유지합니다.
-2. 핸드오프: 동등한 에이전트가 대화를 이어받는 전문 에이전트에게 제어권을 넘깁니다. 이는 탈중앙화된 방식입니다.
+2. 핸드오프: 동등한 관계의 에이전트가 대화 제어권을 전문 에이전트에 핸드오프하면 해당 에이전트가 대화를 이어받습니다. 이는 분산형 방식입니다.
 
-자세한 내용은 [에이전트 구축 실전 가이드](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf)를 참조하세요.
+자세한 내용은 [에이전트 구축 실무 가이드](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf)를 참조하세요.
 
 ### 관리자(agents as tools) {#manager-agents-as-tools}
 
-`customer_facing_agent`은 모든 사용자 상호작용을 처리하고 도구로 노출된 전문 하위 에이전트를 호출합니다. 자세한 내용은 [도구](tools.md#agents-as-tools) 문서를 참조하세요.
+`customer_facing_agent`는 모든 사용자 상호작용을 처리하고 도구로 노출된 전문 하위 에이전트를 호출합니다. 자세한 내용은 [도구](tools.md#agents-as-tools) 문서를 참조하세요.
 
 ```python
 from agents import Agent
@@ -4147,7 +4150,7 @@ customer_facing_agent = Agent(
 
 ### 핸드오프 {#handoffs}
 
-구성된 핸드오프 대상은 에이전트가 작업을 위임할 수 있는 하위 에이전트입니다. 핸드오프가 발생하면 위임받은 에이전트가 대화 기록을 받아 대화를 이어갑니다. 이 패턴을 사용하면 단일 작업에 특화된 모듈식 전문 에이전트를 구성할 수 있습니다. 자세한 내용은 [핸드오프](handoffs.md) 문서를 참조하세요.
+구성된 핸드오프 대상은 에이전트가 작업을 위임할 수 있는 하위 에이전트입니다. 핸드오프가 발생하면 위임받은 에이전트가 대화 기록을 받고 대화를 이어받습니다. 이 패턴을 사용하면 단일 작업에 뛰어난 모듈형 전문 에이전트를 구성할 수 있습니다. 자세한 내용은 [핸드오프](handoffs.md) 문서를 참조하세요.
 
 ```python
 from agents import Agent
@@ -4168,7 +4171,7 @@ triage_agent = Agent(
 
 ## 동적 지침 {#dynamic-instructions}
 
-실행마다 지침을 다르게 적용하려면 `Agent.instructions`을 일반 함수 또는 `async` 함수로 설정하세요. SDK는 실행 컨텍스트 래퍼와 에이전트를 해당 순서로 함수에 전달합니다. 함수는 지침 텍스트를 반환합니다.
+실행별로 지침을 변경하려면 `Agent.instructions`를 일반 함수 또는 `async` 함수로 설정하세요. SDK는 실행 컨텍스트 래퍼와 에이전트를 이 순서대로 함수에 전달합니다. 함수는 지침 텍스트를 반환합니다.
 
 [동적 지침 예제](https://github.com/openai/openai-agents-python/blob/main/examples/basic/dynamic_system_prompt.py)는 실행 컨텍스트를 사용하여 응답 스타일을 선택하고 사용자의 메시지를 `Runner.run()`에 별도로 전달합니다.
 
@@ -4188,26 +4191,26 @@ agent = Agent[UserContext](
 
 ## 수명 주기 이벤트(훅) {#lifecycle-events-hooks}
 
-경우에 따라 에이전트의 수명 주기를 관찰해야 할 수 있습니다. 예를 들어 특정 이벤트가 발생할 때 이벤트를 기록하거나, 데이터를 미리 가져오거나, 사용량을 기록할 수 있습니다.
+에이전트의 수명 주기를 관찰해야 하는 경우가 있습니다. 예를 들어 특정 이벤트가 발생할 때 이벤트를 기록하거나, 데이터를 미리 가져오거나, 사용량을 기록할 수 있습니다.
 
-훅의 범위는 두 가지입니다.
+훅 범위는 두 가지입니다.
 
 -   [`RunHooks`][agents.lifecycle.RunHooks]은 다른 에이전트로의 핸드오프를 포함하여 전체 `Runner.run(...)` 호출을 관찰합니다.
--   [`AgentHooks`][agents.lifecycle.AgentHooks]은 `agent.hooks`을 통해 특정 에이전트 인스턴스에 연결됩니다.
+-   [`AgentHooks`][agents.lifecycle.AgentHooks]는 `agent.hooks`을 통해 특정 에이전트 인스턴스에 연결됩니다.
 
 콜백 컨텍스트도 이벤트에 따라 달라집니다.
 
--   에이전트 시작/종료 훅은 [`AgentHookContext`][agents.run_context.AgentHookContext]을 받습니다. 이 컨텍스트는 원래 컨텍스트를 래핑하고 공유 실행 사용량 상태를 포함합니다.
--   LLM, 도구, 핸드오프 훅은 [`RunContextWrapper`][agents.run_context.RunContextWrapper]을 받습니다.
+-   에이전트 시작/종료 훅은 [`AgentHookContext`][agents.run_context.AgentHookContext]를 받습니다. 이 컨텍스트는 원래 컨텍스트를 래핑하고 공유 실행 사용량 상태를 전달합니다.
+-   LLM, 도구, 핸드오프 훅은 [`RunContextWrapper`][agents.run_context.RunContextWrapper]를 받습니다.
 
 일반적인 훅 실행 시점은 다음과 같습니다.
 
--   `on_agent_start`: 특정 에이전트가 실행을 시작할 때, `on_agent_end`: 해당 에이전트가 최종 출력 생성을 완료할 때
+-   `on_agent_start`: 특정 에이전트가 실행을 시작할 때, `on_agent_end`: 해당 에이전트가 최종 출력 생성을 마쳤을 때
 -   `on_llm_start` / `on_llm_end`: 각 모델 호출의 직전과 직후
-- `on_tool_start` / `on_tool_end`: 각 로컬 도구 호출의 직전과 직후. 함수 도구의 경우 훅의 `context`은 일반적으로 `ToolContext`이므로 `tool_call_id` 같은 도구 호출 메타데이터를 확인할 수 있습니다.
--   `on_handoff`: 제어권이 한 에이전트에서 다른 에이전트로 이동할 때
+- `on_tool_start` / `on_tool_end`: 각 로컬 도구 호출의 직전과 직후. 함수 도구의 경우 훅 `context`는 일반적으로 `ToolContext`이므로 `tool_call_id` 같은 도구 호출 메타데이터를 검사할 수 있습니다.
+-   `on_handoff`: 한 에이전트에서 다른 에이전트로 제어권이 이동할 때
 
-전체 워크플로에 단일 관찰자를 사용하려면 `RunHooks`을 사용하고, 특정 에이전트 범위의 수명 주기 콜백을 사용하려면 `AgentHooks`을 사용하세요.
+전체 워크플로를 관찰하는 단일 관찰자가 필요하다면 `RunHooks`을 사용하고, 특정 에이전트로 범위가 한정된 수명 주기 콜백이 필요하다면 `AgentHooks`를 사용하세요.
 
 ```python
 from agents import Agent, RunHooks, Runner
@@ -4233,11 +4236,11 @@ print(result.final_output)
 
 ## 가드레일 {#guardrails}
 
-가드레일을 사용하면 에이전트 실행과 병렬로 사용자 입력에 대한 검사/검증을 실행하고, 에이전트의 출력이 생성된 후 해당 출력에 대한 검사/검증을 실행할 수 있습니다. 예를 들어 사용자 입력과 에이전트 출력의 관련성을 검사할 수 있습니다. 자세한 내용은 [가드레일](guardrails.md) 문서를 참조하세요.
+가드레일을 사용하면 에이전트가 실행되는 동안 사용자 입력에 대한 검사/검증을 병렬로 실행하고, 에이전트 출력이 생성된 후 해당 출력을 검사할 수 있습니다. 예를 들어 사용자 입력과 에이전트 출력의 관련성을 확인할 수 있습니다. 자세한 내용은 [가드레일](guardrails.md) 문서를 참조하세요.
 
 ## 에이전트 복제/복사 {#cloningcopying-agents}
 
-에이전트에서 `clone()` 메서드를 사용하면 에이전트를 복제하고 원하는 속성을 선택적으로 변경할 수 있습니다.
+에이전트의 `clone()` 메서드를 사용하면 Agent를 복제하고 원하는 속성을 선택적으로 변경할 수 있습니다.
 
 ```python
 pirate_agent = Agent(
@@ -4252,20 +4255,20 @@ robot_agent = pirate_agent.clone(
 )
 ```
 
-`clone()`은 `dataclasses.replace`을 사용하므로 얕은 복사를 수행합니다. `tools`, `handoffs`, `mcp_servers`, `input_guardrails`, `output_guardrails`처럼 재정의하지 않은 리스트 속성은 원래 에이전트가 보유한 것과 정확히 동일한 리스트로 유지됩니다. 따라서 어느 에이전트에서든 해당 리스트를 변경하면 두 에이전트 모두에 영향을 줍니다. 복제본이 독립적인 리스트 컨테이너를 갖도록 하려면 `pirate_agent.clone(tools=[*pirate_agent.tools, extra_tool])`처럼 새 리스트를 전달하세요. 새 리스트에 복사된 항목은 해당 항목까지 교체하지 않는 한 동일한 도구 또는 핸드오프 객체로 유지됩니다.
+`clone()`은 `dataclasses.replace`을 사용하므로 얕은 복사를 수행합니다. `tools`, `handoffs`, `mcp_servers`, `input_guardrails`, `output_guardrails`처럼 재정의하지 않은 목록 속성은 원래 에이전트가 보유한 목록과 정확히 같은 목록으로 유지됩니다. 따라서 어느 에이전트에서든 해당 목록을 변경하면 두 에이전트 모두에 영향을 줍니다. 복제본에 독립적인 목록 컨테이너를 제공하려면 `pirate_agent.clone(tools=[*pirate_agent.tools, extra_tool])`처럼 새 목록을 전달하세요. 새 목록에 복사된 항목은 해당 항목도 교체하지 않는 한 동일한 도구 또는 핸드오프 객체로 유지됩니다.
 
 ## 도구 사용 강제 {#forcing-tool-use}
 
-도구 목록을 제공하더라도 LLM이 항상 도구를 사용하는 것은 아닙니다. [`ModelSettings.tool_choice`][agents.model_settings.ModelSettings.tool_choice]을 설정하여 도구 사용을 강제할 수 있습니다. 유효한 값은 다음과 같습니다.
+도구 목록을 제공한다고 해서 LLM이 항상 도구를 사용하는 것은 아닙니다. [`ModelSettings.tool_choice`][agents.model_settings.ModelSettings.tool_choice]를 설정하여 도구 사용을 강제할 수 있습니다. 유효한 값은 다음과 같습니다.
 
 1. `auto`: LLM이 도구 사용 여부를 결정할 수 있습니다.
-2. `required`: LLM이 반드시 도구를 사용하도록 하며, 사용 가능한 도구 중 하나를 선택할 수 있습니다.
+2. `required`: LLM이 반드시 도구를 사용해야 하며 사용 가능한 도구 중 하나를 선택할 수 있습니다.
 3. `none`: LLM이 도구를 _사용하지 않도록_ 합니다.
-4. `my_tool` 같은 특정 문자열 설정: LLM이 해당 도구를 반드시 사용하도록 합니다.
+4. `my_tool` 같은 특정 문자열을 설정하면 LLM이 해당 도구를 반드시 사용하도록 합니다.
 
-읽기 전용 요청에는 읽기 전용 도구만 노출하세요. 예를 들어 사용자가 티켓 상태를 요청했는데 사용 가능한 도구가 댓글을 추가하거나 티켓을 닫는 도구뿐이라면 `required`으로 인해 첫 번째 도구 호출이 티켓을 변경할 수 있습니다. `Agent.reset_tool_choice`은 에이전트가 도구를 사용한 후에만 적용됩니다. 모델이 도구를 호출하지 않고도 답변할 수 있어야 한다면 `auto`을 사용하세요.
+읽기 전용 요청에는 읽기 전용 도구만 노출하세요. 예를 들어 사용자가 티켓 상태를 요청했는데 사용 가능한 도구가 댓글 추가 또는 티켓 닫기뿐이라면 `required`로 인해 첫 번째 도구 호출이 티켓을 변경할 수 있습니다. `Agent.reset_tool_choice`은 에이전트가 도구를 사용한 후에만 적용됩니다. 모델이 도구를 호출하지 않고도 응답할 수 있어야 한다면 `auto`을 사용하세요.
 
-OpenAI Responses 도구 검색을 사용하는 경우 명명된 도구 선택에는 더 많은 제한이 있습니다. `tool_choice`으로 단독 namespace 이름이나 지연 전용 도구를 대상으로 지정할 수 없으며, `tool_choice="tool_search"`은 [`ToolSearchTool`][agents.tool.ToolSearchTool]을 대상으로 지정하지 않습니다. 이러한 경우 `auto` 또는 `required`을 사용하는 것이 좋습니다. Responses 관련 제약 조건은 [호스티드 툴 검색](tools.md#hosted-tool-search)을 참조하세요.
+OpenAI Responses 도구 검색을 사용할 때는 이름이 지정된 도구 선택에 더 많은 제한이 있습니다. `tool_choice`를 사용하여 단독 네임스페이스 이름이나 지연 전용 도구를 대상으로 지정할 수 없으며, `tool_choice="tool_search"`은 [`ToolSearchTool`][agents.tool.ToolSearchTool]을 대상으로 지정하지 않습니다. 이러한 경우에는 `auto` 또는 `required`을 사용하는 것이 좋습니다. Responses 관련 제약 조건은 [호스티드 도구 검색](tools.md#hosted-tool-search)을 참조하세요.
 
 ```python
 from agents import Agent, ModelSettings
@@ -4288,7 +4291,7 @@ agent = Agent(
 
 ## 도구 사용 동작 {#tool-use-behavior}
 
-`Agent` 구성의 `tool_use_behavior` 매개변수는 도구 출력 처리 방식을 제어합니다.
+`Agent` 구성의 `tool_use_behavior` 매개변수는 도구 출력의 처리 방식을 제어합니다.
 
 - `"run_llm_again"`: 기본값입니다. 도구가 실행되고 LLM이 결과를 처리하여 최종 응답을 생성합니다.
 - `"stop_on_first_tool"`: 추가 LLM 처리 없이 첫 번째 도구 호출의 출력을 최종 응답으로 사용합니다.
@@ -4312,7 +4315,7 @@ agent = Agent(
 )
 ```
 
-- `StopAtTools(stop_at_tool_names=[...])`: 지정된 도구 중 하나가 호출되면 중단하고 해당 출력을 최종 응답으로 사용합니다.
+- `StopAtTools(stop_at_tool_names=[...])`: 지정된 도구 중 하나라도 호출되면 중지하고 해당 출력을 최종 응답으로 사용합니다.
 
 ```python
 from agents import Agent
@@ -4340,7 +4343,7 @@ agent = Agent(
 )
 ```
 
-- `ToolsToFinalOutputFunction`: 도구 결과를 처리하고, 최종 출력으로 실행을 종료할지 또는 LLM을 사용하여 처리를 계속할지 결정하는 사용자 정의 함수입니다.
+- `ToolsToFinalOutputFunction`: 도구 결과를 처리하고 최종 출력으로 실행을 종료할지, LLM을 통해 처리를 계속할지 결정하는 사용자 지정 함수입니다.
 
 ```python
 from agents import Agent, FunctionToolResult, RunContextWrapper
@@ -4377,7 +4380,7 @@ agent = Agent(
 
 !!! note
 
-    무한 루프를 방지하기 위해 프레임워크는 도구 호출 후 `tool_choice`을 자동으로 "auto"로 재설정합니다. 이 동작은 [`agent.reset_tool_choice`][agents.agent.Agent.reset_tool_choice]을 통해 구성할 수 있습니다. 무한 루프가 발생하는 이유는 도구 결과가 LLM에 전송되고, LLM이 `tool_choice`으로 인해 또 다른 도구 호출을 생성하는 과정이 무한히 반복되기 때문입니다.
+    무한 루프를 방지하기 위해 프레임워크는 도구 호출 후 `tool_choice`을 자동으로 "auto"로 재설정합니다. 이 동작은 [`agent.reset_tool_choice`][agents.agent.Agent.reset_tool_choice]를 통해 구성할 수 있습니다. 무한 루프가 발생하는 이유는 도구 결과가 LLM으로 전송된 후 `tool_choice`로 인해 LLM이 또 다른 도구 호출을 생성하고, 이 과정이 끝없이 반복되기 때문입니다.
 
 ================
 File: docs/ko/config.md
@@ -4835,66 +4838,74 @@ search:
 ---
 # 가드레일
 
-가드레일을 사용하면 사용자 입력과 에이전트 출력을 검사하고 검증할 수 있습니다. 예를 들어 매우 지능적이어서 느리고 비용이 많이 드는 모델을 사용해 고객 요청을 처리하는 에이전트가 있다고 가정해 보겠습니다. 악의적인 사용자가 모델에 수학 숙제를 도와달라고 요청하도록 두고 싶지는 않을 것입니다. 따라서 빠르고 저렴한 모델로 가드레일을 실행할 수 있습니다. 가드레일이 악의적인 사용을 감지하면 즉시 오류를 발생시켜 시간과 비용을 절약할 수 있습니다. 차단 실행은 비용이 많이 드는 모델이 시작되지 않도록 보장하지만, 병렬 실행에서는 가드레일이 완료되기 전에 비용이 많이 드는 모델이 이미 시작되었을 수 있습니다. 자세한 내용은 아래의 "실행 모드"를 참조하세요.
+가드레일을 사용하면 사용자 입력과 에이전트 출력을 검사하고 검증할 수 있습니다. 예를 들어 매우 지능적이어서 느리고 비용이 많이 드는 모델을 사용해 고객 요청을 처리하는 에이전트가 있다고 가정해 보겠습니다. 악의적인 사용자가 모델에 수학 숙제를 도와달라고 요청하는 상황은 원하지 않을 것입니다. 따라서 빠르고 저렴한 모델로 가드레일을 실행할 수 있습니다. 가드레일이 악의적인 사용을 감지하면 즉시 오류를 발생시켜 시간과 비용을 절약할 수 있습니다. 차단 실행에서는 고비용 모델이 시작되지 않도록 보장하지만, 병렬 실행에서는 가드레일이 완료되기 전에 고비용 모델이 이미 시작되었을 수 있습니다. 자세한 내용은 아래의 "실행 모드"를 참조하세요.
 
-가드레일에는 두 가지 유형이 있습니다.
+가드레일에는 두 가지 종류가 있습니다.
 
-1. 입력 가드레일은 최초 사용자 입력에 대해 실행됩니다.
-2. 출력 가드레일은 최종 에이전트 출력에 대해 실행됩니다.
+1. 입력 가드레일은 최초 사용자 입력을 검사하며, 핸드오프 후의 입력도 검사할 수 있습니다.
+2. 출력 가드레일은 최종 에이전트 출력에서 실행됩니다.
 
 ## 워크플로 경계 {#workflow-boundaries}
 
-가드레일은 에이전트와 도구에 연결되지만, 워크플로 내에서 모두 같은 시점에 실행되는 것은 아닙니다.
+가드레일은 에이전트와 도구에 연결되지만, 워크플로의 동일한 지점에서 모두 실행되는 것은 아닙니다.
 
--   **입력 가드레일**은 체인의 첫 번째 에이전트에 대해서만 실행됩니다.
+-   **입력 가드레일**은 기본적으로 첫 번째 에이전트에 대해서만 실행됩니다. 또한 [각 핸드오프 후 대상 에이전트의 입력을 검사](#input-guardrails-after-a-handoff)할 수 있습니다.
 -   **출력 가드레일**은 최종 출력을 생성하는 에이전트에 대해서만 실행됩니다.
--   **도구 가드레일**은 가드레일이 적용된 모든 함수 도구 호출에 대해 실행됩니다. 서버에 가드레일이 구성된 로컬 MCP 도구도 포함되며, 입력 가드레일은 실행 전에, 출력 가드레일은 실행 후에 실행됩니다.
+-   **도구 가드레일**은 서버에서 가드레일을 구성한 로컬 MCP 도구를 포함해 가드레일이 적용된 모든 함수 도구 호출에서 실행되며, 입력 가드레일은 실행 전에, 출력 가드레일은 실행 후에 실행됩니다.
 
-관리자, 핸드오프 또는 위임된 전문가가 포함된 워크플로에서 각 사용자 정의 함수 도구 호출 전후에 검사가 필요하다면, 에이전트 수준의 입력/출력 가드레일에만 의존하지 말고 도구 가드레일을 사용하세요.
+관리자, 핸드오프 또는 위임된 전문 에이전트가 포함된 워크플로에서 각 사용자 정의 함수 도구 호출 전후에 검사가 필요하다면 에이전트 수준의 입력 및 출력 가드레일에만 의존하지 말고 도구 가드레일을 사용하세요.
 
 ## 입력 가드레일 {#input-guardrails}
 
-가드레일은 다른 에이전트를 실행할 필요 없이 외부 분류기를 직접 호출할 수 있습니다. 네이티브 OpenAI Decisions 클라이언트의 예시는 [Decisions API](models/index.md#decisions-api)를 참조하세요.
+가드레일은 외부 분류기를 직접 호출할 수 있으며, 다른 에이전트를 실행할 필요가 없습니다. 네이티브 OpenAI Decisions 클라이언트 예제는 [Decisions API](models/index.md#decisions-api)를 참조하세요.
 
 입력 가드레일은 다음 3단계로 실행됩니다.
 
 1. 먼저 가드레일은 에이전트에 전달된 것과 동일한 입력을 받습니다.
-2. 다음으로 가드레일 함수가 실행되어 [`GuardrailFunctionOutput`][agents.guardrail.GuardrailFunctionOutput]을 생성하며, 이 값은 [`InputGuardrailResult`][agents.guardrail.InputGuardrailResult]로 래핑됩니다.
-3. 마지막으로 [`.tripwire_triggered`][agents.guardrail.GuardrailFunctionOutput.tripwire_triggered]이 true인지 확인합니다. true이면 [`InputGuardrailTripwireTriggered`][agents.exceptions.InputGuardrailTripwireTriggered] 예외가 발생하므로 사용자에게 적절히 응답하거나 예외를 처리할 수 있습니다.
-
-!!! Note
-
-    입력 가드레일은 사용자 입력에 대해 실행하도록 설계되었으므로, 에이전트가 *첫 번째* 에이전트인 경우에만 해당 에이전트의 가드레일이 실행됩니다. 가드레일을 `Runner.run`에 전달하지 않고 에이전트에 `guardrails` 속성으로 두는 이유가 궁금할 수 있습니다. 이는 가드레일이 실제 에이전트와 관련되는 경우가 많기 때문입니다. 에이전트마다 서로 다른 가드레일을 실행하게 되므로 코드를 함께 배치하면 가독성에 도움이 됩니다.
+2. 다음으로 가드레일 함수가 실행되어 [`GuardrailFunctionOutput`][agents.guardrail.GuardrailFunctionOutput]을 생성하며, 이는 다시 [`InputGuardrailResult`][agents.guardrail.InputGuardrailResult]로 래핑됩니다.
+3. 마지막으로 [`.tripwire_triggered`][agents.guardrail.GuardrailFunctionOutput.tripwire_triggered]가 true인지 확인합니다. true이면 [`InputGuardrailTripwireTriggered`][agents.exceptions.InputGuardrailTripwireTriggered] 예외가 발생하므로 사용자에게 적절히 응답하거나 예외를 처리할 수 있습니다.
 
 ### 실행 모드 {#execution-modes}
 
-입력 가드레일은 두 가지 실행 모드를 지원합니다.
+최초 입력에 대해 가드레일은 두 가지 실행 모드를 지원합니다.
 
-- **병렬 실행**(기본값, `run_in_parallel=True`): 가드레일이 에이전트 실행과 동시에 실행됩니다. 둘이 동시에 시작되므로 지연 시간이 가장 짧습니다. 하지만 가드레일의 트립와이어가 트리거되면 에이전트가 취소되기 전에 이미 토큰을 소비하고 도구를 실행했을 수 있습니다.
+- **병렬 실행**(기본값, `run_in_parallel=True`): 가드레일이 에이전트 실행과 동시에 실행됩니다. 둘이 동시에 시작되므로 지연 시간이 가장 짧습니다. 하지만 가드레일의 트립와이어가 트리거되었을 때는 에이전트가 취소되기 전에 이미 토큰을 소비하고 도구를 실행했을 수 있습니다.
 
-- **차단 실행**(`run_in_parallel=False`): 에이전트가 시작되기 *전에* 가드레일이 실행되고 완료됩니다. 가드레일 트립와이어가 트리거되면 에이전트가 실행되지 않으므로 토큰 소비와 도구 실행을 방지할 수 있습니다. 비용을 최적화하거나 도구 호출로 인한 잠재적인 부작용을 피하려는 경우에 적합합니다.
+- **차단 실행**(`run_in_parallel=False`): 가드레일이 에이전트가 시작되기 *전에* 실행되어 완료됩니다. 가드레일 트립와이어가 트리거되면 에이전트가 실행되지 않으므로 토큰 소비와 도구 실행을 방지할 수 있습니다. 비용 최적화가 필요하거나 도구 호출로 발생할 수 있는 부작용을 피하고 싶을 때 적합합니다.
 
-러너에 [세션](sessions/index.md)을 전달하면 입력 가드레일이 사용자 입력을 거부하더라도 기본적으로 해당 입력이 저장됩니다. 이는 스트리밍 사용 여부와 관계없이 두 모드 모두에 적용됩니다. 이후 동일한 세션으로 실행하면 거부된 입력이 모델에 전송될 수 있습니다. 해당 입력을 세션 기록에 포함하지 않으려면 애플리케이션에서 먼저 검사하고 검사를 통과한 경우에만 러너를 호출하세요.
+러너에 [세션](sessions/index.md)을 전달하면 입력 가드레일이 입력을 거부하더라도 기본적으로 사용자 입력을 저장합니다. 이는 스트리밍 여부와 관계없이 두 모드 모두에 적용됩니다. 나중에 동일한 세션으로 실행하면 거부된 입력이 모델로 전송될 수 있습니다. 해당 입력이 세션 기록에 포함되지 않도록 하려면 애플리케이션에서 이를 검사하고 검사를 통과한 경우에만 러너를 호출하세요.
+
+### 핸드오프 후 입력 가드레일 {#input-guardrails-after-a-handoff}
+
+각 대상 에이전트가 받는 내용을 검사하려면 해당 에이전트에 `input_guardrails`을 연결하고 러너에 `RunConfig(run_handoff_input_guardrails=True)`을 전달하세요. 각 핸드오프 후 러너는 대상 에이전트의 첫 번째 모델 호출을 실행하기 전에 해당 에이전트의 검사가 통과할 때까지 기다리며, 이는 `run_in_parallel=True`로 구성된 가드레일에도 적용됩니다. 러너는 `RunConfig.input_guardrails`을 반복하지 않습니다.
+
+트립와이어는 대상 모델 호출을 중단합니다. 소스 에이전트의 도구, 핸드오프 콜백, 대상 설정은 이미 실행되었을 수 있습니다.
+
+로컬 기록을 사용하면 검사는 핸드오프 및 모델 입력 필터가 실행된 후의 입력 항목을 받습니다. 새로운 `auto_previous_response_id=True` 체인을 사용하면 검사에는 서버로 이미 전송된 도구 결과 등 동일한 실행의 이전 항목도 포함됩니다. 러너는 사용자 정의 모델이 제공한 추가 컨텍스트를 검사할 수 없습니다.
+
+러너는 서버 기록을 가져오지 않습니다. `conversation_id`를 사용하거나, 초기 `previous_response_id`을 제공하거나, 서버 관리 기록을 재개하면 가드레일이 적용된 핸드오프에서 `UserError`이 발생합니다. 이 옵션을 서버 관리 기록 및 `call_model_input_filter`와 함께 사용하면 실행이 시작되기 전에 `UserError`가 발생합니다. 입력 및 기록에 관한 다른 제한 사항은 [`RunConfig.run_handoff_input_guardrails`][agents.run.RunConfig.run_handoff_input_guardrails]을 참조하세요.
+
+승인을 위해 일시 중지되는 실행에서는 로컬 기록을 사용하고 처음부터 그리고 재개할 때마다 이 옵션을 활성화하세요. 재개할 때 이 옵션을 생략하면 러너에서 `UserError`이 발생합니다. 옵션을 활성화한 상태로 동일한 `RunState`을 다시 시도하세요. 대상의 첫 번째 모델 응답이 성공하기 전에 가드레일이 적용된 핸드오프 도중 생성된 체크포인트는 재개할 수 없습니다.
 
 ## 출력 가드레일 {#output-guardrails}
 
 출력 가드레일은 다음 3단계로 실행됩니다.
 
 1. 먼저 가드레일은 에이전트가 생성한 출력을 받습니다.
-2. 다음으로 가드레일 함수가 실행되어 [`GuardrailFunctionOutput`][agents.guardrail.GuardrailFunctionOutput]을 생성하며, 이 값은 [`OutputGuardrailResult`][agents.guardrail.OutputGuardrailResult]로 래핑됩니다.
-3. 마지막으로 [`.tripwire_triggered`][agents.guardrail.GuardrailFunctionOutput.tripwire_triggered]이 true인지 확인합니다. true이면 [`OutputGuardrailTripwireTriggered`][agents.exceptions.OutputGuardrailTripwireTriggered] 예외가 발생하므로 사용자에게 적절히 응답하거나 예외를 처리할 수 있습니다.
+2. 다음으로 가드레일 함수가 실행되어 [`GuardrailFunctionOutput`][agents.guardrail.GuardrailFunctionOutput]을 생성하며, 이는 다시 [`OutputGuardrailResult`][agents.guardrail.OutputGuardrailResult]로 래핑됩니다.
+3. 마지막으로 [`.tripwire_triggered`][agents.guardrail.GuardrailFunctionOutput.tripwire_triggered]가 true인지 확인합니다. true이면 [`OutputGuardrailTripwireTriggered`][agents.exceptions.OutputGuardrailTripwireTriggered] 예외가 발생하므로 사용자에게 적절히 응답하거나 예외를 처리할 수 있습니다.
 
 !!! Note
 
-    출력 가드레일은 최종 에이전트 출력에 대해 실행하도록 설계되었으므로, 에이전트가 *마지막* 에이전트인 경우에만 해당 에이전트의 가드레일이 실행됩니다. 입력 가드레일과 마찬가지로 가드레일이 실제 에이전트와 관련되는 경우가 많기 때문입니다. 에이전트마다 서로 다른 가드레일을 실행하게 되므로 코드를 함께 배치하면 가독성에 도움이 됩니다.
+    출력 가드레일은 최종 에이전트 출력에서 실행되도록 설계되었으므로, 에이전트가 *마지막* 에이전트인 경우에만 해당 에이전트의 가드레일이 실행됩니다. 입력 가드레일과 마찬가지로 가드레일은 대개 실제 에이전트와 관련이 있기 때문에 이렇게 동작합니다. 에이전트마다 서로 다른 가드레일을 실행하므로 코드를 같은 위치에 배치하면 가독성에 도움이 됩니다.
 
-    출력 가드레일은 항상 에이전트 실행이 완료된 후에 실행되므로 `run_in_parallel` 매개변수를 지원하지 않습니다.
+    출력 가드레일은 항상 에이전트가 완료된 후 실행되므로 `run_in_parallel` 매개변수를 지원하지 않습니다.
 
-출력 트립와이어와 가드레일 함수가 발생시킨 예외는 세션 동작이 서로 다릅니다. 트립와이어는 최종 출력 후보를 거부합니다. 트립와이어가 트리거되면 러너는 구성된 세션에 이미 완료된 도구 호출 및 도구 출력 항목과 해당 호출을 재현하는 데 필요한 추론 컨텍스트를 저장하도록 요청하되, 거부된 최종 출력 후보는 제외합니다. 러너는 스트리밍 실행과 비스트리밍 실행 모두에 이 트립와이어 규칙을 적용합니다. 가드레일 함수가 트립와이어 결과를 반환하는 대신 예외를 발생시키면 러너는 판정을 알 수 없는 것으로 간주하고, 가드레일 예외를 외부에 전달하기 전에 구성된 세션에 완료된 최종 턴 항목을 저장하도록 요청합니다. 이 세션 쓰기도 실패하면 세션 쓰기 오류가 우선합니다. 스트리밍 실행은 비스트리밍 실행과 동일한 저장 순서를 사용하며 `stream_events()`에서 최종 예외를 발생시킵니다. 출력 가드레일이 실행 중일 때 [`RunResultStreaming.cancel()`][agents.result.RunResultStreaming.cancel]을 즉시 호출하면 진행 중인 가드레일이 취소되고 최종 턴 세션 쓰기는 시작되지 않습니다.
+출력 트립와이어와 가드레일 함수가 발생시킨 예외는 세션 동작이 서로 다릅니다. 트립와이어는 최종 출력 후보를 거부합니다. 트립와이어가 작동하면 러너는 구성된 세션에 이미 완료된 도구 호출 및 도구 출력 항목과 해당 호출을 재현하는 데 필요한 추론 컨텍스트를 저장하도록 요청하되, 거부된 최종 출력 후보는 제외합니다. 러너는 스트리밍 및 비스트리밍 실행 모두에 이 트립와이어 규칙을 적용합니다. 가드레일 함수가 트립와이어 결과를 반환하는 대신 예외를 발생시키면 러너는 판정 결과를 알 수 없는 것으로 처리하고, 가드레일 예외를 노출하기 전에 구성된 세션에 완료된 최종 턴 항목을 저장하도록 요청합니다. 해당 세션 쓰기도 실패하면 세션 쓰기 오류가 우선합니다. 스트리밍 실행은 비스트리밍 실행과 동일한 저장 순서를 사용하며 `stream_events()`에서 최종 예외를 발생시킵니다. 출력 가드레일이 실행되는 동안 [`RunResultStreaming.cancel()`][agents.result.RunResultStreaming.cancel]을 즉시 호출하면 진행 중인 가드레일이 취소되고 최종 턴의 세션 쓰기는 시작되지 않습니다.
 
-종료 함수 도구 출력은 에이전트 수준의 출력 가드레일이 값을 검사하기 전에 도구가 이미 실행되었으므로 추가 처리가 필요합니다. [`Agent.tool_use_behavior`][agents.agent.Agent.tool_use_behavior]가 해당 도구 결과를 최종 출력으로 만들고 출력 트립와이어가 이를 거부하면, SDK는 검증된 필드로 호출/출력 쌍을 다시 구성할 수 있는 경우에만 재현 가능한 유효한 함수 호출/출력 쌍을 유지합니다. 유지되는 `function_call_output` 페이로드는 기본 텍스트 `"Output withheld by an output guardrail."`로 대체됩니다. 원래 도구 출력 페이로드는 세션, `RunState`, 스트리밍된 결과 상태 또는 샌드박스 메모리 입력에 유지되지 않습니다. SDK는 함수 인수를 포함해 재현에 필요한 검증된 함수 호출 메타데이터는 유지하므로, 이 메타데이터에는 거부된 출력에도 나타난 데이터가 포함될 수 있습니다. 현재 응답의 [`OutputGuardrailResult`][agents.guardrail.OutputGuardrailResult] 객체에서도 `agent_output`을 확정된 플레이스홀더로 대체하고 `output_info`을 비웁니다. 현재 응답의 [`ToolOutputGuardrailResult`][agents.tool_guardrails.ToolOutputGuardrailResult] 객체는 허용/거부 동작 유형을 유지하지만, 페이로드를 포함하는 `output_info`과 거부 메시지를 동일한 플레이스홀더로 대체합니다. 이전에 수락된 턴과 가드레일 결과는 변경되지 않습니다. 응답에 추론이나 SDK가 안전하게 정제할 수 없는 다른 형태가 포함되어 있으면, SDK는 거부된 출력 페이로드를 유지하는 대신 현재 응답의 전체 후반부를 폐기합니다. 예외를 발생시킨 가드레일 함수는 거부 판정을 반환하지 않은 것이므로, 완료된 종료 도구 턴에는 위에서 설명한 예외 저장 동작이 적용됩니다.
+실행을 종료하는 함수 도구 출력은 에이전트 수준 출력 가드레일이 값을 검사하기 전에 도구가 이미 실행되었으므로 추가 처리가 필요합니다. [`Agent.tool_use_behavior`][agents.agent.Agent.tool_use_behavior]이 해당 도구 결과를 최종 출력으로 사용하고 출력 트립와이어가 이를 거부하는 경우, SDK는 검증된 필드에서 함수 호출과 출력 쌍을 다시 구성할 수 있을 때만 재현에 유효한 쌍을 유지합니다. 유지되는 `function_call_output` 페이로드는 기본 텍스트 `"Output withheld by an output guardrail."`로 대체되며, 원래 도구 출력 페이로드는 세션, `RunState`, 스트리밍 결과 상태 또는 샌드박스 메모리 입력에 유지되지 않습니다. SDK는 재현에 필요한 검증된 함수 호출 메타데이터를 유지하며 여기에는 함수 인수가 포함되므로, 해당 메타데이터에는 거부된 출력에도 나타난 데이터가 포함될 수 있습니다. 현재 응답의 [`OutputGuardrailResult`][agents.guardrail.OutputGuardrailResult] 객체에서도 `agent_output`을 결정된 대체 텍스트로 바꾸고 `output_info`를 비웁니다. 현재 응답의 [`ToolOutputGuardrailResult`][agents.tool_guardrails.ToolOutputGuardrailResult] 객체는 허용 또는 거부 동작 유형을 유지하지만, 페이로드가 포함된 `output_info`와 거부 메시지를 동일한 대체 텍스트로 바꿉니다. 이전에 허용된 턴과 가드레일 결과는 변경되지 않습니다. 응답에 추론이나 SDK에서 안전하게 정제할 수 없는 다른 형태가 포함된 경우, SDK는 거부된 출력 페이로드를 유지하는 대신 현재 응답의 전체 후행 구간을 폐기합니다. 예외를 발생시킨 가드레일 함수는 거부 판정을 반환한 것이 아니므로, 완료된 종료 도구 턴에는 위에서 설명한 예외 저장 동작이 적용됩니다.
 
-애플리케이션에 데이터가 포함되지 않은 다른 플레이스홀더가 필요하면 [`RunConfig.output_guardrail_blocked_message`][agents.run.RunConfig.output_guardrail_blocked_message]를 비어 있지 않은 문자열이나 동기 포매터로 설정하세요. 포매터는 SDK 기본값, 가드레일 이름, 에이전트 및 활성 실행 컨텍스트가 포함된 [`OutputGuardrailBlockedMessageArgs`][agents.run.OutputGuardrailBlockedMessageArgs]를 받습니다. 포매터는 거부된 도구 출력이나 가드레일 `output_info`을 절대 받지 않습니다. 반환된 텍스트는 SDK가 정제된 종료 도구 턴을 유지하는 모든 위치에 저장되고 재현되므로, 민감한 데이터가 포함되지 않도록 하고 실행 컨텍스트의 비밀 정보를 복사하지 마세요. 포매터가 예외를 발생시키거나 `None`을 반환하거나 비어 있거나 문자열이 아닌 값을 반환하거나 awaitable을 생성하면 SDK는 기본 플레이스홀더를 사용합니다. 비동기 포매터 함수는 `RunConfig`이 생성될 때 거부됩니다.
+애플리케이션에 데이터가 포함되지 않은 다른 대체 텍스트가 필요한 경우 [`RunConfig.output_guardrail_blocked_message`][agents.run.RunConfig.output_guardrail_blocked_message]를 비어 있지 않은 문자열이나 동기 포매터로 설정하세요. 포매터는 SDK 기본값, 가드레일 이름, 에이전트 및 현재 실행 컨텍스트가 포함된 [`OutputGuardrailBlockedMessageArgs`][agents.run.OutputGuardrailBlockedMessageArgs]을 받습니다. 거부된 도구 출력이나 가드레일 `output_info`은 절대 받지 않습니다. 반환된 텍스트는 SDK가 정제된 종료 도구 턴을 유지하는 모든 위치에 저장되고 재현되므로 민감한 데이터를 포함하지 않도록 하고 실행 컨텍스트의 비밀 정보를 복사하지 마세요. 포매터가 예외를 발생시키거나, `None`을 반환하거나, 비어 있거나 문자열이 아닌 값을 반환하거나, awaitable을 생성하면 SDK는 기본 대체 텍스트를 사용합니다. `RunConfig`이 생성될 때 비동기 포매터 함수는 거부됩니다.
 
 ```python
 from agents import OutputGuardrailBlockedMessageArgs, RunConfig
@@ -4909,22 +4920,22 @@ run_config = RunConfig(output_guardrail_blocked_message=blocked_message)
 
 ## 도구 가드레일 {#tool-guardrails}
 
-도구 가드레일은 **`FunctionTool` 인스턴스**를 래핑하며, 해당 도구의 실행 전후에 호출을 검증하거나 차단할 수 있게 합니다. 도구 자체에 구성되며 해당 도구가 호출될 때마다 실행됩니다.
+도구 가드레일은 **`FunctionTool` 인스턴스**를 래핑하고, 해당 도구의 호출을 실행 전후에 검증하거나 차단할 수 있게 합니다. 도구 자체에 구성되며 해당 도구가 호출될 때마다 실행됩니다.
 
-- 도구 입력 가드레일은 도구가 실행되기 전에 실행되며 호출을 건너뛰거나 출력을 메시지로 대체하거나 트립와이어를 발생시킬 수 있습니다.
-- 도구 출력 가드레일은 도구가 실행된 후에 실행되며 출력을 대체하거나 트립와이어를 발생시킬 수 있습니다.
-- 함수 도구에 승인이 필요한 경우 도구 입력 가드레일은 일반적으로 승인 후, 실행 직전에 실행됩니다. 승인 대기 인터럽션(중단 처리)이 발생하기 전에 이러한 입력 검사를 실행하려면 [`RunConfig.tool_execution`][agents.run.RunConfig.tool_execution]을 [`ToolExecutionConfig(pre_approval_tool_input_guardrails=True)`][agents.run.ToolExecutionConfig]로 설정하세요. 이 사전 승인 검사를 통과한 호출도 도구가 실행되기 전에 승인 후 다시 검사됩니다.
-- 도구 가드레일은 `FunctionTool` 실행 파이프라인을 사용합니다. `tool` 또는 [`function_tool`][agents.tool.function_tool]로 만든 사용자 정의 도구에 직접 연결할 수 있습니다. 로컬 MCP 서버에 `tool_input_guardrails` 및 `tool_output_guardrails`을 설정할 수도 있습니다. SDK는 해당 목록을 그 서버가 노출하는 모든 도구에 연결합니다. 핸드오프는 함수 도구 파이프라인이 아니라 SDK의 핸드오프 파이프라인을 통해 실행되므로, 도구 가드레일은 핸드오프 호출 자체에는 적용되지 않습니다. 호스티드 툴(`WebSearchTool`, `FileSearchTool`, `HostedMCPTool`, `CodeInterpreterTool`, `ImageGenerationTool`)과 내장 실행 도구(`ComputerTool`, `ShellTool`, `ApplyPatchTool`, `LocalShellTool`)는 이 가드레일 파이프라인을 사용하지 않으며, [`Agent.as_tool()`][agents.agent.Agent.as_tool]는 현재 도구 가드레일 옵션을 직접 노출하지 않습니다. 로컬 MCP 구성은 [MCP 서버 도구 가드레일](mcp.md#tool-guardrails)을 참조하세요.
+- 입력 도구 가드레일은 도구가 실행되기 전에 실행되며 호출을 건너뛰거나, 출력을 메시지로 바꾸거나, 트립와이어를 발생시킬 수 있습니다.
+- 출력 도구 가드레일은 도구가 실행된 후 실행되며 출력을 바꾸거나 트립와이어를 발생시킬 수 있습니다.
+- 함수 도구에 승인이 필요한 경우, 입력 도구 가드레일은 일반적으로 승인 후 실행 직전에 실행됩니다. 승인 대기 인터럽션(중단 처리)이 발생하기 전에 이러한 입력 검사를 실행하려면 [`RunConfig.tool_execution`][agents.run.RunConfig.tool_execution]을 [`ToolExecutionConfig(pre_approval_tool_input_guardrails=True)`][agents.run.ToolExecutionConfig]로 설정하세요. 이 승인 전 검사를 통과한 호출도 도구 실행 전에 승인 후 다시 검사됩니다.
+- 도구 가드레일은 `FunctionTool` 실행 파이프라인을 사용합니다. `tool` 또는 [`function_tool`][agents.tool.function_tool]로 생성한 사용자 정의 도구에 직접 연결할 수 있습니다. 로컬 MCP 서버에서 `tool_input_guardrails` 및 `tool_output_guardrails`을 설정할 수도 있습니다. SDK는 해당 목록을 그 서버가 노출하는 모든 도구에 연결합니다. 핸드오프는 함수 도구 파이프라인이 아닌 SDK의 핸드오프 파이프라인을 통해 실행되므로 도구 가드레일은 핸드오프 호출 자체에 적용되지 않습니다. 호스티드 도구(`WebSearchTool`, `FileSearchTool`, `HostedMCPTool`, `CodeInterpreterTool`, `ImageGenerationTool`)와 기본 제공 실행 도구(`ComputerTool`, `ShellTool`, `ApplyPatchTool`, `LocalShellTool`)는 이 가드레일 파이프라인을 사용하지 않으며, [`Agent.as_tool()`][agents.agent.Agent.as_tool]은 현재 도구 가드레일 옵션을 직접 노출하지 않습니다. 로컬 MCP 구성에 대해서는 [MCP 서버 도구 가드레일](mcp.md#tool-guardrails)을 참조하세요.
 
 자세한 내용은 아래 코드 스니펫을 참조하세요.
 
 ## 트립와이어 {#tripwires}
 
-에이전트 입력 또는 출력이 가드레일을 통과하지 못하면 가드레일은 트립와이어로 이를 알릴 수 있습니다. 러너는 즉시 `InputGuardrailTripwireTriggered` 또는 `OutputGuardrailTripwireTriggered` 예외를 발생시키고 에이전트 실행을 중단합니다. 도구 가드레일은 각각에 해당하는 `ToolInputGuardrailTripwireTriggered` 및 `ToolOutputGuardrailTripwireTriggered` 예외를 사용합니다.
+에이전트 입력이나 출력이 가드레일을 통과하지 못하면 가드레일이 트립와이어로 이를 알릴 수 있습니다. 러너는 즉시 `InputGuardrailTripwireTriggered` 또는 `OutputGuardrailTripwireTriggered` 예외를 발생시키고 에이전트 실행을 중단합니다. 도구 가드레일은 이에 대응하는 `ToolInputGuardrailTripwireTriggered` 및 `ToolOutputGuardrailTripwireTriggered` 예외를 사용합니다.
 
-에이전트 수준 트립와이어의 경우 예외의 `guardrail_result`이 트립와이어를 트리거한 가드레일을 식별합니다. 러너가 발생시킨 입력 트립와이어의 경우 `exception.run_data.input_guardrail_results`에는 실행이 중단되기 전에 완료된 모든 입력 가드레일 결과가 포함되며, 여기에는 트립와이어를 트리거한 결과도 포함됩니다. 출력 트립와이어는 `exception.run_data.output_guardrail_results`을 통해 이에 상응하는 누적 결과를 제공합니다.
+에이전트 수준 트립와이어에서는 예외의 `guardrail_result`가 트립와이어를 트리거한 가드레일을 식별합니다. 러너가 발생시킨 입력 트립와이어의 경우 `exception.run_data.input_guardrail_results`에는 실행이 중단되기 전에 완료된 모든 입력 가드레일 결과가 포함되며, 여기에는 트립와이어를 트리거한 결과도 포함됩니다. 출력 트립와이어는 `exception.run_data.output_guardrail_results`를 통해 이에 상응하는 누적 결과를 제공합니다.
 
-반면 도구 트립와이어 예외는 트리거한 `guardrail`와 `output`를 직접 노출합니다. 해당 예외의 `run_data.tool_input_guardrail_results` 및 `run_data.tool_output_guardrail_results` 목록은 실패 전에 완료된 턴에서 누적된 결과를 유지하며, 트리거한 결과는 예외의 `output`을 통해 확인할 수 있습니다. `MaxTurnsExceeded`와 같이 러너가 관리하는 다른 실패에서도 완료된 도구 가드레일 결과가 이 목록에 유지됩니다. `stream_events()`이 예외를 발생시킨 후에는 스트리밍된 결과에 동일하게 누적된 에이전트 및 도구 가드레일 결과 목록이 노출됩니다. 러너가 관리하는 실행 경로 외부에서 예외가 발생하면 `run_data`은 `None`일 수 있습니다.
+반면 도구 트립와이어 예외는 트리거한 `guardrail` 및 `output`을 직접 노출합니다. 해당 예외의 `run_data.tool_input_guardrail_results` 및 `run_data.tool_output_guardrail_results` 목록에는 실패 전 완료된 턴에서 누적된 결과가 유지되며, 트리거한 결과는 예외의 `output`를 통해 확인할 수 있습니다. `MaxTurnsExceeded` 같은 러너 관리 하의 다른 실패도 완료된 도구 가드레일 결과를 이 목록에 유지합니다. `stream_events()`이 예외를 발생시킨 후 스트리밍 결과에는 누적된 동일한 에이전트 및 도구 가드레일 결과 목록이 노출됩니다. 러너 관리 실행 경로 외부에서 예외가 발생하면 `run_data`는 `None`일 수 있습니다.
 
 ## 가드레일 구현 {#implementing-a-guardrail}
 
@@ -4985,7 +4996,7 @@ async def main():
 ```
 
 1. 이 에이전트를 가드레일 함수에서 사용합니다.
-2. 에이전트의 입력/컨텍스트를 받고 결과를 반환하는 가드레일 함수입니다.
+2. 에이전트의 입력과 컨텍스트를 받고 결과를 반환하는 가드레일 함수입니다.
 3. 가드레일 결과에 추가 정보를 포함할 수 있습니다.
 4. 워크플로를 정의하는 실제 에이전트입니다.
 
@@ -5054,7 +5065,7 @@ async def main():
 3. 에이전트의 출력을 받고 결과를 반환하는 가드레일 함수입니다.
 4. 워크플로를 정의하는 실제 에이전트입니다.
 
-마지막으로 도구 가드레일의 예제는 다음과 같습니다.
+마지막으로 도구 가드레일 예제입니다.
 
 ```python
 import json
@@ -5109,19 +5120,19 @@ search:
 
 핸드오프를 사용하면 에이전트가 다른 에이전트에 작업을 위임할 수 있습니다. 이는 서로 다른 에이전트가 각기 다른 영역을 전문적으로 처리하는 시나리오에서 특히 유용합니다. 예를 들어 고객 지원 앱에는 주문 상태, 환불, FAQ 등의 작업을 각각 전문적으로 처리하는 에이전트가 있을 수 있습니다.
 
-핸드오프는 LLM에 도구로 표시됩니다. 따라서 `Refund Agent`이라는 에이전트로 핸드오프하는 경우 도구의 이름은 `transfer_to_refund_agent`이 됩니다.
+핸드오프는 LLM에 도구로 표시됩니다. 따라서 이름이 `Refund Agent`인 에이전트로 핸드오프하는 경우 도구 이름은 `transfer_to_refund_agent`이 됩니다.
 
 ## 핸드오프 생성 {#creating-a-handoff}
 
-모든 에이전트에는 [`handoffs`][agents.agent.Agent.handoffs] 매개변수가 있으며, `Agent`을 직접 받거나 핸드오프를 사용자 지정하는 `Handoff` 객체를 받을 수 있습니다.
+모든 에이전트에는 [`handoffs`][agents.agent.Agent.handoffs] 매개변수가 있으며, 이 매개변수에는 `Agent`를 직접 전달하거나 핸드오프를 사용자 지정하는 `Handoff` 객체를 전달할 수 있습니다.
 
-일반 `Agent` 인스턴스를 전달하면 해당 인스턴스의 [`handoff_description`][agents.agent.Agent.handoff_description]이 설정된 경우 기본 도구 설명에 추가됩니다. 전체 `handoff()` 객체를 작성하지 않고도 모델이 해당 핸드오프를 선택해야 하는 시점을 알려주는 데 사용할 수 있습니다.
+일반 `Agent` 인스턴스를 전달하면 해당 인스턴스의 [`handoff_description`][agents.agent.Agent.handoff_description]가 설정된 경우 기본 도구 설명에 추가됩니다. 완전한 `handoff()` 객체를 작성하지 않고도 모델이 해당 핸드오프를 선택해야 하는 시점을 알려주는 데 사용할 수 있습니다.
 
 Agents SDK에서 제공하는 [`handoff()`][agents.handoffs.handoff] 함수를 사용하여 핸드오프를 생성할 수 있습니다. 이 함수를 사용하면 핸드오프할 에이전트와 선택적 재정의 및 입력 필터를 지정할 수 있습니다.
 
 ### 기본 사용법 {#basic-usage}
 
-간단한 핸드오프는 다음과 같이 생성할 수 있습니다.
+다음과 같이 간단한 핸드오프를 생성할 수 있습니다.
 
 ```python
 from agents import Agent, handoff
@@ -5133,22 +5144,22 @@ refund_agent = Agent(name="Refund agent")
 triage_agent = Agent(name="Triage agent", handoffs=[billing_agent, handoff(refund_agent)])
 ```
 
-1. 에이전트를 직접 사용할 수도 있고(`billing_agent`에서와 같이), `handoff()` 함수를 사용할 수도 있습니다.
+1. 에이전트를 직접 사용하거나(`billing_agent`에서처럼) `handoff()` 함수를 사용할 수 있습니다.
 
 ### `handoff()` 함수를 통한 핸드오프 사용자 지정 {#customizing-handoffs-via-the-handoff-function}
 
-[`handoff()`][agents.handoffs.handoff] 함수를 사용하면 다음 항목을 사용자 지정할 수 있습니다.
+[`handoff()`][agents.handoffs.handoff] 함수를 사용하면 여러 항목을 사용자 지정할 수 있습니다.
 
 -   `agent`: 핸드오프할 대상 에이전트입니다.
--   `tool_name_override`: 기본적으로 `transfer_to_<agent_name>`으로 해석되는 `Handoff.default_tool_name()` 함수가 사용됩니다. 이를 재정의할 수 있습니다.
+-   `tool_name_override`: 기본적으로 `transfer_to_<agent_name>`으로 평가되는 `Handoff.default_tool_name()` 함수가 사용됩니다. 이를 재정의할 수 있습니다.
 -   `tool_description_override`: `Handoff.default_tool_description()`의 기본 도구 설명을 재정의합니다.
--   `on_handoff`: 핸드오프가 호출될 때 실행되는 콜백 함수입니다. 핸드오프가 호출된다는 사실을 확인하는 즉시 데이터 가져오기 등을 시작할 때 유용합니다. 이 함수는 에이전트 컨텍스트를 받으며, 선택적으로 LLM이 생성한 입력도 받을 수 있습니다. 입력 데이터는 `input_type` 매개변수로 제어합니다.
+-   `on_handoff`: 핸드오프가 호출될 때 실행되는 콜백 함수입니다. 핸드오프가 호출된다는 사실을 파악하는 즉시 데이터 가져오기 등을 시작할 때 유용합니다. 이 함수는 에이전트 컨텍스트를 받으며, 선택적으로 LLM이 생성한 입력도 받을 수 있습니다. 입력 데이터는 `input_type` 매개변수로 제어합니다.
 -   `input_type`: 핸드오프 도구 호출 인수의 스키마입니다. 설정하면 파싱된 페이로드가 `on_handoff`에 전달됩니다.
 -   `input_filter`: 다음 에이전트가 받는 입력을 필터링할 수 있습니다. 자세한 내용은 아래를 참조하세요.
--   `is_enabled`: 핸드오프 활성화 여부입니다. 불리언 또는 불리언을 반환하는 함수일 수 있으므로 런타임에 핸드오프를 동적으로 활성화하거나 비활성화할 수 있습니다.
+-   `is_enabled`: 핸드오프의 활성화 여부입니다. 불리언 값 또는 불리언 값을 반환하는 함수일 수 있으므로 런타임에 핸드오프를 동적으로 활성화하거나 비활성화할 수 있습니다.
 -   `nest_handoff_history`: RunConfig 수준의 `nest_handoff_history` 설정에 대한 선택적 핸드오프별 재정의입니다. `None`이면 활성 실행 구성에 정의된 값이 대신 사용됩니다.
 
-[`handoff()`][agents.handoffs.handoff] 헬퍼는 항상 전달된 특정 `agent`으로 제어권을 이전합니다. 가능한 대상이 여러 개인 경우 대상별로 하나씩 핸드오프를 등록하고 모델이 그중 하나를 선택하도록 하세요. 호출 시점에 자체 핸드오프 코드가 반환할 에이전트를 결정해야 하는 경우에만 사용자 지정 [`Handoff`][agents.handoffs.Handoff]을 사용하세요.
+[`handoff()`][agents.handoffs.handoff] 헬퍼는 항상 전달된 특정 `agent`로 제어권을 넘깁니다. 가능한 대상이 여러 개라면 대상마다 하나의 핸드오프를 등록하고 모델이 그중에서 선택하도록 하세요. 자체 핸드오프 코드가 호출 시 반환할 에이전트를 결정해야 하는 경우에만 사용자 지정 [`Handoff`][agents.handoffs.Handoff]을 사용하세요.
 
 ```python
 from agents import Agent, handoff, RunContextWrapper
@@ -5170,7 +5181,7 @@ handoff_obj = handoff(
 
 ## 핸드오프 입력 {#handoff-inputs}
 
-특정 상황에서는 핸드오프를 호출할 때 LLM이 일부 데이터를 제공하도록 할 수 있습니다. 예를 들어 "에스컬레이션 에이전트"로 핸드오프하는 상황을 생각해 보세요. 기록을 남길 수 있도록 모델이 사유를 제공하게 할 수 있습니다.
+특정 상황에서는 핸드오프를 호출할 때 LLM이 일부 데이터를 제공하도록 할 수 있습니다. 예를 들어 "에스컬레이션 에이전트"로 핸드오프한다고 가정해 보겠습니다. 기록을 남길 수 있도록 모델이 사유를 제공하게 할 수 있습니다.
 
 ```python
 from pydantic import BaseModel
@@ -5195,54 +5206,54 @@ handoff_obj = handoff(
 )
 ```
 
-`input_type`은 핸드오프 도구 호출 자체의 인수를 설명합니다. SDK는 해당 스키마를 핸드오프 도구의 `parameters`로 모델에 제공하고, 반환된 JSON을 로컬에서 검증한 뒤 파싱된 값을 `on_handoff`에 전달합니다.
+`input_type`은 핸드오프 도구 호출 자체의 인수를 설명합니다. SDK는 해당 스키마를 핸드오프 도구의 `parameters`로 모델에 노출하고, 반환된 JSON을 로컬에서 검증한 후 파싱된 값을 `on_handoff`에 전달합니다.
 
-`is_enabled`은 모델이 핸드오프 인수를 반환하기 전, SDK가 사용 가능한 핸드오프를 준비하는 동안 평가되므로 인수를 포함하는 핸드오프 내부의 값을 승인하는 데 사용할 수 없습니다. 승인이 파싱된 필드에 따라 달라지는 경우 애플리케이션 부작용이 발생하기 전에 `on_handoff` 시작 부분에서 검사하세요. 승인이 실패하면 값을 반환하지 말고 예외를 발생시키세요. `on_handoff`이 성공적으로 반환되면 SDK가 이전을 계속 진행합니다. 도구 입력 가드레일은 함수 도구에 적용되며 핸드오프에는 적용되지 않습니다.
+`is_enabled`는 모델이 핸드오프 인수를 반환하기 전, SDK가 사용 가능한 핸드오프를 준비하는 동안 평가되므로 인수를 받는 핸드오프 내부의 값을 승인할 수 없습니다. 승인이 파싱된 필드에 따라 달라지는 경우 애플리케이션 부작용이 발생하기 전에 `on_handoff` 시작 부분에서 검사를 수행하세요. 승인이 실패하면 값을 반환하지 말고 예외를 발생시키세요. `on_handoff`이 성공적으로 반환되면 SDK가 전송을 계속합니다. 도구 입력 가드레일은 함수 도구에 적용되며 핸드오프에는 적용되지 않습니다.
 
-이는 다음 에이전트의 기본 입력을 대체하지 않으며 다른 대상을 선택하지도 않습니다. [`handoff()`][agents.handoffs.handoff] 헬퍼는 여전히 래핑한 특정 에이전트로 이전하며, [`input_filter`][agents.handoffs.Handoff.input_filter] 또는 중첩 핸드오프 기록 설정으로 변경하지 않는 한 수신 에이전트는 대화 기록을 계속 볼 수 있습니다.
+이는 다음 에이전트의 기본 입력을 대체하지 않으며 다른 대상을 선택하지도 않습니다. [`handoff()`][agents.handoffs.handoff] 헬퍼는 여전히 래핑한 특정 에이전트로 제어권을 넘기며, [`input_filter`][agents.handoffs.Handoff.input_filter] 또는 중첩 핸드오프 기록 설정으로 변경하지 않는 한 수신 에이전트는 계속 대화 기록을 확인할 수 있습니다.
 
-`input_type`은 [`RunContextWrapper.context`][agents.run_context.RunContextWrapper.context]과도 별개입니다. 이미 로컬에 있는 애플리케이션 상태나 종속성이 아니라 핸드오프 시점에 모델이 결정하는 메타데이터에 `input_type`을 사용하세요.
+`input_type`은 [`RunContextWrapper.context`][agents.run_context.RunContextWrapper.context]와도 별개입니다. 이미 로컬에 있는 애플리케이션 상태나 종속성이 아니라 핸드오프 시점에 모델이 결정하는 메타데이터에 `input_type`을 사용하세요.
 
 ### `input_type` 사용 시점 {#when-to-use-input_type}
 
-핸드오프에 `reason`, `language`, `priority`, `summary`과 같이 모델이 생성한 소량의 메타데이터가 필요한 경우 `input_type`을 사용하세요. 예를 들어 분류 에이전트는 `{ "reason": "duplicate_charge", "priority": "high" }`과 함께 환불 에이전트로 핸드오프할 수 있으며, 환불 에이전트가 작업을 인계받기 전에 `on_handoff`에서 해당 메타데이터를 기록하거나 영구 저장할 수 있습니다.
+핸드오프에 `reason`, `language`, `priority`, `summary`과 같이 모델이 생성하는 소량의 메타데이터가 필요한 경우 `input_type`을 사용하세요. 예를 들어 분류 에이전트는 `{ "reason": "duplicate_charge", "priority": "high" }`과 함께 환불 에이전트로 핸드오프할 수 있으며, 환불 에이전트가 작업을 넘겨받기 전에 `on_handoff`가 해당 메타데이터를 기록하거나 영구 저장할 수 있습니다.
 
-목적이 다른 경우에는 다른 메커니즘을 선택하세요.
+목표가 다른 경우에는 다른 메커니즘을 선택하세요.
 
 -   기존 애플리케이션 상태와 종속성은 [`RunContextWrapper.context`][agents.run_context.RunContextWrapper.context]에 넣으세요. [컨텍스트 가이드](context.md)를 참조하세요.
--   수신 에이전트가 보는 기록을 변경하려면 [`input_filter`][agents.handoffs.Handoff.input_filter], [`RunConfig.nest_handoff_history`][agents.run.RunConfig.nest_handoff_history] 또는 [`RunConfig.handoff_history_mapper`][agents.run.RunConfig.handoff_history_mapper]를 사용하세요.
--   가능한 전문가가 여러 명인 경우 대상별로 하나씩 핸드오프를 등록하세요. `input_type`은 선택된 핸드오프에 메타데이터를 추가할 수 있지만 대상 간 디스패치를 수행하지는 않습니다.
--   대화를 이전하지 않고 중첩된 전문가에게 구조화된 입력을 제공하려면 [`Agent.as_tool(parameters=...)`][agents.agent.Agent.as_tool]을 사용하는 것이 좋습니다. [도구](tools.md#structured-input-for-tool-agents)를 참조하세요.
+-   수신 에이전트에 표시되는 기록을 변경하려면 [`input_filter`][agents.handoffs.Handoff.input_filter], [`RunConfig.nest_handoff_history`][agents.run.RunConfig.nest_handoff_history] 또는 [`RunConfig.handoff_history_mapper`][agents.run.RunConfig.handoff_history_mapper]를 사용하세요.
+-   가능한 전문 에이전트가 여러 개인 경우 대상마다 하나의 핸드오프를 등록하세요. `input_type`는 선택된 핸드오프에 메타데이터를 추가할 수 있지만 대상 간 디스패치를 수행하지는 않습니다.
+-   대화를 넘기지 않고 중첩된 전문 에이전트에 구조화된 입력을 제공하려면 [`Agent.as_tool(parameters=...)`][agents.agent.Agent.as_tool]을 사용하는 것이 좋습니다. [도구](tools.md#structured-input-for-tool-agents)를 참조하세요.
 
 ## 입력 필터 {#input-filters}
 
-핸드오프가 발생하면 새 에이전트가 대화를 인계받아 이전의 전체 대화 기록을 볼 수 있게 됩니다. 이를 변경하려면 [`input_filter`][agents.handoffs.Handoff.input_filter]를 설정할 수 있습니다. 입력 필터는 [`HandoffInputData`][agents.handoffs.HandoffInputData]를 통해 기존 입력을 받고 새로운 `HandoffInputData`을 반환해야 하는 함수입니다.
+핸드오프가 발생하면 새 에이전트가 대화를 이어받아 이전의 전체 대화 기록을 확인할 수 있습니다. 이를 변경하려면 [`input_filter`][agents.handoffs.Handoff.input_filter]를 설정할 수 있습니다. 입력 필터는 [`HandoffInputData`][agents.handoffs.HandoffInputData]를 통해 기존 입력을 받고 새로운 `HandoffInputData`을 반환해야 하는 함수입니다.
 
 [`HandoffInputData`][agents.handoffs.HandoffInputData]에는 다음이 포함됩니다.
 
 -   `input_history`: `Runner.run(...)`이 시작되기 전의 입력 기록
--   `pre_handoff_items`: 핸드오프가 호출된 에이전트 턴 이전에 생성된 항목
+-   `pre_handoff_items`: 핸드오프가 호출된 에이전트 턴 전에 생성된 항목
 -   `new_items`: 핸드오프 호출 및 핸드오프 출력 항목을 포함하여 현재 턴 중에 생성된 항목
--   `input_items`: `new_items` 대신 다음 에이전트로 전달할 선택적 항목으로, 스트리밍 및 세션 기록을 위해 `new_items`을 그대로 유지하면서 모델 입력을 필터링할 수 있음
+-   `input_items`: `new_items` 대신 다음 에이전트로 전달할 선택적 항목으로, 스트리밍 및 세션 기록을 위해 `new_items`을 그대로 유지하면서 모델 입력을 필터링할 수 있습니다.
 -   `run_context`: 핸드오프가 호출된 시점의 활성 [`RunContextWrapper`][agents.run_context.RunContextWrapper]
 
-중첩 핸드오프 기록은 옵트인 베타로 제공되며, 안정화가 진행되는 동안 기본적으로 비활성화됩니다. [`RunConfig.nest_handoff_history`][agents.run.RunConfig.nest_handoff_history]를 활성화하면 러너는 요약 가능한 기록을 순서가 지정된 어시스턴트 요약 세그먼트로 압축하는 동시에 무손실 메시지 항목을 원래 위치에 보존합니다. 생성된 각 요약 세그먼트는 `<CONVERSATION HISTORY>` 래퍼를 사용하며, 이후의 핸드오프에서는 순서가 지정된 트랜스크립트를 다시 구성하기 전에 이전에 생성된 세그먼트를 평탄화합니다. 세션, `RunState`, `RunResult.to_input_list()`는 SDK 기본 기록으로 이동한 정확한 메시지 발생 항목을 추적하여 해당 항목이 두 번 추가되지 않도록 합니다. 별도로 존재하는 동일한 메시지는 계속 보존됩니다. 기본 제공 세분화를 사용하는 대신 [`RunConfig.handoff_history_mapper`][agents.run.RunConfig.handoff_history_mapper]를 통해 자체 매핑 함수를 제공하여 다음 에이전트에 전달할 정확한 입력 항목 목록을 반환할 수 있습니다. 옵트인은 핸드오프의 `input_filter`와 활성 실행의 `RunConfig.handoff_input_filter`가 모두 설정되지 않은 경우에만 적용되므로, 이 저장소의 예제를 포함하여 이미 페이로드를 사용자 지정하는 기존 코드는 변경 없이 현재 동작을 유지합니다. [`handoff(...)`][agents.handoffs.handoff]에 `nest_handoff_history=True` 또는 `False`을 전달하여 단일 핸드오프의 중첩 동작을 재정의할 수 있으며, 이는 [`Handoff.nest_handoff_history`][agents.handoffs.Handoff.nest_handoff_history]를 설정합니다. 생성된 요약 세그먼트의 래퍼 텍스트만 변경하려면 에이전트를 실행하기 전에 [`set_conversation_history_wrappers`][agents.handoffs.set_conversation_history_wrappers]을 호출하세요. 이후 실행에서 기본 래퍼를 복원해야 하는 경우 그 전에 [`reset_conversation_history_wrappers`][agents.handoffs.reset_conversation_history_wrappers]을 호출하세요.
+중첩 핸드오프 기록은 옵트인 베타로 제공되며 안정화가 진행되는 동안 기본적으로 비활성화되어 있습니다. [`RunConfig.nest_handoff_history`][agents.run.RunConfig.nest_handoff_history]를 활성화하면 러너는 원래 위치에 무손실 메시지 항목을 보존하면서 요약 가능한 기록을 순서가 지정된 어시스턴트 요약 세그먼트로 압축합니다. 생성된 각 요약 세그먼트는 `<CONVERSATION HISTORY>` 래퍼를 사용하며, 이후의 핸드오프는 순서가 지정된 대화 내용을 다시 구성하기 전에 이전에 생성된 세그먼트를 평탄화합니다. 세션, `RunState`, `RunResult.to_input_list()`는 이 SDK 기본 기록으로 이동된 정확한 메시지 발생 건을 추적하므로 해당 메시지가 두 번 추가되지 않습니다. 별개의 동일한 메시지는 계속 보존됩니다. 기본 제공 세그먼트화 대신 [`RunConfig.handoff_history_mapper`][agents.run.RunConfig.handoff_history_mapper]를 통해 자체 매핑 함수를 제공하여 다음 에이전트에 사용할 정확한 입력 항목 목록을 반환할 수 있습니다. 이 옵트인은 핸드오프의 `input_filter`와 활성 실행의 `RunConfig.handoff_input_filter`가 모두 설정되지 않은 경우에만 적용되므로, 이 저장소의 예제를 포함하여 이미 페이로드를 사용자 지정하는 기존 코드는 변경 없이 현재 동작을 유지합니다. [`handoff(...)`][agents.handoffs.handoff]에 `nest_handoff_history=True` 또는 `False`을 전달하여 단일 핸드오프의 중첩 동작을 재정의할 수 있으며, 이는 [`Handoff.nest_handoff_history`][agents.handoffs.Handoff.nest_handoff_history]를 설정합니다. 생성된 요약 세그먼트의 래퍼 텍스트만 변경하려면 에이전트를 실행하기 전에 [`set_conversation_history_wrappers`][agents.handoffs.set_conversation_history_wrappers]을 호출하세요. 이후 실행에서 기본 래퍼를 복원해야 하는 경우 실행 전에 [`reset_conversation_history_wrappers`][agents.handoffs.reset_conversation_history_wrappers]을 호출하세요.
 
-중첩 핸드오프 기록은 트랜스크립트가 표현되는 방식을 변경하지만 민감한 데이터를 삭제하지는 않습니다. 관련 구조화된 도구 항목이 더 이상 별도로 전달되지 않더라도 도구 호출 인수와 도구 출력은 생성된 어시스턴트 요약에 남을 수 있습니다. 수신 에이전트와 해당 모델 제공자를 전달된 기록의 수신자로 간주하세요.
+중첩 핸드오프 기록은 대화 내용이 표현되는 방식을 변경하며 민감한 데이터를 제거하지는 않습니다. 해당하는 구조화된 도구 항목이 더 이상 별도로 전달되지 않더라도 도구 호출 인수와 도구 출력이 생성된 어시스턴트 요약에 남아 있을 수 있습니다. 수신 에이전트와 해당 모델 제공자를 전달된 기록의 수신자로 간주하세요.
 
-클라이언트 관리형 기록의 경우 명시적 [`input_filter`][agents.handoffs.Handoff.input_filter] 또는 [`RunConfig.handoff_input_filter`][agents.run.RunConfig.handoff_input_filter]를 사용하여 수신 에이전트가 볼 수 있는 콘텐츠를 선택하거나 삭제하세요. 사용자 지정 필터에서도 `nest_handoff_history`을 호출하는 경우, 호출 전에 `input_history`, `pre_handoff_items`, `new_items`을 정제하세요. 이 헬퍼는 이 세 필드에서 중첩 기록을 구성하며 기존 `input_items` 재정의는 무시합니다. 따라서 `input_items`만 필터링하면 제외된 도구 콘텐츠가 생성된 요약에 남을 수 있습니다.
+클라이언트가 관리하는 기록에서는 명시적 [`input_filter`][agents.handoffs.Handoff.input_filter] 또는 [`RunConfig.handoff_input_filter`][agents.run.RunConfig.handoff_input_filter]를 사용하여 수신 에이전트가 볼 수 있는 콘텐츠를 선택하거나 삭제하세요. 사용자 지정 필터가 `nest_handoff_history`도 호출하는 경우 해당 호출 전에 `input_history`, `pre_handoff_items`, `new_items`을 정리하세요. 헬퍼는 이 세 필드에서 중첩 기록을 구성하고 기존의 모든 `input_items` 재정의를 무시합니다. 따라서 `input_items`만 필터링하면 제외된 도구 콘텐츠가 생성된 요약에 남을 수 있습니다.
 
-세션 기록을 위해 필터에서 원래 `new_items`을 보존해야 하는 경우, 대신 `nest_handoff_history`을 호출하고 반환된 `input_history`을 정제한 후 중첩된 결과를 반환할 수 있습니다. 중첩 후 `input_items`만 비우거나 교체해도 `input_history`에 이미 포함된 콘텐츠는 제거되지 않습니다.
+필터가 세션 기록을 위해 원래 `new_items`을 보존해야 하는 경우, 대신 `nest_handoff_history`을 호출하고 반환된 `input_history`를 정리한 후 중첩 결과를 반환할 수 있습니다. 중첩 후 `input_items`만 비우거나 교체해도 이미 `input_history`에 포함된 콘텐츠는 제거되지 않습니다.
 
-서버 관리형 대화(`conversation_id`, `previous_response_id`, `auto_previous_response_id`)는 핸드오프 입력 필터를 지원하지 않습니다. 수신 에이전트가 해당 서버 관리형 기록을 상속하지 않아야 하는 경우 명시적으로 선택한 입력으로 별도의 실행을 사용하세요. 이 별도 실행에서는 원래 `conversation_id` 또는 `previous_response_id`을 재사용하지 마세요.
+서버가 관리하는 대화(`conversation_id`, `previous_response_id` 또는 `auto_previous_response_id`)는 핸드오프 입력 필터를 지원하지 않습니다. 수신 에이전트가 서버가 관리하는 기록을 상속해서는 안 되는 경우 명시적으로 선택한 입력을 사용해 별도의 실행을 수행하세요. 해당 별도 실행에서 원래 `conversation_id` 또는 `previous_response_id`을 재사용하지 마세요.
 
-핸드오프와 활성 [`RunConfig.handoff_input_filter`][agents.run.RunConfig.handoff_input_filter]에 모두 필터가 정의되어 있으면 해당 특정 핸드오프에서는 핸드오프별 [`input_filter`][agents.handoffs.Handoff.input_filter]가 우선합니다.
+핸드오프와 활성 [`RunConfig.handoff_input_filter`][agents.run.RunConfig.handoff_input_filter]가 모두 필터를 정의하는 경우 핸드오프별 [`input_filter`][agents.handoffs.Handoff.input_filter]가 해당 핸드오프에 우선 적용됩니다.
 
 !!! note
 
-    핸드오프는 단일 실행 내에서 유지됩니다. 입력 가드레일은 여전히 체인의 첫 번째 에이전트에만 적용되고, 출력 가드레일은 최종 출력을 생성하는 에이전트에만 적용됩니다. 워크플로 내부의 각 사용자 지정 함수 도구 호출을 검사해야 하는 경우 도구 가드레일을 사용하세요.
+    핸드오프는 단일 실행 내에서 유지됩니다. 기본적으로 입력 가드레일은 첫 번째 에이전트에만 적용됩니다. 첫 번째 모델 호출 전에 [각 대상 에이전트의 입력을 검사](guardrails.md#input-guardrails-after-a-handoff)하려면 `RunConfig(run_handoff_input_guardrails=True)`를 설정하세요. 출력 가드레일은 최종 출력을 생성하는 에이전트에만 적용됩니다. 워크플로 내의 각 사용자 지정 함수 도구 호출 전후에 검사가 필요한 경우 도구 가드레일을 사용하세요.
 
-기록에서 모든 도구 호출을 제거하는 것과 같은 몇 가지 일반적인 패턴은 [`agents.extensions.handoff_filters`][]에 구현되어 있습니다.
+몇 가지 일반적인 패턴(예: 기록에서 모든 도구 호출 제거)은 [`agents.extensions.handoff_filters`][]에 구현되어 있습니다.
 
 ```python
 from agents import Agent, handoff
@@ -5256,19 +5267,19 @@ handoff_obj = handoff(
 )
 ```
 
-1. `FAQ agent`이 호출되면 기록에서 모든 도구 관련 항목이 자동으로 제거됩니다.
+1. `FAQ agent`가 호출되면 기록에서 모든 도구 관련 항목이 자동으로 제거됩니다.
 
-`remove_all_tools`은 구조화된 도구 항목을 제거합니다. 일반 메시지나 중첩 기록 요약에 이미 복사된 도구 인수 또는 결과는 삭제하지 않습니다. 필요한 경우 사용자 지정 입력 필터를 사용하여 해당 메시지 콘텐츠를 제거하거나 수정하세요.
+`remove_all_tools`는 구조화된 도구 항목을 제거합니다. 일반 메시지나 중첩 기록 요약에 이미 복사된 도구 인수 또는 결과는 삭제하지 않습니다. 필요한 경우 사용자 지정 입력 필터를 사용하여 해당 메시지 콘텐츠를 제거하거나 수정하세요.
 
-모델이 같은 응답에서 함수를 호출하고 핸드오프하면 `remove_all_tools`가 완료된 호출과 그 결과를 삭제할 수 있습니다. 이후 승인을 위해 실행이 일시 중지되면 `RunState.from_json()`이 이를 복원하지 못할 수 있습니다.
+모델이 동일한 응답에서 함수를 호출하고 핸드오프하면 `remove_all_tools`이 완료된 호출과 그 결과를 제거할 수 있습니다. 이후 승인을 위해 실행이 일시 중지되면 `RunState.from_json()`이 이를 복원하지 못할 수 있습니다.
 
-앱에서 기록을 관리하고 두 항목을 모두 저장할 수 있다면 핸드오프를 필터링하지 않은 상태로 두고 중첩 기록을 비활성화하세요. 이후 실행을 포함하여 수신 에이전트에 대한 모든 요청에서 [`call_model_input_filter`](running_agents.md#call-model-input-filter)을 사용하세요. 일치하는 `call_id`을 사용하여 호출과 결과 및 해당 호출과 연관된 모든 추론 항목을 제외하세요. 저장된 실행, 세션 기록, 스트림 이벤트에는 이러한 항목이 계속 포함될 수 있습니다.
+앱에서 기록을 관리하고 두 항목을 모두 저장할 수 있다면 핸드오프를 필터링하지 않고 중첩 기록을 비활성화하세요. 이후 실행을 포함하여 수신 에이전트에 대한 모든 요청에 [`call_model_input_filter`](running_agents.md#call-model-input-filter)을 사용하세요. 일치하는 `call_id`를 가진 호출 및 결과와 해당 호출에 연결된 모든 추론 항목을 제외하세요. 저장된 실행, 세션 기록 및 스트림 이벤트에는 이러한 항목이 계속 포함될 수 있습니다.
 
-`Runner.run_streamed`을 사용하면 러너가 `remove_all_tools` 실행 전에 `tool_called`과 `handoff_requested`을 내보낼 수 있습니다. 필터가 `new_items`에서 출력 항목을 제거하므로 해당 `tool_output` 및 `handoff_occured` 이벤트 없이 이러한 호출을 볼 수 있습니다. 활성 에이전트를 추적하려면 `agent_updated_stream_event`의 `new_agent`을 확인하세요.
+`Runner.run_streamed`을 사용하면 `remove_all_tools`이 실행되기 전에 러너가 `tool_called`과 `handoff_requested`를 내보낼 수 있습니다. 필터가 `new_items`에서 출력 항목을 제거하므로 해당 `tool_output` 및 `handoff_occured` 이벤트 없이도 이러한 호출을 볼 수 있습니다. 활성 에이전트를 추적하려면 `agent_updated_stream_event`의 `new_agent`을 읽으세요.
 
 ## 권장 프롬프트 {#recommended-prompts}
 
-LLM이 핸드오프를 올바르게 이해하도록 하려면 에이전트에 핸드오프 관련 정보를 포함하는 것이 좋습니다. [`agents.extensions.handoff_prompt.RECOMMENDED_PROMPT_PREFIX`][]에 권장 접두사가 있으며, [`agents.extensions.handoff_prompt.prompt_with_handoff_instructions`][]을 호출하여 권장 데이터를 프롬프트에 자동으로 추가할 수도 있습니다.
+LLM이 핸드오프를 올바르게 이해하도록 하려면 에이전트에 핸드오프 관련 정보를 포함하는 것이 좋습니다. [`agents.extensions.handoff_prompt.RECOMMENDED_PROMPT_PREFIX`][]에 제안된 접두사가 있으며, [`agents.extensions.handoff_prompt.prompt_with_handoff_instructions`][]을 호출하여 권장 데이터를 프롬프트에 자동으로 추가할 수도 있습니다.
 
 ```python
 from agents import Agent
@@ -5290,19 +5301,19 @@ search:
 ---
 # 휴먼인더루프 (HITL)
 
-휴먼인더루프 (HITL) 흐름을 사용하면 사람이 민감한 도구 호출을 승인하거나 거부할 때까지 에이전트 실행을 일시 중지할 수 있습니다. 도구는 승인이 필요한 시점을 선언하고, 실행 결과는 보류 중인 승인을 인터럽션(중단 처리)으로 표시하며, `RunState`를 사용하면 일시 중지된 실행을 직렬화하고 결정이 내려진 후 재개할 수 있습니다.
+휴먼인더루프 (HITL) 흐름을 사용하면 사용자가 민감한 도구 호출을 승인하거나 거부할 때까지 에이전트 실행을 일시 중지할 수 있습니다. 도구는 승인이 필요한 시점을 선언하고, 실행 결과는 대기 중인 승인을 인터럽션(중단 처리)으로 표시하며, `RunState`를 사용하면 일시 중지된 실행을 직렬화하고 결정이 내려진 후 재개할 수 있습니다.
 
-이 승인 인터페이스는 현재 최상위 에이전트에만 국한되지 않고 실행 전체에 적용됩니다. 도구가 현재 에이전트에 속하거나, 핸드오프를 통해 도달한 에이전트에 속하거나, 중첩된 [`Agent.as_tool()`][agents.agent.Agent.as_tool] 실행에 속하는 경우에도 동일한 패턴이 적용됩니다. 중첩된 `Agent.as_tool()`의 경우에도 인터럽션(중단 처리)은 외부 실행에 표시되므로, 외부 `RunState`에서 승인하거나 거부한 다음 원래의 최상위 실행을 재개합니다.
+이 승인 인터페이스는 현재 최상위 에이전트에 한정되지 않고 실행 전체에 적용됩니다. 도구가 현재 에이전트, 핸드오프를 통해 도달한 에이전트 또는 중첩된 [`Agent.as_tool()`][agents.agent.Agent.as_tool] 실행에 속한 경우에도 같은 패턴이 적용됩니다. 중첩된 `Agent.as_tool()`의 경우에도 인터럽션은 외부 실행에 표시되므로, 외부 `RunState`에서 승인하거나 거부한 후 원래 최상위 실행을 재개합니다.
 
-`Agent.as_tool()`를 사용하면 서로 다른 두 계층에서 승인이 발생할 수 있습니다. 에이전트 도구 자체가 `Agent.as_tool(..., needs_approval=...)`를 통해 승인을 요구할 수 있으며, 중첩 실행이 시작된 후 중첩 에이전트 내부의 도구가 자체 승인을 요청할 수도 있습니다. 두 경우 모두 동일한 외부 실행의 인터럽션(중단 처리) 흐름을 통해 처리됩니다.
+`Agent.as_tool()`를 사용하면 서로 다른 두 계층에서 승인이 발생할 수 있습니다. 에이전트 도구 자체가 `Agent.as_tool(..., needs_approval=...)`를 통해 승인을 요구할 수 있고, 중첩 실행이 시작된 후 중첩 에이전트 내부의 도구가 별도의 승인을 요청할 수도 있습니다. 두 경우 모두 동일한 외부 실행 인터럽션 흐름을 통해 처리됩니다.
 
-이 페이지에서는 `interruptions`를 사용하는 수동 승인 흐름을 중점적으로 설명합니다. 애플리케이션에서 코드로 결정할 수 있다면 일부 도구 유형은 프로그래밍 방식의 승인 콜백도 지원하므로 실행을 일시 중지하지 않고 계속할 수 있습니다.
+이 페이지에서는 `interruptions`를 통한 수동 승인 흐름을 중점적으로 설명합니다. 애플리케이션이 코드에서 결정을 내릴 수 있다면 일부 도구 유형에서는 프로그래밍 방식의 승인 콜백도 지원하므로 실행을 일시 중지하지 않고 계속할 수 있습니다.
 
 ## 승인이 필요한 도구 표시 {#marking-tools-that-need-approval}
 
-항상 승인을 요구하려면 `needs_approval`을 `True`로 설정하고, 호출별로 결정하려면 비동기 함수를 제공하세요. 호출 가능 객체는 실행 컨텍스트, 파싱된 도구 매개변수, 도구 호출 ID를 받습니다.
+항상 승인을 요구하려면 `needs_approval`을 `True`로 설정하거나, 호출마다 승인 여부를 결정하는 비동기 함수를 제공합니다. 이 호출 가능 객체는 실행 컨텍스트, 파싱된 도구 매개변수 및 도구 호출 ID를 받습니다.
 
-SDK가 인수를 안전하게 검사할 수 없는 경우 호출 가능 승인 규칙은 기본적으로 호출을 허용하지 않습니다. 인수가 누락되었거나 비어 있거나 공백만 포함한 경우, 잘못된 JSON인 경우, 유효한 JSON이지만 객체가 아닌 경우(예: `null` 또는 목록), 또는 `NaN`, `Infinity`, `-Infinity`와 같은 비표준 상수를 포함한 경우에는 호출 가능 객체가 호출되지 않으며 해당 호출에 수동 승인이 필요합니다. 이 동작은 Runner와 Realtime 도구 호출에서 동일합니다.
+SDK가 인수를 안전하게 검사할 수 없으면 호출 가능 승인 규칙은 기본적으로 승인을 요구합니다. 인수가 없거나, 비어 있거나, 공백만 포함하거나, 잘못된 JSON이거나, 유효한 JSON이지만 객체가 아닌 경우(예: `null` 또는 목록), 혹은 `NaN`, `Infinity`, `-Infinity` 같은 비표준 상수를 포함하는 경우에는 호출 가능 객체가 호출되지 않으며 수동 승인이 필요합니다. 이 동작은 Runner와 Realtime 도구 호출에서 동일합니다.
 
 ```python
 from agents import Agent
@@ -5330,46 +5341,48 @@ agent = Agent(
 )
 ```
 
-`needs_approval`은 [`function_tool`][agents.tool.function_tool], [`Agent.as_tool`][agents.agent.Agent.as_tool], [`ShellTool`][agents.tool.ShellTool], [`ApplyPatchTool`][agents.tool.ApplyPatchTool]에서 사용할 수 있습니다. 로컬 MCP 서버도 [`MCPServerStdio`][agents.mcp.server.MCPServerStdio], [`MCPServerSse`][agents.mcp.server.MCPServerSse], [`MCPServerStreamableHttp`][agents.mcp.server.MCPServerStreamableHttp]의 `require_approval`을 통해 승인을 지원합니다. 호스티드 MCP 서버는 `tool_config={"require_approval": "always"}` 및 선택적 `on_approval_request` 콜백과 함께 [`HostedMCPTool`][agents.tool.HostedMCPTool]을 통해 승인을 지원합니다. Shell 및 apply_patch 도구는 인터럽션(중단 처리)을 표시하지 않고 자동 승인하거나 자동 거부하려는 경우 `on_approval` 콜백을 받을 수 있습니다.
+`needs_approval`은 [`function_tool`][agents.tool.function_tool], [`Agent.as_tool`][agents.agent.Agent.as_tool], [`ShellTool`][agents.tool.ShellTool], [`ApplyPatchTool`][agents.tool.ApplyPatchTool]에서 사용할 수 있습니다. 로컬 MCP 서버에서도 [`MCPServerStdio`][agents.mcp.server.MCPServerStdio], [`MCPServerSse`][agents.mcp.server.MCPServerSse], [`MCPServerStreamableHttp`][agents.mcp.server.MCPServerStreamableHttp]의 `require_approval`을 통해 승인을 지원합니다. 호스티드 MCP 서버는 `tool_config={"require_approval": "always"}` 및 선택적 `on_approval_request` 콜백과 함께 [`HostedMCPTool`][agents.tool.HostedMCPTool]를 통해 승인을 지원합니다. 셸 및 apply_patch 도구는 인터럽션을 표시하지 않고 자동으로 승인하거나 거부하려는 경우 `on_approval` 콜백을 받을 수 있습니다.
 
-로컬 `ShellTool` 및 `ApplyPatchTool`에서 승인은 선택적으로 활성화해야 하며, `needs_approval`의 기본값은 `False`입니다. `on_approval` 콜백만으로는 승인이 활성화되지 않습니다. `needs_approval=True` 또는 호출 가능한 승인 정책도 설정하세요. SDK는 승인이 필요하고 기존 승인 결정이 없는 호출에만 콜백을 호출합니다. 실행 책임과 구성 예시는 [로컬 Shell 및 파일 편집 승인](tools.md#approval-for-local-shell-and-file-edits)을 참조하세요.
+로컬 `ShellTool` 및 `ApplyPatchTool`에서 승인은 선택적으로 활성화해야 하며, `needs_approval`의 기본값은 `False`입니다. `on_approval` 콜백만으로는 승인이 활성화되지 않습니다. `needs_approval=True` 또는 호출 가능한 승인 정책도 함께 설정해야 합니다. SDK는 승인이 필요하고 기존 승인 결정이 없는 호출에 대해서만 콜백을 호출합니다. 실행 책임과 구성 예제는 [로컬 셸 및 파일 편집 승인](tools.md#approval-for-local-shell-and-file-edits)을 참조하세요.
 
-`ComputerTool`에서는 `on_safety_check`을 사용하여 Responses API가 반환한 안전 검사를 수락하거나 거부하세요. 이 콜백은 보류 중인 검사가 있는 컴퓨터 호출에만 실행되며, 이 페이지에서 설명하는 일시 중지 및 재개 승인 흐름을 사용하지 않습니다. 자세한 내용과 예시는 [컴퓨터 안전 검사](tools.md#pending-computer-safety-checks)를 참조하세요.
+`ComputerTool`의 경우 `on_safety_check`을 사용하여 Responses API가 반환한 안전 검사를 수락하거나 거부합니다. 이 콜백은 대기 중인 검사가 있는 컴퓨터 호출에 대해서만 실행되며, 이 페이지에서 설명하는 일시 중지 및 재개 승인 흐름을 사용하지 않습니다. 자세한 내용과 예제는 [컴퓨터 안전 검사](tools.md#pending-computer-safety-checks)를 참조하세요.
 
 ## 승인 흐름의 작동 방식 {#how-the-approval-flow-works}
 
-1. 모델이 도구 호출을 생성하면 Runner는 해당 승인 규칙(`needs_approval`, `require_approval` 또는 이에 상응하는 호스티드 MCP 규칙)을 평가합니다.
-2. 해당 도구 호출에 대한 승인 결정이 이미 [`RunContextWrapper`][agents.run_context.RunContextWrapper]에 저장되어 있으면 Runner는 요청을 표시하지 않고 계속 진행합니다. 호출별 승인은 특정 호출 ID에 한정됩니다. 동일한 도구 식별자에 대한 향후 호출에도 같은 결정을 유지하려면 `always_approve=True` 또는 `always_reject=True`을 전달하세요.
-3. 승인 규칙에 따라 승인이 필요하지만 해당 도구 호출에 대한 결정이 저장되어 있지 않으면 실행이 일시 중지되고, `RunResult.interruptions`(또는 `RunResultStreaming.interruptions`)에 `agent.name`, `tool_name`, `arguments` 등의 세부 정보가 포함된 [`ToolApprovalItem`][agents.items.ToolApprovalItem] 항목이 담깁니다. 여기에는 핸드오프 이후 또는 중첩된 `Agent.as_tool()` 실행 내부에서 요청된 승인도 포함됩니다.
-4. `result.to_state()`을 사용해 결과를 `RunState`로 변환하고, `state.approve(...)` 또는 `state.reject(...)`를 호출한 다음, `Runner.run(agent, state)` 또는 `Runner.run_streamed(agent, state)`로 재개합니다. 여기서 `agent`는 해당 실행의 원래 최상위 에이전트입니다.
+1. 모델이 도구 호출을 생성하면 러너는 해당 승인 규칙(`needs_approval`, `require_approval` 또는 이에 해당하는 호스티드 MCP 규칙)을 평가합니다.
+2. 해당 도구 호출의 승인 결정이 이미 [`RunContextWrapper`][agents.run_context.RunContextWrapper]에 저장되어 있으면 러너는 확인을 요청하지 않고 계속 진행합니다. 호출별 승인은 특정 호출 ID로 범위가 한정됩니다. 동일한 도구 ID의 향후 호출에도 같은 결정을 유지하려면 `always_approve=True` 또는 `always_reject=True`을 전달합니다.
+3. 승인 규칙이 승인을 요구하고 해당 도구 호출에 대해 저장된 결정이 없으면 실행이 일시 중지되고, `RunResult.interruptions` 또는 `RunResultStreaming.interruptions`에 `agent.name`, `tool_name`, `arguments` 등의 세부 정보가 포함된 [`ToolApprovalItem`][agents.items.ToolApprovalItem] 항목이 저장됩니다. 여기에는 핸드오프 이후 또는 중첩된 `Agent.as_tool()` 실행 내부에서 요청된 승인도 포함됩니다.
+4. `result.to_state()`을 사용하여 결과를 `RunState`로 변환하고, `state.approve(...)` 또는 `state.reject(...)`를 호출한 다음, `Runner.run(agent, state)` 또는 `Runner.run_streamed(agent, state)`을 사용하여 재개합니다. 여기서 `agent`는 해당 실행의 원래 최상위 에이전트입니다.
 5. 재개된 실행은 중단된 지점부터 계속되며, 새로운 승인이 필요하면 이 흐름으로 다시 진입합니다.
 
-`ScriptedModel`로 승인과 거부를 모두 테스트하는 실행 가능한 예제는 [도구 승인 및 거부 테스트](testing.md#test-tool-approval-and-rejection)를 참조하세요.
+`ScriptedModel`을 사용하여 두 결정을 모두 테스트할 수 있는 실행 가능한 예제는 [도구 승인 및 거부 테스트](testing.md#test-tool-approval-and-rejection)를 참조하세요.
 
-`always_approve=True` 또는 `always_reject=True`로 생성된 지속 결정은 승인을 보유한 `RunContextWrapper`가 재사용되는 동안 계속 유효하며, 별도의 `Runner.run(...)` 또는 `Runner.run_streamed(...)` 호출 간에도 유지됩니다. 일반 애플리케이션 컨텍스트 객체를 새 실행에 전달하면 새로운 래퍼가 생성됩니다. 해당 객체만 재사용해서는 승인이 전달되지 않습니다. `RunState`도 지속 결정을 저장하므로, 나중에 일시 중지된 실행을 재개할 때 `state.to_string()` / `RunState.from_string(...)` 및 `state.to_json()` / `RunState.from_json(...)` 이후에도 유지됩니다.
+`always_approve=True` 또는 `always_reject=True`로 생성한 지속적 결정은 승인을 포함하는 `RunContextWrapper`가 재사용되는 동안 유지되며, 별도의 `Runner.run(...)` 또는 `Runner.run_streamed(...)` 호출 사이에서도 적용됩니다. 일반 애플리케이션 컨텍스트 객체를 새 실행에 전달하면 새로운 래퍼가 생성되므로, 해당 객체만 재사용해서는 승인이 이어지지 않습니다. `RunState`도 지속적 결정을 저장하므로, 나중에 일시 중지된 실행을 재개할 때 `state.to_string()` / `RunState.from_string(...)` 및 `state.to_json()` / `RunState.from_json(...)`을 거쳐도 결정이 유지됩니다.
 
-함수 도구에서 지속 결정은 승인을 요청한 에이전트에 한정됩니다. 다른 에이전트의 함수 도구는 이름이 같다는 이유만으로 결정을 상속하지 않습니다.
+호출 ID에 대한 명시적 결정은 도구의 기본값보다 우선합니다. 예를 들어 호출 A를 거부한 다음 `always_approve=True`를 사용하여 동일한 도구의 호출 B를 승인해도 호출 A는 계속 거부된 상태로 유지됩니다. 기본값을 다시 변경해도 두 결정은 그대로 유지됩니다.
 
-!!! warning "지속적인 Shell 및 파일 편집 결정은 에이전트에 한정되지 않음"
+함수 도구의 지속적 결정은 승인을 요청한 에이전트로 범위가 한정됩니다. 다른 에이전트의 함수 도구는 이름이 같다는 이유만으로 결정을 상속하지 않습니다.
 
-    로컬 [`ShellTool`][agents.tool.ShellTool] 및 [`ApplyPatchTool`][agents.tool.ApplyPatchTool]에서 지속 결정은 소유 에이전트, 실행기 또는 편집기가 아니라 도구 유형과 이름을 기준으로 일치합니다. 에이전트가 승인 상태를 공유하면 실행기나 편집기의 권한이 다르더라도 핸드오프 후 `always_approve=True` 결정이 유형과 이름이 같은 다른 에이전트의 도구에 적용될 수 있습니다. 기본 이름은 각각 `shell` 및 `apply_patch`입니다. 해당 지속 승인이 적용되면 SDK는 다시 요청하지 않으며 대상 도구의 `needs_approval` 정책이나 `on_approval` 콜백을 다시 평가하지도 않습니다. `always_reject=True` 결정도 같은 방식으로 공유됩니다.
+!!! warning "에이전트 범위에 한정되지 않는 지속적 셸 및 파일 편집 결정"
 
-    실행기나 편집기의 권한이 서로 다르면 호출별 결정을 사용하세요. `state.approve(interruption)` 또는 `state.reject(interruption)`를 호출하고, `always_approve` 및 `always_reject`는 기본값인 `False`로 유지하세요. 새로운 Shell 또는 파일 편집 호출마다 사람의 결정을 요구하려면 `needs_approval=True`도 설정하고 `on_approval`은 생략하세요. 호출별 결정은 기존 지속 결정을 지우지 않습니다.
+    로컬 [`ShellTool`][agents.tool.ShellTool] 및 [`ApplyPatchTool`][agents.tool.ApplyPatchTool]의 지속적 결정은 소유 에이전트, 실행기 또는 편집기가 아니라 도구 유형과 이름을 기준으로 일치합니다. 에이전트가 승인 상태를 공유하면 핸드오프 후 실행기나 편집기의 권한이 서로 다르더라도 `always_approve=True` 결정이 유형과 이름이 같은 다른 에이전트의 도구에 적용될 수 있습니다. 기본 이름은 각각 `shell` 및 `apply_patch`입니다. 이러한 지속적 승인이 적용되면 SDK는 다시 확인을 요청하거나 대상 도구의 `needs_approval` 정책 또는 `on_approval` 콜백을 재평가하지 않습니다. `always_reject=True` 결정도 같은 방식으로 공유됩니다.
 
-    다른 실행 권한으로 새 실행을 시작할 때는 승인을 보유한 래퍼를 재사용하지 말고 새로운 `RunContextWrapper`을 사용하세요. 기존 `RunState`를 재개하면 새 컨텍스트 객체나 래퍼를 전달하더라도 승인이 유지됩니다. 컨텍스트 재정의로 승인 상태가 초기화되지는 않습니다.
+    실행기나 편집기의 권한이 서로 다른 경우 호출별 결정을 사용합니다. `state.approve(interruption)` 또는 `state.reject(interruption)`를 호출하고 `always_approve` 및 `always_reject`은 기본값인 `False`로 유지합니다. 새로운 셸 또는 파일 편집 호출마다 사용자의 결정을 요구하려면 `needs_approval=True`도 설정하고 `on_approval`는 생략합니다. 호출별 결정은 기존의 지속적 결정을 제거하지 않습니다.
 
-[`HostedMCPTool`][agents.tool.HostedMCPTool]의 승인 요청에서 Agents SDK는 `server_label`과 도구 이름의 조합으로 지속 도구 결정을 식별합니다. 한 호스티드 MCP 서버의 `lookup_account`에 대한 항상 승인 결정은 다른 서버에 있는 같은 이름의 도구를 승인하지 않습니다. Agents SDK는 호스티드 MCP 승인 요청에 비어 있지 않은 두 식별 필드가 모두 포함된 경우에만 항상 승인 또는 항상 거부 결정을 유지합니다.
+    서로 다른 실행 권한으로 새 실행을 시작할 때는 승인을 보유한 래퍼를 재사용하지 말고 새로운 `RunContextWrapper`를 사용합니다. 기존 `RunState`을 재개하면 새 컨텍스트 객체나 래퍼를 전달하더라도 해당 승인이 유지됩니다. 컨텍스트 재정의로 승인 상태가 초기화되지는 않습니다.
 
-보류 중인 모든 승인을 한 번에 처리할 필요는 없습니다. `interruptions`에는 일반 함수 도구, 호스티드 MCP 승인, 중첩된 `Agent.as_tool()` 승인이 함께 포함될 수 있습니다. 일부 항목만 승인하거나 거부한 후 다시 실행하면 처리된 호출은 계속 진행될 수 있으며, 처리되지 않은 호출은 `interruptions`에 남아 실행을 다시 일시 중지합니다.
+[`HostedMCPTool`][agents.tool.HostedMCPTool]의 승인 요청에 대해 Agents SDK는 `server_label`과 도구 이름의 조합으로 지속적 도구 결정을 식별합니다. 한 호스티드 MCP 서버의 `lookup_account`에 대한 항상 승인 결정은 다른 서버에서 이름이 같은 도구를 승인하지 않습니다. Agents SDK는 호스티드 MCP 승인 요청에 비어 있지 않은 두 ID 필드가 모두 포함된 경우에만 항상 승인 또는 항상 거부 결정을 유지합니다.
+
+대기 중인 모든 승인을 한 번에 처리할 필요는 없습니다. `interruptions`에는 일반 함수 도구, 호스티드 MCP 승인, 중첩된 `Agent.as_tool()` 승인이 함께 포함될 수 있습니다. 일부 항목만 승인하거나 거부한 후 다시 실행하면 처리된 호출은 계속 진행되고, 처리되지 않은 호출은 `interruptions`에 남아 실행을 다시 일시 중지할 수 있습니다.
 
 ## 사용자 지정 거부 메시지 {#custom-rejection-messages}
 
-기본적으로 거부된 도구 호출은 SDK의 표준 거부 텍스트를 실행에 다시 반환합니다. 다음 두 계층에서 이 메시지를 사용자 지정할 수 있습니다.
+기본적으로 거부된 도구 호출은 SDK의 표준 거부 텍스트를 실행에 반환합니다. 다음 두 계층에서 이 메시지를 사용자 지정할 수 있습니다.
 
--   실행 전체 대체 메시지: [`RunConfig.tool_error_formatter`][agents.run.RunConfig.tool_error_formatter]을 설정하여 전체 실행의 승인 거부에 대해 모델에 표시되는 기본 메시지를 제어합니다.
--   호출별 재정의: 특정 거부된 도구 호출 하나에 다른 메시지를 표시하려면 `state.reject(...)`에 `rejection_message=...`을 전달합니다.
+-   실행 전체의 대체 메시지: [`RunConfig.tool_error_formatter`][agents.run.RunConfig.tool_error_formatter]을 설정하여 전체 실행에서 승인 거부 시 모델에 표시되는 기본 메시지를 제어합니다.
+-   호출별 재정의: 특정 거부된 도구 호출 하나에 다른 메시지를 표시하려면 `state.reject(...)`에 `rejection_message=...`를 전달합니다.
 
-둘 다 제공된 경우 호출별 `rejection_message`가 실행 전체 포매터보다 우선합니다.
+둘 다 제공된 경우 호출별 `rejection_message`이 실행 전체 포매터보다 우선합니다.
 
 ```python
 from agents import RunConfig, ToolErrorFormatterArgs
@@ -5390,27 +5403,27 @@ state.reject(
 )
 ```
 
-두 계층을 함께 보여 주는 전체 예시는 [`examples/agent_patterns/human_in_the_loop_custom_rejection.py`](https://github.com/openai/openai-agents-python/tree/main/examples/agent_patterns/human_in_the_loop_custom_rejection.py)을 참조하세요.
+두 계층을 함께 사용하는 전체 예제는 [`examples/agent_patterns/human_in_the_loop_custom_rejection.py`](https://github.com/openai/openai-agents-python/tree/main/examples/agent_patterns/human_in_the_loop_custom_rejection.py)를 참조하세요.
 
 ## 자동 승인 결정 {#automatic-approval-decisions}
 
-수동 `interruptions`이 가장 일반적인 패턴이지만 유일한 방법은 아닙니다.
+수동 `interruptions`은 가장 일반적인 패턴이지만 유일한 방식은 아닙니다.
 
--   로컬 [`ShellTool`][agents.tool.ShellTool] 및 [`ApplyPatchTool`][agents.tool.ApplyPatchTool]은 `on_approval`를 사용하여 코드에서 즉시 승인하거나 거부할 수 있습니다.
--   [`HostedMCPTool`][agents.tool.HostedMCPTool]은 `on_approval_request`과 함께 `tool_config={"require_approval": "always"}`을 사용하여 동일한 방식으로 프로그래밍 방식의 결정을 내릴 수 있습니다.
--   일반 [`function_tool`][agents.tool.function_tool] 도구 및 [`Agent.as_tool()`][agents.agent.Agent.as_tool]은 이 페이지의 수동 인터럽션(중단 처리) 흐름을 사용합니다.
+-   로컬 [`ShellTool`][agents.tool.ShellTool] 및 [`ApplyPatchTool`][agents.tool.ApplyPatchTool]은 `on_approval`을 사용하여 코드에서 즉시 승인하거나 거부할 수 있습니다.
+-   [`HostedMCPTool`][agents.tool.HostedMCPTool]는 `on_approval_request`와 함께 `tool_config={"require_approval": "always"}`을 사용하여 같은 방식으로 프로그래밍 방식의 결정을 내릴 수 있습니다.
+-   일반 [`function_tool`][agents.tool.function_tool] 도구 및 [`Agent.as_tool()`][agents.agent.Agent.as_tool]은 이 페이지의 수동 인터럽션 흐름을 사용합니다.
 
-이러한 콜백이 결정을 반환하면 사람의 응답을 기다리기 위해 일시 중지하지 않고 실행이 계속됩니다. Realtime 및 음성 세션 API는 [Realtime 가이드](realtime/guide.md)의 승인 흐름을 참조하세요.
+이러한 콜백이 결정을 반환하면 사용자의 응답을 기다리기 위해 일시 중지하지 않고 실행이 계속됩니다. Realtime 및 음성 세션 API는 [Realtime 가이드](realtime/guide.md)의 승인 흐름을 참조하세요.
 
 ## 스트리밍 및 세션 {#streaming-and-sessions}
 
-동일한 인터럽션(중단 처리) 흐름이 스트리밍 실행에서도 작동합니다. 스트리밍 실행이 일시 중지된 후에는 반복자가 완료될 때까지 [`RunResultStreaming.stream_events()`][agents.result.RunResultStreaming.stream_events]을 계속 소비하고, [`RunResultStreaming.interruptions`][agents.result.RunResultStreaming.interruptions]을 검사하여 처리한 다음, 재개된 출력도 계속 스트리밍하려면 [`Runner.run_streamed(...)`][agents.run.Runner.run_streamed]로 재개하세요. 이 패턴의 스트리밍 버전은 [스트리밍](streaming.md)을 참조하세요.
+동일한 인터럽션 흐름이 스트리밍 실행에서도 작동합니다. 스트리밍 실행이 일시 중지된 후 반복자가 종료될 때까지 [`RunResultStreaming.stream_events()`][agents.result.RunResultStreaming.stream_events]를 계속 소비하고, [`RunResultStreaming.interruptions`][agents.result.RunResultStreaming.interruptions]를 검사하여 처리한 다음, 재개된 출력도 계속 스트리밍하려면 [`Runner.run_streamed(...)`][agents.run.Runner.run_streamed]로 재개합니다. 이 패턴의 스트리밍 버전은 [스트리밍](streaming.md)을 참조하세요.
 
-세션도 사용하고 있다면 `RunState`에서 재개할 때 동일한 세션 인스턴스를 계속 전달하거나, 동일한 세션 ID와 백업 저장소로 구성된 다른 세션 객체를 전달하세요. 그러면 재개된 턴이 동일하게 저장된 대화 기록에 추가됩니다. 세션 수명 주기의 자세한 내용은 [세션](sessions/index.md)을 참조하세요.
+세션도 사용 중이라면 `RunState`에서 재개할 때 동일한 세션 인스턴스를 계속 전달하거나, 동일한 세션 ID와 백업 스토리지를 사용하도록 구성된 다른 세션 객체를 전달합니다. 그러면 재개된 턴이 동일하게 저장된 대화 기록에 추가됩니다. 세션 수명 주기의 자세한 내용은 [세션](sessions/index.md)을 참조하세요.
 
 ## 예제: 일시 중지, 승인, 재개 {#example-pause-approve-resume}
 
-아래 코드 조각은 JavaScript HITL 가이드와 같은 흐름을 보여 줍니다. 도구에 승인이 필요하면 실행을 일시 중지하고, 상태를 디스크에 유지하고, 다시 불러온 뒤 결정을 수집한 후 재개합니다.
+아래 스니펫은 JavaScript HITL 가이드와 같은 흐름을 보여 줍니다. 도구에 승인이 필요하면 실행을 일시 중지하고, 상태를 디스크에 저장한 후 다시 불러와 결정을 수집한 다음 재개합니다.
 
 ```python
 import asyncio
@@ -5475,65 +5488,67 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-이 예제에서 `prompt_approval`는 `input()`를 사용하고 `run_in_executor(...)`으로 실행되므로 동기식입니다. 승인 소스가 이미 비동기식인 경우(예: HTTP 요청 또는 비동기 데이터베이스 쿼리) `async def` 함수를 사용하고 이를 직접 `await`할 수 있습니다.
+이 예제에서 `prompt_approval`는 `input()`을 사용하고 `run_in_executor(...)`로 실행되므로 동기식입니다. 승인 소스가 이미 비동기식인 경우(예: HTTP 요청 또는 비동기 데이터베이스 쿼리) `async def` 함수를 사용하고 직접 `await`할 수 있습니다.
 
-승인을 위해 일시 중지될 수 있는 실행에서 스트리밍을 사용하려면 `Runner.run_streamed`를 호출하고, 완료될 때까지 `result.stream_events()`을 소비한 다음, 위에 표시된 것과 동일한 `result.to_state()` 및 재개 단계를 따르세요.
+승인으로 인해 일시 중지될 수 있는 실행에서 스트리밍을 사용하려면 `Runner.run_streamed`을 호출하고 완료될 때까지 `result.stream_events()`를 소비한 다음, 위에 표시된 것과 동일한 `result.to_state()` 및 재개 단계를 따릅니다.
 
-## 저장소 패턴 및 예제 {#repository-patterns-and-examples}
+## 리포지토리 패턴 및 예제 {#repository-patterns-and-examples}
 
-- **스트리밍 승인**: `examples/agent_patterns/human_in_the_loop_stream.py`는 `stream_events()`을 모두 소비한 다음, `Runner.run_streamed(agent, state)`로 재개하기 전에 보류 중인 도구 호출을 승인하는 방법을 보여 줍니다.
-- **사용자 지정 거부 텍스트**: `examples/agent_patterns/human_in_the_loop_custom_rejection.py`는 승인이 거부될 때 실행 수준의 `tool_error_formatter`과 호출별 `rejection_message` 재정의를 조합하는 방법을 보여 줍니다.
-- **도구로 사용되는 에이전트의 승인**: `Agent.as_tool(..., needs_approval=...)`은 위임된 에이전트 작업에 검토가 필요할 때 동일한 인터럽션(중단 처리) 흐름을 적용합니다. 중첩된 인터럽션(중단 처리)도 외부 실행에 계속 표시되므로, 중첩 에이전트가 아니라 원래의 최상위 에이전트를 재개하세요.
-- **로컬 Shell 및 apply_patch 도구**: `ShellTool` 및 `ApplyPatchTool`도 `needs_approval`을 지원합니다. 호출별 결정에는 `state.approve(interruption)` 또는 `state.reject(interruption)`을 사용하세요. `always_approve=True` 및 `always_reject=True` 옵션은 결정을 `RunContextWrapper` 및 `RunState`에 유지합니다. 이러한 옵션을 사용하기 전에 [승인 범위 경고](#how-the-approval-flow-works)를 검토하세요. 콜백 내부에서 승인을 처리하려면 `on_approval`을 제공하세요. `examples/tools/shell.py`는 기본적으로 Operator에게 입력을 요청하는 대화형 콜백을 보여 줍니다. 기존 승인 결정이 없는 Shell 호출을 자동으로 거부하려면 `ShellTool`에서 `needs_approval=True` 및 `on_approval=lambda _context, _item: {"approve": False, "reason": "Disabled by policy"}`을 설정하세요. 대신 애플리케이션에서 일시 중지된 실행을 검토하도록 하려면 인터럽션(중단 처리)을 처리하세요(`examples/tools/shell_human_in_the_loop.py` 참조). 호스티드 Shell 환경은 `needs_approval` 또는 `on_approval`를 지원하지 않습니다. [도구 가이드](tools.md)를 참조하세요.
-- **로컬 MCP 서버**: MCP 도구 호출을 제한하려면 `MCPServerStdio` / `MCPServerSse` / `MCPServerStreamableHttp`에서 `require_approval`을 사용하세요(`examples/mcp/get_all_mcp_tools_example/main.py` 및 `examples/mcp/tool_filter_example/main.py` 참조).
-- **호스티드 MCP 서버**: HITL을 강제하려면 `HostedMCPTool`에서 `tool_config={"require_approval": "always"}`를 설정하고, 선택적으로 자동 승인 또는 거부를 위한 `on_approval_request`를 제공하세요(`examples/hosted_mcp/human_in_the_loop.py` 및 `examples/hosted_mcp/on_approval.py` 참조). 신뢰할 수 있는 서버에는 `"never"`을 사용하세요(`examples/hosted_mcp/simple.py`).
-- **세션 및 메모리**: 턴 간 대화 기록을 유지하려면 `Runner.run`에 세션을 전달하고, 일시 중지된 실행을 재개할 때 승인 결정을 유지하려면 `RunState`을 사용하세요. SQLite 및 OpenAI Conversations 세션 변형은 `examples/memory/memory_session_hitl_example.py` 및 `examples/memory/openai_session_hitl_example.py`에 있습니다.
-- **실시간 에이전트**: Realtime 데모는 `RealtimeSession`에서 `approve_tool_call` / `reject_tool_call`를 통해 도구 호출을 승인하거나 거부하는 WebSocket 메시지를 제공합니다. 서버 측 핸들러는 `examples/realtime/app/server.py`을, API 인터페이스는 [Realtime 가이드](realtime/guide.md#tool-approvals)를 참조하세요.
+- **스트리밍 승인**: `examples/agent_patterns/human_in_the_loop_stream.py`에서는 `stream_events()`를 모두 소비한 다음, `Runner.run_streamed(agent, state)`으로 재개하기 전에 대기 중인 도구 호출을 승인하는 방법을 보여 줍니다.
+- **사용자 지정 거부 텍스트**: `examples/agent_patterns/human_in_the_loop_custom_rejection.py`에서는 승인이 거부될 때 실행 수준의 `tool_error_formatter`과 호출별 `rejection_message` 재정의를 결합하는 방법을 보여 줍니다.
+- **에이전트 도구 승인**: `Agent.as_tool(..., needs_approval=...)`에서는 위임된 에이전트 작업에 검토가 필요할 때 동일한 인터럽션 흐름을 적용합니다. 중첩된 인터럽션도 외부 실행에 표시되므로 중첩 에이전트가 아니라 원래 최상위 에이전트를 재개합니다.
+- **로컬 셸 및 apply_patch 도구**: `ShellTool` 및 `ApplyPatchTool`도 `needs_approval`을 지원합니다. 호출별 결정에는 `state.approve(interruption)` 또는 `state.reject(interruption)`를 사용합니다. `always_approve=True` 및 `always_reject=True` 옵션은 `RunContextWrapper` 및 `RunState`에 결정을 유지합니다. 이러한 옵션을 사용하기 전에 [승인 범위 경고](#how-the-approval-flow-works)를 검토하세요. 콜백 내부에서 승인을 처리하려면 `on_approval`을 제공합니다. `examples/tools/shell.py`에서는 기본적으로 운영자에게 확인을 요청하는 대화형 콜백을 보여 줍니다. 기존 승인 결정이 없는 셸 호출을 자동으로 거부하려면 `ShellTool`에서 `needs_approval=True` 및 `on_approval=lambda _context, _item: {"approve": False, "reason": "Disabled by policy"}`을 설정합니다. 애플리케이션이 일시 중지된 실행을 검토하도록 하려면 인터럽션을 처리합니다(`examples/tools/shell_human_in_the_loop.py` 참조). 호스티드 셸 환경은 `needs_approval` 또는 `on_approval`을 지원하지 않습니다. [도구 가이드](tools.md)를 참조하세요.
+- **로컬 MCP 서버**: MCP 도구 호출을 제어하려면 `MCPServerStdio` / `MCPServerSse` / `MCPServerStreamableHttp`에서 `require_approval`을 사용합니다(`examples/mcp/get_all_mcp_tools_example/main.py` 및 `examples/mcp/tool_filter_example/main.py` 참조).
+- **호스티드 MCP 서버**: HITL을 강제하려면 `HostedMCPTool`에서 `tool_config={"require_approval": "always"}`를 설정하고, 선택적으로 자동 승인 또는 거부를 위한 `on_approval_request`을 제공합니다(`examples/hosted_mcp/human_in_the_loop.py` 및 `examples/hosted_mcp/on_approval.py` 참조). 신뢰할 수 있는 서버에는 `"never"`를 사용합니다(`examples/hosted_mcp/simple.py`).
+- **세션 및 메모리**: 턴 간 대화 기록을 유지하려면 세션을 `Runner.run`에 전달하고, 일시 중지된 실행을 재개할 때 승인 결정을 유지하려면 `RunState`를 사용합니다. SQLite 및 OpenAI Conversations 세션 변형은 `examples/memory/memory_session_hitl_example.py` 및 `examples/memory/openai_session_hitl_example.py`에 있습니다.
+- **실시간 에이전트**: 실시간 데모는 `RealtimeSession`에서 `approve_tool_call` / `reject_tool_call`을 통해 도구 호출을 승인하거나 거부하는 WebSocket 메시지를 제공합니다. 서버 측 핸들러는 `examples/realtime/app/server.py`을, API 인터페이스는 [Realtime 가이드](realtime/guide.md#tool-approvals)를 참조하세요.
 
-## 장기 실행 승인 {#long-running-approvals}
+## 장기 승인 {#long-running-approvals}
 
-`RunState`은 지속성을 고려하여 설계되었습니다. 보류 중인 작업을 데이터베이스나 큐에 저장하려면 `state.to_json()` 또는 `state.to_string()`를 사용하고, 나중에 다시 생성하려면 `RunState.from_json(...)` 또는 `RunState.from_string(...)`을 사용하세요.
+`RunState`은 지속 가능하도록 설계되었습니다. `state.to_json()` 또는 `state.to_string()`을 사용하여 대기 중인 작업을 데이터베이스나 큐에 저장하고, 나중에 `RunState.from_json(...)` 또는 `RunState.from_string(...)`을 사용하여 다시 생성합니다.
 
 ### 서버의 승인 상태 유지 {#keep-approval-state-on-the-server}
 
-직렬화된 `RunState`에는 승인 결정, 보류 중인 도구 호출, 도구 인수를 비롯한 실행 상태가 포함됩니다. SDK는 이 상태를 복원하지만, `RunState.from_json()` 및 `RunState.from_string()`는 스냅샷이나 이를 제출한 사람을 인증하지 않습니다. 신뢰할 수 있는 저장소의 스냅샷 또는 애플리케이션이 전체 무결성과 소유권을 확인한 스냅샷만 역직렬화하세요. 스키마 검사나 도구 호출 지문으로는 스냅샷을 인증할 수 없습니다.
+직렬화된 `RunState`에는 승인 결정, 대기 중인 도구 호출, 도구 인수를 비롯한 실행 상태가 포함됩니다. SDK는 이 상태를 복원하지만 `RunState.from_json()` 및 `RunState.from_string()`은 스냅샷이나 이를 제출한 사용자를 인증하지 않습니다. 신뢰할 수 있는 스토리지의 스냅샷 또는 애플리케이션에서 전체 무결성과 소유권을 검증한 스냅샷만 역직렬화하세요. 스키마 검사나 도구 호출 지문만으로는 스냅샷을 인증할 수 없습니다.
 
-브라우저 또는 모바일 승인 인터페이스에서는 전체 스냅샷을 애플리케이션이 제어하는 서버 저장소에 보관하세요. 검토자에게는 해당 검토자가 볼 권한이 있는 도구 세부 정보와 보류 중인 결정에 대한 불투명 식별자만 보내세요. 도구 이름과 인수는 신뢰할 수 없는 표시 콘텐츠로 취급하고, HTML로 렌더링할 때 이스케이프하세요.
+브라우저 또는 모바일 승인 인터페이스에서는 전체 스냅샷을 애플리케이션이 제어하는 서버 스토리지에 보관합니다. 검토자에게는 해당 검토자가 볼 권한이 있는 도구 세부 정보와 대기 중인 결정의 불투명한 식별자만 전송합니다. 도구 이름과 인수는 신뢰할 수 없는 표시 콘텐츠로 취급하고 HTML로 렌더링할 때 이스케이프합니다.
 
 결정이 도착하면 서버는 다음을 수행해야 합니다.
 
-1. 애플리케이션의 세션 또는 인증 미들웨어를 사용하여 검토자를 인증합니다. 승인 요청 본문에서 검토자의 신원을 가져오지 마세요.
-2. 해당 검토자가 저장된 실행 및 선택된 보류 중인 호출에 조치를 취할 권한이 있는지 확인합니다. 실행 ID 또는 결정 ID를 보유하고 있다는 사실만으로 권한이 부여되지는 않습니다.
-3. 제출된 결정 식별자와 불리언 결정을 서버에 저장된 보류 중인 요청과 대조하여 검증합니다. 서버 소유 스냅샷을 불러오고 `state.get_interruptions()`를 사용해 보류 중인 항목을 가져오세요. 클라이언트에서 대체 도구 호출, 인수, 승인 레코드 또는 직렬화된 상태를 받지 마세요.
-4. 서버 소유 항목에 `state.approve(...)` 또는 `state.reject(...)`을 적용한 다음 실행을 재개합니다. 동시 제출이나 재전송된 제출이 동일한 스냅샷을 두 번 재개하지 못하도록 보류 중인 각 요청의 소비를 저장소와 조율하세요. 공유 저장소에서는 재개된 실행을 시작하기 전에 소유자를 확인하는 원자적 전환을 사용하세요.
+1. 애플리케이션의 세션 또는 인증 미들웨어를 사용하여 검토자를 인증합니다. 승인 요청 본문에서 검토자의 ID를 가져오지 마세요.
+2. 해당 검토자에게 저장된 실행과 선택된 대기 중 호출에 대해 조치할 권한이 있는지 확인합니다. 실행 ID 또는 결정 ID를 보유하고 있다는 사실만으로 권한이 부여되지는 않습니다.
+3. 제출된 결정 식별자와 불리언 결정을 서버에 저장된 대기 중 요청과 대조하여 검증합니다. 서버 소유의 스냅샷을 로드하고 `state.get_interruptions()`을 사용하여 대기 중 항목을 가져옵니다. 클라이언트가 제공한 대체 도구 호출, 인수, 승인 레코드 또는 직렬화된 상태를 수락하지 마세요.
+4. 서버 소유 항목에 `state.approve(...)` 또는 `state.reject(...)`를 적용한 다음 실행을 재개합니다. 동시 제출이나 재전송된 제출로 인해 동일한 스냅샷이 두 번 재개되지 않도록 대기 중인 각 요청의 소비를 스토리지와 조정합니다. 공유 스토리지에서는 재개된 실행을 시작하기 전에 소유자를 확인하는 원자적 상태 전환을 사용합니다.
 
-[서버 측 승인 예제](https://github.com/openai/openai-agents-python/blob/main/examples/agent_patterns/human_in_the_loop_server.py)는 CLI 클라이언트 시뮬레이션과 단일 프로세스의 단일 이벤트 루프로 제한된 저장소를 사용하여 이 패턴을 보여 줍니다. 이 예제에서는 배치의 보류 중인 모든 호출에 대해 각각 하나의 결정이 필요합니다. 역직렬화 및 재개된 실행 전에 요청을 소비하므로 실패와 취소가 발생해도 요청이 소비됩니다. 프로덕션 애플리케이션은 인증, 요청 보호, 저장소 보존, 재시도 전에 도구의 부수 효과를 조정하는 복구 기능을 제공해야 합니다. 이 예제는 배포 가능한 HTTP 서비스가 아닙니다.
+[서버 측 승인 예제](https://github.com/openai/openai-agents-python/blob/main/examples/agent_patterns/human_in_the_loop_server.py)는 CLI 클라이언트 시뮬레이션과 단일 프로세스의 하나의 이벤트 루프로 제한된 스토어를 사용하여 이 패턴을 보여 줍니다. 이 예제에서는 배치의 대기 중인 모든 호출에 대해 각각 하나의 결정이 필요합니다. 예제는 역직렬화 및 재개된 실행 전에 요청을 소비하므로 실패와 취소가 발생해도 요청이 소비됩니다. 프로덕션 애플리케이션에서는 인증, 요청 보호, 스토리지 보존 및 재시도 전에 도구 부작용을 조정하는 복구 기능을 제공해야 합니다. 이 예제는 배포 가능한 HTTP 서비스가 아닙니다.
 
-`context`을 `context_override`로 교체하거나, `strict_context=True`을 설정하거나, 직렬화된 승인 레코드만 제거해도 신뢰할 수 없는 스냅샷이 안전해지지는 않습니다. 다른 필드가 여전히 재개된 실행을 제어하기 때문입니다. 애플리케이션이 전체 스냅샷을 클라이언트를 통해 전송하는 경우, 역직렬화 전에 무결성을 검증하고 권한이 있는 사용자 및 실행에 바인딩하며 재전송을 방지해야 합니다. 이러한 검증은 스냅샷을 암호화하거나 클라이언트에서 그 내용을 숨기지 않습니다.
+`context`을 `context_override`로 바꾸거나, `strict_context=True`를 설정하거나, 직렬화된 승인 레코드만 제거해도 신뢰할 수 없는 스냅샷이 안전해지지는 않습니다. 다른 필드도 재개된 실행을 계속 제어합니다. 애플리케이션이 전체 스냅샷을 클라이언트를 통해 전송한다면 역직렬화하기 전에 무결성을 검증하고, 권한을 부여받은 사용자 및 실행에 연결하며, 재전송을 방지해야 합니다. 이러한 검증은 스냅샷을 암호화하거나 그 내용을 클라이언트로부터 숨기지 않습니다.
 
-### 비정상 종료 후 복구 {#recovering-after-a-crash}
+### 충돌 후 복구 {#recovering-after-a-crash}
 
-도구 호출을 승인하면 해당 호출을 실행할 수 있지만, 정확히 한 번만 실행된다는 보장은 없습니다. 도구가 외부 작업을 수행한 뒤 애플리케이션이 업데이트된 실행 상태를 저장하기 전에 프로세스가 중단되면, 승인이 기록된 이전 스냅샷에서 재개할 때 도구가 다시 실행될 수 있습니다. 예를 들어 저장된 스냅샷에 결제 결과가 기록되어 있지 않아도 결제는 이미 완료되었을 수 있습니다.
+승인은 도구 호출의 실행을 허용하지만 정확히 한 번만 실행된다고 보장하지는 않습니다. 도구가 외부 작업을 수행한 후 애플리케이션이 업데이트된 실행 상태를 저장하기 전에 프로세스가 중지되면, 이전에 승인된 스냅샷에서 재개할 때 도구가 다시 실행될 수 있습니다. 예를 들어 저장된 스냅샷에 결제 결과 기록이 없어도 결제가 완료되었을 수 있습니다.
 
-중요한 부수 효과를 일으키는 도구의 경우, 애플리케이션은 논리적 작업마다 고정된 멱등성 키를 할당하고 그 키를 사용해 중복 처리를 원자적으로 방지하는 대상 시스템에 전달해야 합니다. 재시도할 때는 같은 키와 작업 매개변수를 다시 사용하고 대상 시스템의 키 보존 기간과 재시도 규칙을 따르세요. 승인 결정이나 로컬 완료 플래그만으로는 외부 작업의 수행과 실행 상태 저장을 하나의 원자적 작업으로 묶을 수 없습니다.
+중대한 부작용이 있는 도구의 경우 애플리케이션은 각 논리적 작업에 안정적인 멱등성 키를 할당하고, 중복 효과를 원자적으로 방지하는 대상에 해당 키를 전달해야 합니다. 재시도할 때 동일한 키와 작업 매개변수를 재사용하고 대상의 키 보존 기간 및 재시도 규칙을 준수합니다. 승인 결정이나 로컬 완료 플래그만으로는 외부 작업과 저장된 실행 상태를 하나의 원자적 작업으로 만들 수 없습니다.
 
-대상 시스템에서 멱등성을 보장하지 않거나 그 보장이 만료되었다면 재시도하기 전에 대상 시스템과 처리 결과를 대조하세요. 일반적인 조회에서 결과가 나오지 않았다고 해서 안전하게 재시도할 수 있는 것은 아닙니다. 조회 결과 반영이 늦어지거나 이전 요청이 나중에 완료될 수 있기 때문입니다. 신뢰할 수 있는 기록과 대조하여 이전 시도에서 작업이 수행되지 않았고 앞으로도 수행될 가능성이 없음을 확인한 경우에만 재시도하세요. 결과가 여전히 불확실하면 애플리케이션은 결과를 알 수 없음으로 기록하고 자동으로 다시 실행하지 않아야 합니다.
+대상에서 강제하는 멱등성을 사용할 수 없거나 더 이상 유효하지 않다면 재시도 전에 대상과 결과를 조정합니다. 일반 조회에서 결과가 없다고 해서 재시도가 안전하다는 의미는 아닙니다. 읽기가 지연될 수 있고 이전 요청이 여전히 완료될 수도 있습니다. 권위 있는 조정을 통해 이전 시도에서 작업을 수행하지 않았고 앞으로도 수행될 수 없음이 확인된 경우에만 재시도합니다. 결과가 여전히 불확실하면 애플리케이션은 이를 알 수 없음으로 기록하고 자동 재실행을 피해야 합니다.
 
 ### 직렬화 옵션 {#serialization-options}
 
 유용한 직렬화 옵션은 다음과 같습니다.
 
 -   `context_serializer`: 매핑이 아닌 컨텍스트 객체의 직렬화 방식을 사용자 지정합니다.
--   `context_deserializer`: `RunState.from_json(...)` 또는 `RunState.from_string(...)`로 상태를 불러올 때 매핑이 아닌 컨텍스트 객체를 다시 구성합니다.
-- `strict_context=True`: 컨텍스트가 이미 매핑이거나 `context_serializer`을 제공하지 않으면 직렬화에 실패하며, 컨텍스트가 이미 매핑이거나 `context_deserializer`을 제공하지 않으면 역직렬화에 실패합니다.
-- `context_override`: 상태를 불러올 때 직렬화된 컨텍스트를 교체합니다. 원래 컨텍스트 객체를 복원하지 않으려는 경우 유용하지만, 이미 직렬화된 페이로드에서 해당 컨텍스트를 제거하지는 않습니다.
-- `include_tracing_api_key=True`: 재개된 작업이 동일한 자격 증명으로 트레이스를 계속 내보내야 할 때 직렬화된 트레이스 페이로드에 트레이싱 API 키를 포함합니다.
+-   `context_deserializer`: `RunState.from_json(...)` 또는 `RunState.from_string(...)`으로 상태를 로드할 때 매핑이 아닌 컨텍스트 객체를 다시 빌드합니다.
+- `strict_context=True`: 컨텍스트가 이미 매핑이거나 `context_serializer`을 제공한 경우가 아니면 직렬화에 실패하며, 컨텍스트가 이미 매핑이거나 `context_deserializer`를 제공한 경우가 아니면 역직렬화에 실패합니다.
+- `context_override`: 상태를 로드할 때 직렬화된 컨텍스트를 교체합니다. 원래 컨텍스트 객체를 복원하지 않으려는 경우 유용하지만, 이미 직렬화된 페이로드에서 해당 컨텍스트를 제거하지는 않습니다.
+- `include_tracing_api_key=True`: 재개된 작업에서 동일한 자격 증명으로 트레이스를 계속 내보내야 하는 경우 직렬화된 트레이스 페이로드에 트레이싱 API 키를 포함합니다.
 
-직렬화된 실행 상태에는 애플리케이션 컨텍스트뿐 아니라 승인, 사용량, 직렬화된 `tool_input`, 중첩된 Agents-as-tools 재개, 트레이스 메타데이터, 서버에서 관리하는 대화 설정 등의 SDK 관리 런타임 메타데이터가 포함됩니다. 직렬화된 상태를 저장하거나 전송하려면 `RunContextWrapper.context`을 영구 데이터로 취급하고, 의도적으로 상태와 함께 전달하려는 경우가 아니라면 비밀 정보를 넣지 마세요.
+직렬화된 실행 상태에는 애플리케이션 컨텍스트뿐 아니라 승인, 사용량, 직렬화된 `tool_input`, 중첩된 에이전트 도구 재개, 트레이스 메타데이터, 서버 관리 대화 설정 등 SDK가 관리하는 런타임 메타데이터도 포함됩니다. 직렬화된 상태를 저장하거나 전송할 계획이라면 `RunContextWrapper.context`을 영구 저장 데이터로 취급하고, 상태와 함께 의도적으로 전달하려는 경우가 아니라면 비밀 정보를 넣지 마세요.
 
-## 보류 중인 작업의 버전 관리 {#versioning-pending-tasks}
+## 대기 중인 작업의 버전 관리 {#versioning-pending-tasks}
 
-승인이 장시간 보류될 수 있다면 직렬화된 상태와 함께 에이전트 정의 또는 SDK의 버전 표시자를 저장하세요. 그러면 모델, 프롬프트 또는 도구 정의가 변경될 때 비호환성을 방지하도록 역직렬화를 일치하는 코드 경로로 라우팅할 수 있습니다.
+승인이 장시간 대기할 수 있다면 직렬화된 상태와 함께 에이전트 정의 또는 SDK의 버전 마커를 저장합니다. 그러면 모델, 프롬프트 또는 도구 정의가 변경될 때 비호환성을 방지하도록 일치하는 코드 경로로 역직렬화를 라우팅할 수 있습니다.
+
+롤링 업그레이드 중에는 새 작성기를 활성화하기 전에 체크포인트를 읽는 워커를 업데이트하거나, 호환되는 워커로 체크포인트를 라우팅합니다. 예를 들어 SDK `0.26.2`는 `0.26.1`의 스키마 `1.22`를 읽을 수 있지만, `0.26.2`을 사용한 모든 저장은 승인을 변경하지 않고 이전 체크포인트를 로드하고 저장하는 경우에도 스키마 `1.26`을 기록합니다. `0.26.1`로 롤백하면 해당 워커는 새로 저장된 체크포인트를 재개할 수 없습니다.
 
 ================
 File: docs/ko/index.md
@@ -7048,11 +7063,11 @@ search:
 ---
 # 에이전트 실행
 
-[`Runner`][agents.run.Runner] 클래스를 통해 에이전트를 실행할 수 있습니다. 다음 세 가지 옵션이 있습니다.
+[`Runner`][agents.run.Runner] 클래스를 통해 에이전트를 실행할 수 있습니다. 다음 3가지 옵션이 있습니다.
 
-1. [`Runner.run()`][agents.run.Runner.run]은 비동기로 실행되며 [`RunResult`][agents.result.RunResult]를 반환합니다.
-2. [`Runner.run_sync()`][agents.run.Runner.run_sync]는 동기 메서드이며 내부적으로 `.run()`을 실행합니다.
-3. [`Runner.run_streamed()`][agents.run.Runner.run_streamed]는 비동기로 실행되며 [`RunResultStreaming`][agents.result.RunResultStreaming]을 반환합니다. LLM을 스트리밍 모드로 호출하고 이벤트가 수신되는 대로 스트리밍합니다.
+1. [`Runner.run()`][agents.run.Runner.run]: 비동기로 실행되며 [`RunResult`][agents.result.RunResult]를 반환합니다.
+2. [`Runner.run_sync()`][agents.run.Runner.run_sync]: 동기 메서드이며 내부적으로 `.run()`를 실행합니다.
+3. [`Runner.run_streamed()`][agents.run.Runner.run_streamed]: 비동기로 실행되며 [`RunResultStreaming`][agents.result.RunResultStreaming]을 반환합니다. LLM을 스트리밍 모드로 호출하고, 이벤트가 수신되는 대로 스트리밍합니다.
 
 ```python
 from agents import Agent, Runner
@@ -7068,9 +7083,9 @@ async def main():
     # Infinite loop's dance
 ```
 
-자세한 내용은 [결과 가이드](results.md)를 참고하세요.
+자세한 내용은 [결과 가이드](results.md)를 참조하세요.
 
-## Runner 수명 주기 및 구성 {#runner-lifecycle-and-configuration}
+## 러너 수명 주기 및 구성 {#runner-lifecycle-and-configuration}
 
 ### 에이전트 루프 {#the-agent-loop}
 
@@ -7080,34 +7095,34 @@ async def main():
 -   OpenAI Responses API 형식의 입력 항목 목록
 -   일시 중지된 실행이나 `cancel(mode="after_turn")`로 중단된 실행을 재개할 때 사용하는 [`RunState`][agents.run_state.RunState]. 상태에는 [다음 재개 모델 호출을 위해 준비된 입력](results.md#add-input-before-resuming)도 포함될 수 있습니다.
 
-그런 다음 Runner는 다음 루프를 실행합니다.
+그러면 러너가 다음 루프를 실행합니다.
 
-1. 현재 입력을 사용해 현재 에이전트의 LLM을 호출합니다.
+1. 현재 입력을 사용하여 현재 에이전트의 LLM을 호출합니다.
 2. LLM이 출력을 생성합니다.
-    1. Runner가 LLM 출력을 최종 출력으로 분류하면 루프가 종료되고 결과를 반환합니다.
+    1. 러너가 LLM 출력을 최종 출력으로 분류하면 루프가 종료되고 결과를 반환합니다.
     2. LLM이 핸드오프를 요청하면 현재 에이전트와 입력을 업데이트하고 루프를 다시 실행합니다.
     3. LLM이 도구 호출을 생성하면 해당 도구 호출을 실행하고 결과를 추가한 후 루프를 다시 실행합니다.
-3. 전달된 `max_turns`을 초과하면 [`MaxTurnsExceeded`][agents.exceptions.MaxTurnsExceeded] 예외가 발생합니다. 이 턴 제한을 비활성화하려면 `max_turns=None`을 전달합니다.
+3. 전달된 `max_turns`를 초과하면 [`MaxTurnsExceeded`][agents.exceptions.MaxTurnsExceeded] 예외가 발생합니다. 이 턴 제한을 비활성화하려면 `max_turns=None`를 전달하세요.
 
 !!! note
 
-    LLM 출력이 "최종 출력"으로 간주되는 조건은 원하는 유형의 텍스트 출력을 생성하고 도구 호출이 없는 것입니다.
+    LLM 출력이 "최종 출력"으로 간주되는 기준은 원하는 유형의 텍스트 출력을 생성하고 도구 호출이 없는 것입니다.
 
 ### 스트리밍 {#streaming}
 
-스트리밍을 사용하면 LLM이 실행되는 동안 스트리밍 이벤트도 수신할 수 있습니다. 스트림이 완료되면 [`RunResultStreaming`][agents.result.RunResultStreaming]에 새로 생성된 모든 출력을 포함한 실행의 전체 정보가 담깁니다. 스트리밍 이벤트에는 `.stream_events()`을 호출할 수 있습니다. 자세한 내용은 [스트리밍 가이드](streaming.md)를 참고하세요.
+스트리밍을 사용하면 LLM이 실행되는 동안 스트리밍 이벤트도 수신할 수 있습니다. 스트림이 완료되면 [`RunResultStreaming`][agents.result.RunResultStreaming]에 새로 생성된 모든 출력을 포함한 전체 실행 정보가 담깁니다. 스트리밍 이벤트에는 `.stream_events()`를 호출할 수 있습니다. 자세한 내용은 [스트리밍 가이드](streaming.md)를 참조하세요.
 
 #### Responses WebSocket 전송(선택적 헬퍼) {#responses-websocket-transport-optional-helper}
 
-OpenAI Responses WebSocket 전송을 활성화해도 일반 `Runner` API를 계속 사용할 수 있습니다. 연결 재사용을 위해 WebSocket 세션 헬퍼 사용을 권장하지만 필수는 아닙니다.
+OpenAI Responses WebSocket 전송을 활성화해도 일반 `Runner` API를 계속 사용할 수 있습니다. 연결 재사용을 위해 WebSocket 세션 헬퍼를 사용하는 것이 권장되지만 필수는 아닙니다.
 
 이는 WebSocket 전송을 통한 Responses API이며 [Realtime API](realtime/guide.md)가 아닙니다.
 
-전송 선택 규칙과 구체적인 모델 객체 또는 사용자 지정 프로바이더 관련 주의 사항은 [모델](models/index.md#responses-websocket-transport)을 참고하세요.
+전송 선택 규칙과 구체적인 모델 객체 또는 사용자 지정 공급자에 관한 주의 사항은 [모델](models/index.md#responses-websocket-transport)을 참조하세요.
 
-##### 패턴 1: 세션 헬퍼 미사용 {#pattern-1-no-session-helper-works}
+##### 패턴 1: 세션 헬퍼 미사용(지원됨) {#pattern-1-no-session-helper-works}
 
-WebSocket 전송만 필요하고 SDK가 공유 프로바이더나 세션을 관리할 필요가 없을 때 사용합니다.
+WebSocket 전송만 필요하고 SDK가 공유 공급자/세션을 관리할 필요가 없을 때 사용합니다.
 
 ```python
 import asyncio
@@ -7130,13 +7145,13 @@ async def main():
 asyncio.run(main())
 ```
 
-이 패턴은 단일 실행에 적합합니다. `Runner.run()` / `Runner.run_streamed()`을 반복해서 호출하면 동일한 `RunConfig` / 프로바이더 인스턴스를 직접 재사용하지 않는 한 실행할 때마다 다시 연결될 수 있습니다.
+이 패턴은 단일 실행에 적합합니다. `Runner.run()` / `Runner.run_streamed()`을 반복해서 호출하면 동일한 `RunConfig` / 공급자 인스턴스를 수동으로 재사용하지 않는 한 실행할 때마다 다시 연결될 수 있습니다.
 
-`run_config`이 생략되었거나 `dict` 기반 구성에서 `model_provider`이 생략된 경우에만 Runner가 모델 프로바이더를 소유합니다. Runner는 비스트리밍 실행이 반환되거나 스트리밍 실행이 완료된 후 오류 및 취소 경로를 포함하여 암시적으로 생성된 해당 프로바이더를 닫습니다. `RunConfig` 인스턴스나 `model_provider`이 포함된 `dict`을 전달하면 애플리케이션이 해당 프로바이더를 소유합니다. Runner는 재사용할 수 있도록 프로바이더를 열어 두며, 애플리케이션은 최종적으로 해당 프로바이더의 `aclose()` 메서드를 호출해야 합니다.
+`run_config`가 생략되거나 `dict` 기반 구성에서 `model_provider`가 생략된 경우에만 러너가 모델 공급자를 소유합니다. 러너는 비스트리밍 실행이 반환된 후 또는 오류 및 취소 경로를 포함하여 스트리밍 실행이 완료된 후 암시적으로 생성된 해당 공급자를 닫습니다. `RunConfig` 인스턴스나 `model_provider`가 포함된 `dict`을 전달하면 애플리케이션이 해당 공급자를 소유합니다. 러너는 재사용할 수 있도록 공급자를 열린 상태로 두며, 애플리케이션이 최종적으로 해당 공급자의 `aclose()` 메서드를 호출해야 합니다.
 
-##### 패턴 2: `responses_websocket_session()` 사용(여러 턴 재사용에 권장) {#pattern-2-use-responses_websocket_session-recommended-for-multi-turn-reuse}
+##### 패턴 2: `responses_websocket_session()` 사용(멀티턴 재사용에 권장) {#pattern-2-use-responses_websocket_session-recommended-for-multi-turn-reuse}
 
-여러 실행에서 WebSocket을 지원하는 공유 프로바이더와 `RunConfig`을 사용하려면 [`responses_websocket_session()`][agents.responses_websocket_session]을 사용합니다. 여기에는 동일한 `run_config`을 상속하는 중첩된 에이전트-도구 호출도 포함됩니다.
+동일한 `run_config`을 상속하는 중첩된 에이전트 도구 호출을 포함하여 여러 실행에서 공유되는 WebSocket 지원 공급자와 `RunConfig`을 사용하려면 [`responses_websocket_session()`][agents.responses_websocket_session]을 사용하세요.
 
 ```python
 import asyncio
@@ -7166,11 +7181,11 @@ async def main():
 asyncio.run(main())
 ```
 
-컨텍스트가 종료되기 전에 스트리밍된 결과를 모두 소비하세요. WebSocket 요청이 아직 진행 중일 때 컨텍스트를 종료하면 공유 연결이 강제로 닫힐 수 있습니다.
+컨텍스트가 종료되기 전에 스트리밍 결과를 모두 소비하세요. WebSocket 요청이 아직 진행 중일 때 컨텍스트를 종료하면 공유 연결이 강제로 닫힐 수 있습니다.
 
-서비스는 각 WebSocket 연결에서 한 번에 하나의 응답을 처리하며 연결 시간을 60분으로 제한합니다. 헬퍼는 연결을 재사용하지만 이러한 제약을 제거하지는 않습니다. 다시 연결한 후에는 `store=False` 및 ZDR 흐름에서 캐시되지 않은 `previous_response_id`을 복구할 수 없습니다. 전체 입력 컨텍스트로 새 체인을 시작하거나 로컬에서 관리하는 세션 상태를 사용해 다시 구성하세요. 전체 복구 동작은 [Responses WebSocket 전송 참고 사항](models/index.md#responses-websocket-transport)을 확인하세요.
+서비스는 각 WebSocket 연결에서 한 번에 하나의 응답을 처리하며 연결 시간을 60분으로 제한합니다. 헬퍼는 연결을 재사용하지만 이러한 제약을 제거하지는 않습니다. 다시 연결한 후에는 `store=False` 및 ZDR 흐름에서 캐시되지 않은 `previous_response_id`을 복구할 수 없습니다. 전체 입력 컨텍스트로 새 체인을 시작하거나 로컬에서 관리하는 세션 상태를 바탕으로 다시 구성하세요. 전체 복구 동작은 [Responses WebSocket 전송 참고 사항](models/index.md#responses-websocket-transport)을 참조하세요.
 
-긴 추론 턴에서 WebSocket keepalive 시간 초과가 발생하면 `ping_timeout`을 늘리거나 `ping_timeout=None`으로 설정하여 하트비트 시간 초과를 비활성화하세요. WebSocket 지연 시간보다 안정성이 더 중요한 실행에는 HTTP/SSE 전송을 사용하세요.
+긴 추론 턴에서 WebSocket 연결 유지 타임아웃이 발생하면 `ping_timeout`를 늘리거나 `ping_timeout=None`을 설정하여 하트비트 타임아웃을 비활성화하세요. WebSocket 지연 시간보다 안정성이 더 중요한 실행에는 HTTP/SSE 전송을 사용하세요.
 
 ### 실행 구성 {#run-config}
 
@@ -7178,47 +7193,48 @@ asyncio.run(main())
 
 #### 일반적인 실행 구성 카테고리 {#common-run-config-categories}
 
-각 에이전트 정의를 변경하지 않고 단일 실행의 동작을 재정의하려면 `RunConfig`을 사용합니다.
+각 에이전트 정의를 변경하지 않고 단일 실행의 동작을 재정의하려면 `RunConfig`를 사용하세요.
 
-##### 모델, 프로바이더 및 세션 기본값 {#model-provider-and-session-defaults}
+##### 모델, 공급자 및 세션 기본값 {#model-provider-and-session-defaults}
 
--   [`model`][agents.run.RunConfig.model]: 각 에이전트가 보유한 `model`과 관계없이 사용할 전역 LLM 모델을 설정할 수 있습니다.
--   [`model_provider`][agents.run.RunConfig.model_provider]: 모델 이름을 조회하는 모델 프로바이더이며 기본값은 OpenAI입니다.
+-   [`model`][agents.run.RunConfig.model]: 각 에이전트가 가진 `model`과 관계없이 사용할 전역 LLM 모델을 설정할 수 있습니다.
+-   [`model_provider`][agents.run.RunConfig.model_provider]: 모델 이름을 조회하기 위한 모델 공급자이며 기본값은 OpenAI입니다.
 -   [`model_settings`][agents.run.RunConfig.model_settings]: 에이전트별 설정을 재정의합니다. 예를 들어 전역 `temperature` 또는 `top_p`을 설정할 수 있습니다.
--   [`session_settings`][agents.run.RunConfig.session_settings]: 실행 중 기록을 가져올 때 세션 수준의 기본값(예: `SessionSettings(limit=...)`)을 재정의합니다.
--   [`session_input_callback`][agents.run.RunConfig.session_input_callback]: Sessions를 사용할 때 각 `Runner` 실행 전에 새 사용자 입력을 세션 기록과 병합하는 방식을 사용자 지정합니다. 콜백은 동기식 또는 비동기식일 수 있습니다.
+-   [`session_settings`][agents.run.RunConfig.session_settings]: 실행 중 기록을 가져올 때 세션 수준 기본값(예: `SessionSettings(limit=...)`)을 재정의합니다.
+-   [`session_input_callback`][agents.run.RunConfig.session_input_callback]: Sessions를 사용할 때 각 `Runner` 실행 전에 새 사용자 입력이 세션 기록과 병합되는 방식을 사용자 지정합니다. 콜백은 동기 또는 비동기일 수 있습니다.
 
 ##### 가드레일, 핸드오프 및 모델 입력 구성 {#guardrails-handoffs-and-model-input-shaping}
 
 -   [`input_guardrails`][agents.run.RunConfig.input_guardrails], [`output_guardrails`][agents.run.RunConfig.output_guardrails]: 모든 실행에 포함할 입력 또는 출력 가드레일 목록입니다.
--   [`handoff_input_filter`][agents.run.RunConfig.handoff_input_filter]: 핸드오프에 자체 필터가 없는 경우 모든 핸드오프에 적용할 전역 입력 필터입니다. 입력 필터를 사용하면 새 에이전트로 전송되는 입력을 편집할 수 있습니다. 자세한 내용은 [`Handoff.input_filter`][agents.handoffs.Handoff.input_filter] 문서를 참고하세요.
--   [`nest_handoff_history`][agents.run.RunConfig.nest_handoff_history]: 다음 에이전트를 호출하기 전에 손실 없는 메시지 항목을 원래 위치에 보존하면서 요약 가능한 기록을 순서가 지정된 어시스턴트 요약 세그먼트로 압축하는 옵트인 베타 기능입니다. 중첩 핸드오프를 안정화하는 동안에는 기본적으로 비활성화됩니다. 활성화하려면 `True`로 설정하고, 가공되지 않은 대화 기록을 그대로 전달하려면 `False`로 둡니다. Sessions, `RunState` 및 `RunResult.to_input_list()`은 SDK 기본 중첩 기록에 이미 포함된 정확히 동일한 메시지를 두 번 추가하지 않으면서 별개의 동일 메시지는 보존합니다. 모든 [Runner 메서드][agents.run.Runner]는 값을 전달하지 않으면 자동으로 `RunConfig`을 생성하므로 빠른 시작과 예제에서는 기본값이 비활성화된 상태로 유지되며, 명시적인 [`Handoff.input_filter`][agents.handoffs.Handoff.input_filter] 콜백은 계속 이 설정을 재정의합니다. 개별 핸드오프는 [`Handoff.nest_handoff_history`][agents.handoffs.Handoff.nest_handoff_history]를 통해 이 설정을 재정의할 수 있습니다.
--   [`handoff_history_mapper`][agents.run.RunConfig.handoff_history_mapper]: `nest_handoff_history`을 옵트인할 때마다 정규화된 대화 기록(기록 + 핸드오프 항목)을 받는 선택적 호출 가능 객체입니다. 전체 핸드오프 필터를 작성하지 않고도 기본 제공 순서형 요약 세그먼트를 대체하며, 다음 에이전트에 전달할 정확한 입력 항목 목록을 반환해야 합니다.
--   [`call_model_input_filter`][agents.run.RunConfig.call_model_input_filter]: 모델 호출 직전에 완전히 준비된 모델 입력(instructions 및 입력 항목)을 편집하는 훅입니다. 예를 들어 기록을 잘라내거나 시스템 프롬프트를 삽입할 수 있습니다.
--   [`reasoning_item_id_policy`][agents.run.RunConfig.reasoning_item_id_policy]: Runner가 이전 출력을 다음 턴의 모델 입력으로 변환할 때 추론 항목 ID를 보존할지 생략할지 제어합니다.
+-   [`run_handoff_input_guardrails`][agents.run.RunConfig.run_handoff_input_guardrails] (기본값 `False`): 각 핸드오프 후 대상 에이전트가 처음으로 모델을 호출하기 전에 해당 에이전트의 입력 가드레일이 완료될 때까지 기다립니다. 기록 및 재개 요구 사항은 [핸드오프 후 입력 가드레일](guardrails.md#input-guardrails-after-a-handoff)을 참조하세요.
+-   [`handoff_input_filter`][agents.run.RunConfig.handoff_input_filter]: 핸드오프에 자체 입력 필터가 아직 없는 경우 모든 핸드오프에 적용할 전역 입력 필터입니다. 입력 필터를 사용하면 새 에이전트에 전송되는 입력을 편집할 수 있습니다. 자세한 내용은 [`Handoff.input_filter`][agents.handoffs.Handoff.input_filter] 문서를 참조하세요.
+-   [`nest_handoff_history`][agents.run.RunConfig.nest_handoff_history]: 다음 에이전트를 호출하기 전에 무손실 메시지 항목을 원래 위치에 보존하면서 요약 가능한 기록을 순서가 지정된 어시스턴트 요약 세그먼트로 압축하는 옵트인 베타 기능입니다. 중첩 핸드오프를 안정화하는 동안에는 기본적으로 비활성화됩니다. 활성화하려면 `True`으로 설정하고, raw 대화 기록을 그대로 전달하려면 `False`로 두세요. Sessions, `RunState`, `RunResult.to_input_list()`은 SDK 기본 중첩 기록에 이미 포함된 정확히 동일한 메시지 발생 항목을 두 번 추가하지 않으면서 별개의 동일 메시지는 보존합니다. 모든 [러너 메서드][agents.run.Runner]는 전달된 값이 없으면 자동으로 `RunConfig`을 생성하므로 빠른 시작과 코드 예제에서는 기본 설정이 꺼진 상태로 유지되며, 명시적인 [`Handoff.input_filter`][agents.handoffs.Handoff.input_filter] 콜백은 계속해서 이를 재정의합니다. 개별 핸드오프는 [`Handoff.nest_handoff_history`][agents.handoffs.Handoff.nest_handoff_history]를 통해 이 설정을 재정의할 수 있습니다.
+-   [`handoff_history_mapper`][agents.run.RunConfig.handoff_history_mapper]: `nest_handoff_history`을 옵트인할 때마다 정규화된 대화 기록(기록 + 핸드오프 항목)을 받는 선택적 호출 가능 객체입니다. 전체 핸드오프 필터를 작성하지 않고도 기본 제공 순서 지정 요약 세그먼트를 대체하여 다음 에이전트에 전달할 정확한 입력 항목 목록을 반환해야 합니다.
+-   [`call_model_input_filter`][agents.run.RunConfig.call_model_input_filter]: 모델 호출 직전에 완전히 준비된 모델 입력(instructions 및 입력 항목)을 편집하는 훅입니다. 예를 들어 기록을 줄이거나 시스템 프롬프트를 삽입할 수 있습니다.
+-   [`reasoning_item_id_policy`][agents.run.RunConfig.reasoning_item_id_policy]: 러너가 이전 출력을 다음 턴의 모델 입력으로 변환할 때 추론 항목 ID를 보존할지 생략할지 제어합니다.
 
 ##### 트레이싱 및 관측 가능성 {#tracing-and-observability}
 
--   [`tracing_disabled`][agents.run.RunConfig.tracing_disabled]: 전체 실행에 대한 [트레이싱](tracing.md)을 비활성화할 수 있습니다.
--   [`tracing`][agents.run.RunConfig.tracing]: 실행별 트레이싱 API 키와 같은 트레이스 내보내기 설정을 재정의하려면 [`TracingConfig`][agents.tracing.TracingConfig]를 전달합니다.
+-   [`tracing_disabled`][agents.run.RunConfig.tracing_disabled]: 전체 실행에서 [트레이싱](tracing.md)을 비활성화할 수 있습니다.
+-   [`tracing`][agents.run.RunConfig.tracing]: 실행별 트레이싱 API 키와 같은 트레이스 내보내기 설정을 재정의하려면 [`TracingConfig`][agents.tracing.TracingConfig]을 전달합니다.
 -   [`trace_include_sensitive_data`][agents.run.RunConfig.trace_include_sensitive_data]: 트레이스에 LLM 및 도구 호출의 입력/출력처럼 잠재적으로 민감한 데이터를 포함할지 구성합니다.
--   [`workflow_name`][agents.run.RunConfig.workflow_name], [`trace_id`][agents.run.RunConfig.trace_id], [`group_id`][agents.run.RunConfig.group_id]: 실행의 트레이싱 워크플로 이름, 트레이스 ID 및 트레이스 그룹 ID를 설정합니다. 최소한 `workflow_name`은 설정하는 것이 좋습니다. 그룹 ID는 여러 실행에 걸쳐 트레이스를 연결할 수 있는 선택적 필드입니다.
+-   [`workflow_name`][agents.run.RunConfig.workflow_name], [`trace_id`][agents.run.RunConfig.trace_id], [`group_id`][agents.run.RunConfig.group_id]: 실행의 트레이싱 워크플로 이름, 트레이스 ID 및 트레이스 그룹 ID를 설정합니다. 최소한 `workflow_name`은 설정하는 것이 좋습니다. 그룹 ID는 여러 실행의 트레이스를 연결할 수 있는 선택적 필드입니다.
 -   [`trace_metadata`][agents.run.RunConfig.trace_metadata]: 모든 트레이스에 포함할 메타데이터입니다.
 
 ##### 도구 실행, 승인 및 도구 오류 동작 {#tool-execution-approval-and-tool-error-behavior}
 
--   [`tool_execution`][agents.run.RunConfig.tool_execution]: 동시에 실행되는 로컬 함수 도구 호출 수 제한과 같이 로컬 도구 호출에 대한 SDK 측 실행 동작을 구성합니다.
--   [`tool_not_found_behavior`][agents.run.RunConfig.tool_not_found_behavior]: 모델이 생성한 함수 도구 호출의 도구 이름이 현재 에이전트에서 사용할 수 있는 함수 도구와 일치하지 않을 때 Runner가 처리하는 방식을 구성합니다. 기본적으로 `ModelBehaviorError`이 발생하며, 대신 모델에 표시되는 오류 출력을 반환하도록 옵트인할 수 있습니다.
--   [`tool_name_collision_policy`][agents.run.RunConfig.tool_name_collision_policy]: 네임스페이스가 없는 함수 도구 이름과 핸드오프 이름이 충돌할 때 Runner가 처리하는 방식을 구성합니다. 기본값인 `"warn"`은 조치 가능한 경고를 기록하고 현재 디스패치 대상으로 선택된 항목만 노출합니다. `"error"`은 모델이 호출되기 전에 `UserError`을 발생시킵니다. 네임스페이스가 지정된 도구와 지연 로딩 도구에 대한 엄격한 검증은 변경되지 않습니다.
--   [`tool_error_formatter`][agents.run.RunConfig.tool_error_formatter]: 승인 거부 및 옵트인된 도구 미발견 출력과 같이 모델에 표시되는 도구 오류 메시지를 사용자 지정합니다.
+-   [`tool_execution`][agents.run.RunConfig.tool_execution]: 한 번에 실행되는 로컬 함수 도구 호출 수를 제한하는 등 로컬 도구 호출에 대한 SDK 측 실행 동작을 구성합니다.
+-   [`tool_not_found_behavior`][agents.run.RunConfig.tool_not_found_behavior]: 모델이 생성한 함수 도구 호출의 도구 이름이 현재 에이전트에서 사용할 수 있는 어떤 함수 도구와도 일치하지 않을 때 러너가 처리하는 방식을 구성합니다. 기본적으로 `ModelBehaviorError`가 발생합니다. 대신 모델에 표시되는 오류 출력을 반환하도록 옵트인할 수 있습니다.
+-   [`tool_name_collision_policy`][agents.run.RunConfig.tool_name_collision_policy]: 네임스페이스가 없는 함수 도구와 핸드오프 이름이 충돌할 때 러너가 처리하는 방식을 구성합니다. 기본값인 `"warn"`은 조치 가능한 경고를 기록하고 현재 디스패치에서 선택된 항목만 노출합니다. `"error"`은 모델이 호출되기 전에 `UserError`를 발생시킵니다. 네임스페이스가 있는 도구와 지연 로딩 도구의 엄격한 검증은 변경되지 않습니다.
+-   [`tool_error_formatter`][agents.run.RunConfig.tool_error_formatter]: 승인 거부 및 옵트인 도구 미발견 출력처럼 모델에 표시되는 도구 오류 메시지를 사용자 지정합니다.
 
-중첩 핸드오프는 옵트인 베타로 제공됩니다. `RunConfig(nest_handoff_history=True)`을 전달하여 순서형 대화 기록 압축을 활성화하거나, 특정 핸드오프에서 활성화하려면 `handoff(..., nest_handoff_history=True)`을 설정합니다. 기본 제공 매퍼는 전체 대화 기록을 하나의 메시지로 축약하는 대신 손실 없는 메시지 항목 주위에 생성된 어시스턴트 요약 세그먼트를 배치합니다. 기본값인 가공되지 않은 대화 기록을 유지하려면 플래그를 설정하지 않거나 대화를 필요한 형태 그대로 전달하는 `handoff_input_filter` 또는 `handoff_history_mapper`을 제공하세요. 사용자 지정 매퍼를 작성하지 않고 생성된 요약 세그먼트에 사용되는 래퍼 텍스트를 변경하려면 [`set_conversation_history_wrappers`][agents.handoffs.set_conversation_history_wrappers]을 호출하고, 기본값을 복원하려면 [`reset_conversation_history_wrappers`][agents.handoffs.reset_conversation_history_wrappers]을 호출합니다.
+중첩 핸드오프는 옵트인 베타로 제공됩니다. `RunConfig(nest_handoff_history=True)`을 전달하여 순서가 지정된 대화 기록 압축을 활성화하거나, 특정 핸드오프에서 활성화하려면 `handoff(..., nest_handoff_history=True)`를 설정하세요. 기본 제공 매퍼는 전체 대화 기록을 하나의 메시지로 축약하는 대신 생성된 어시스턴트 요약 세그먼트를 무손실 메시지 항목 주위에 배치합니다. 기본값인 raw 대화 기록을 유지하려면 플래그를 설정하지 않거나, 필요한 방식 그대로 대화를 전달하는 `handoff_input_filter`(또는 `handoff_history_mapper`)을 제공하세요. 사용자 지정 매퍼를 작성하지 않고 생성된 요약 세그먼트에 사용되는 래퍼 텍스트를 변경하려면 [`set_conversation_history_wrappers`][agents.handoffs.set_conversation_history_wrappers]를 호출하세요. 기본값을 복원하려면 [`reset_conversation_history_wrappers`][agents.handoffs.reset_conversation_history_wrappers]을 호출하세요.
 
 #### 실행 구성 세부 정보 {#run-config-details}
 
 ##### `tool_execution` {#tool_execution}
 
-실행 중 로컬 함수 도구의 동시 실행 수 제한과 같이 로컬 함수 도구에 대한 SDK 측 동작을 구성하려면 `tool_execution`을 사용합니다.
+실행 중 로컬 함수 도구의 동시 실행 수를 제한하는 등 로컬 함수 도구에 대한 SDK 측 동작을 구성하려면 `tool_execution`을 사용하세요.
 
 ```python
 from agents import Agent, RunConfig, Runner, ToolExecutionConfig
@@ -7237,17 +7253,17 @@ result = await Runner.run(
 )
 ```
 
-`max_function_tool_concurrency=None`은 기본 동작을 유지합니다. 모델이 한 턴에 여러 함수 도구 호출을 생성하면 SDK는 생성된 모든 로컬 함수 도구 호출을 시작합니다. 동시에 실행되는 로컬 함수 도구 호출 수를 제한하려면 정숫값을 설정합니다.
+`max_function_tool_concurrency=None`는 기본 동작을 유지합니다. 모델이 한 턴에 여러 함수 도구 호출을 생성하면 SDK는 생성된 모든 로컬 함수 도구 호출을 시작합니다. 동시에 실행되는 로컬 함수 도구 호출 수를 제한하려면 정수 값을 설정하세요.
 
-이는 프로바이더 측 [`ModelSettings.parallel_tool_calls`][agents.model_settings.ModelSettings.parallel_tool_calls]와 별개입니다. `parallel_tool_calls`은 모델이 단일 응답에서 여러 도구 호출을 생성할 수 있는지를 제어합니다. `tool_execution.max_function_tool_concurrency`은 모델이 도구 호출을 생성한 후 SDK가 로컬 함수 도구 호출을 실행하는 방식을 제어합니다.
+이는 공급자 측 [`ModelSettings.parallel_tool_calls`][agents.model_settings.ModelSettings.parallel_tool_calls]과 별개입니다. `parallel_tool_calls`은 모델이 단일 응답에서 여러 도구 호출을 생성할 수 있는지를 제어합니다. `tool_execution.max_function_tool_concurrency`는 모델이 도구 호출을 생성한 후 SDK가 로컬 함수 도구 호출을 실행하는 방식을 제어합니다.
 
-`pre_approval_tool_input_guardrails=False`은 기본 승인 흐름을 유지합니다. 함수 도구에 승인이 필요하면 실행이 먼저 일시 중지되고, 도구 입력 가드레일은 승인 후 실행 직전에만 동작합니다. 대기 중인 승인 인터럽션(중단 처리)이 생성되기 전에 함수 도구 입력 가드레일을 실행하려면 `True`로 설정합니다. 이 사전 승인 검사를 통과한 호출에도 승인 후 동일한 입력 가드레일이 다시 실행되므로, 시간에 민감한 검사는 실행 전에 다시 검증됩니다.
+`pre_approval_tool_input_guardrails=False`은 기본 승인 흐름을 유지합니다. 함수 도구에 승인이 필요한 경우 먼저 실행이 일시 중지되며 도구 입력 가드레일은 승인 후 실행 직전에만 실행됩니다. 보류 중인 승인 인터럽션(중단 처리)이 생성되기 전에 함수 도구 입력 가드레일을 실행하려면 이를 `True`로 설정하세요. 이 사전 승인 검사를 통과한 호출도 승인 후 동일한 입력 가드레일을 다시 실행하므로 시간에 민감한 검사가 실행 전에 다시 검증됩니다.
 
 ##### `tool_not_found_behavior` {#tool_not_found_behavior}
 
-기본적으로 모델이 현재 에이전트에서 사용할 수 있는 함수 도구와 일치하지 않는 함수 도구 호출을 생성하면 Runner는 `ModelBehaviorError`을 발생시킵니다.
+기본적으로 모델이 현재 에이전트에서 사용할 수 있는 어떤 함수 도구와도 일치하지 않는 함수 도구 호출을 생성하면 러너가 `ModelBehaviorError`을 발생시킵니다.
 
-실행을 복구 가능한 상태로 유지하려면 `tool_not_found_behavior="return_error_to_model"`을 설정합니다. 이 모드에서는 SDK가 확인되지 않은 도구 호출에 `function_call_output`을 추가하고 모델을 다시 실행하므로, 모델은 사용 가능한 도구를 선택하거나 해당 도구를 사용하지 않고 답변할 수 있습니다.
+실행을 복구 가능한 상태로 유지하려면 `tool_not_found_behavior="return_error_to_model"`을 설정하세요. 이 모드에서 SDK는 해결되지 않은 도구 호출에 `function_call_output`을 추가하고 모델을 다시 실행하므로, 모델은 사용 가능한 도구를 선택하거나 해당 도구를 사용하지 않고 답변할 수 있습니다.
 
 ```python
 from agents import Agent, RunConfig, Runner
@@ -7261,22 +7277,22 @@ result = await Runner.run(
 )
 ```
 
-현재 이 옵션은 도구 이름 조회에 실패한 함수 도구 호출에만 적용됩니다. 그 밖의 잘못된 도구 페이로드에는 기존 오류 동작이 계속 적용됩니다.
+현재 이 옵션은 도구 이름 조회에 실패한 함수 도구 호출에만 적용됩니다. 유효하지 않은 다른 도구 페이로드에는 기존 오류 동작이 계속 적용됩니다.
 
 ##### `tool_error_formatter` {#tool_error_formatter}
 
-SDK가 모델에 표시되는 도구 오류 출력을 생성할 때 모델로 반환되는 메시지를 사용자 지정하려면 `tool_error_formatter`을 사용합니다.
+SDK가 모델에 표시되는 도구 오류 출력을 생성할 때 모델에 반환되는 메시지를 사용자 지정하려면 `tool_error_formatter`을 사용하세요.
 
 포매터는 다음 항목이 포함된 [`ToolErrorFormatterArgs`][agents.run_config.ToolErrorFormatterArgs]를 받습니다.
 
--   `kind`: `"approval_rejected"` 또는 `"tool_not_found"`과 같은 오류 카테고리
+-   `kind`: `"approval_rejected"` 또는 `"tool_not_found"`와 같은 오류 카테고리
 -   `tool_type`: 도구 런타임(`"function"`, `"computer"`, `"shell"`, `"apply_patch"` 또는 `"custom"`)
 -   `tool_name`: 도구 이름
 -   `call_id`: 도구 호출 ID
--   `default_message`: SDK의 기본 모델 표시 메시지
+-   `default_message`: 모델에 표시되는 SDK의 기본 메시지
 -   `run_context`: 활성 실행 컨텍스트 래퍼
 
-메시지를 대체할 문자열을 반환하거나 SDK 기본값을 사용하려면 `None`을 반환합니다.
+메시지를 대체할 문자열을 반환하거나 SDK 기본값을 사용하려면 `None`를 반환하세요.
 
 ```python
 from agents import Agent, RunConfig, Runner, ToolErrorFormatterArgs
@@ -7303,22 +7319,22 @@ result = Runner.run_sync(
 
 ##### `reasoning_item_id_policy` {#reasoning_item_id_policy}
 
-`reasoning_item_id_policy`은 Runner가 기록을 전달할 때(예: `RunResult.to_input_list()` 또는 세션 기반 실행을 사용할 때) 추론 항목을 다음 턴의 모델 입력으로 변환하는 방식을 제어합니다.
+`reasoning_item_id_policy`은 러너가 기록을 다음 턴으로 전달할 때(예: `RunResult.to_input_list()` 또는 세션 기반 실행을 사용할 때) 추론 항목이 다음 턴의 모델 입력으로 변환되는 방식을 제어합니다.
 
 -   `None` 또는 `"preserve"`(기본값): 추론 항목 ID를 유지합니다.
 -   `"omit"`: 생성된 다음 턴 입력에서 추론 항목 ID를 제거합니다.
 
-추론 항목이 `id`과 함께 전송되지만 필수 후속 항목(예: `Item 'rs_...' of type 'reasoning' was provided without its required following item.`)이 없는 경우 발생하는 Responses API 400 오류 유형을 완화하기 위한 옵트인 방식으로 주로 `"omit"`을 사용합니다.
+추론 항목이 `id`과 함께 전송되지만 필수 후속 항목(예: `Item 'rs_...' of type 'reasoning' was provided without its required following item.`)은 없이 전송되는 경우 발생하는 Responses API 400 오류 유형을 완화하기 위한 옵트인 수단으로 주로 `"omit"`를 사용하세요.
 
-이는 SDK가 이전 출력으로 후속 입력을 구성하는 여러 턴 에이전트 실행에서 발생할 수 있습니다. 여기에는 세션 지속성, 서버 관리 대화 델타, 스트리밍/비스트리밍 후속 턴 및 재개 경로가 포함됩니다. 이때 추론 항목 ID는 보존되지만 프로바이더가 해당 ID를 대응하는 후속 항목과 함께 유지하도록 요구할 수 있습니다.
+SDK가 이전 출력에서 후속 입력을 구성하고(세션 지속성, 서버 관리형 대화 델타, 스트리밍/비스트리밍 후속 턴 및 재개 경로 포함) 추론 항목 ID를 보존하지만 공급자가 해당 ID와 이에 대응하는 후속 항목이 계속 쌍을 이루도록 요구하는 경우 멀티턴 에이전트 실행에서 이런 상황이 발생할 수 있습니다.
 
-`reasoning_item_id_policy="omit"`을 설정하면 추론 콘텐츠는 유지되지만 추론 항목의 `id`은 제거되므로 SDK가 생성한 후속 입력에서 해당 API 불변 조건이 위반되는 것을 방지할 수 있습니다.
+`reasoning_item_id_policy="omit"`를 설정하면 추론 콘텐츠는 유지하지만 추론 항목 `id`은 제거하여 SDK가 생성한 후속 입력에서 해당 API 불변 조건이 위반되는 것을 방지합니다.
 
 적용 범위 참고 사항:
 
--   이는 SDK가 후속 입력을 구성할 때 생성하거나 전달하는 추론 항목만 변경합니다.
+-   SDK가 후속 입력을 구성할 때 생성하거나 전달하는 추론 항목만 변경합니다.
 -   사용자가 제공한 초기 입력 항목은 다시 작성하지 않습니다.
--   이 정책이 적용된 후에도 `call_model_input_filter`이 의도적으로 추론 ID를 다시 추가할 수 있습니다.
+-   이 정책이 적용된 후에도 `call_model_input_filter`에서 의도적으로 추론 ID를 다시 추가할 수 있습니다.
 
 ## 상태 및 대화 관리 {#state-and-conversation-management}
 
@@ -7326,33 +7342,33 @@ result = Runner.run_sync(
 
 다음 턴으로 상태를 전달하는 일반적인 방법은 네 가지입니다.
 
-| 전략 | 상태 저장 위치 | 적합한 용도 | 다음 턴에 전달할 항목 |
+| 전략 | 상태가 유지되는 위치 | 적합한 용도 | 다음 턴에 전달하는 항목 |
 | --- | --- | --- | --- |
-| `result.to_input_list()` | 애플리케이션 메모리 | 소규모 채팅 루프, 완전한 수동 제어, 모든 프로바이더 | `result.to_input_list()`의 목록과 다음 사용자 메시지 |
+| `result.to_input_list()` | 애플리케이션 메모리 | 소규모 채팅 루프, 완전한 수동 제어, 모든 공급자 | `result.to_input_list()`의 목록과 다음 사용자 메시지 |
 | `session` | 스토리지 및 SDK | 지속적인 채팅 상태, 재개 가능한 실행, 사용자 지정 스토어 | 동일한 `session` 인스턴스 또는 동일한 스토어를 가리키는 다른 인스턴스 |
-| `conversation_id` | OpenAI Conversations API | 워커나 서비스 간에 공유하려는 이름이 지정된 서버 측 대화 | 동일한 `conversation_id`과 새 사용자 턴만 |
-| `previous_response_id` | OpenAI Responses API | 대화 리소스를 생성하지 않는 가벼운 서버 관리 연속 실행 | `result.last_response_id`과 새 사용자 턴만 |
+| `conversation_id` | OpenAI Conversations API | 여러 워커나 서비스가 공유할 명명된 서버 측 대화 | 동일한 `conversation_id`과 새 사용자 턴만 전달 |
+| `previous_response_id` | OpenAI Responses API | 대화 리소스를 생성하지 않는 경량 서버 관리형 연속 실행 | `result.last_response_id`와 새 사용자 턴만 전달 |
 
-`result.to_input_list()` 및 `session`은 클라이언트에서 관리됩니다. `conversation_id` 및 `previous_response_id`은 OpenAI에서 관리하며 OpenAI Responses API를 사용할 때만 적용됩니다. 대부분의 애플리케이션에서는 대화마다 하나의 지속성 전략을 선택하세요. 클라이언트 관리 기록과 OpenAI 관리 상태를 혼합하면 두 계층을 의도적으로 조정하지 않는 한 컨텍스트가 중복될 수 있습니다.
+`result.to_input_list()` 및 `session`은 클라이언트 관리형입니다. `conversation_id` 및 `previous_response_id`은 OpenAI 관리형이며 OpenAI Responses API를 사용하는 경우에만 적용됩니다. 대부분의 애플리케이션에서는 대화마다 하나의 지속성 전략을 선택하세요. 두 계층을 의도적으로 조정하는 경우가 아니라면 클라이언트 관리형 기록과 OpenAI 관리형 상태를 혼합할 경우 컨텍스트가 중복될 수 있습니다.
 
 !!! note
 
-    세션 지속성은 동일한 실행에서 서버 관리 대화 설정
-    (`conversation_id`, `previous_response_id` 또는 `auto_previous_response_id`)과 함께
-    사용할 수 없습니다. 호출마다 한 가지 방식을 선택하세요.
+    동일한 실행에서 세션 지속성을 서버 관리형 대화 설정
+    (`conversation_id`, `previous_response_id` 또는 `auto_previous_response_id`)과
+    함께 사용할 수 없습니다. 호출마다 한 가지 접근 방식을 선택하세요.
 
-### 대화 및 채팅 스레드 {#conversationschat-threads}
+### 대화/채팅 스레드 {#conversationschat-threads}
 
-실행 메서드 중 하나를 호출하면 하나 이상의 에이전트가 실행될 수 있고 이에 따라 하나 이상의 LLM 호출이 발생할 수 있지만, 이는 채팅 대화에서 하나의 논리적 턴을 나타냅니다. 예를 들면 다음과 같습니다.
+실행 메서드 중 하나를 호출하면 하나 이상의 에이전트가 실행되고 이에 따라 하나 이상의 LLM 호출이 발생할 수 있지만, 채팅 대화에서는 하나의 논리적 턴을 나타냅니다. 예를 들면 다음과 같습니다.
 
 1. 사용자 턴: 사용자가 텍스트를 입력합니다.
-2. Runner 실행: 첫 번째 에이전트가 LLM을 호출하고 도구를 실행하며 두 번째 에이전트로 핸드오프합니다. 두 번째 에이전트는 추가 도구를 실행한 후 출력을 생성합니다.
+2. 러너 실행: 첫 번째 에이전트가 LLM을 호출하고 도구를 실행하며 두 번째 에이전트로 핸드오프합니다. 두 번째 에이전트가 추가 도구를 실행한 다음 출력을 생성합니다.
 
-에이전트 실행이 끝나면 사용자에게 표시할 내용을 선택할 수 있습니다. 예를 들어 에이전트가 생성한 모든 새 항목을 표시하거나 최종 출력만 표시할 수 있습니다. 어느 경우든 사용자가 후속 질문을 하면 실행 메서드를 다시 호출할 수 있습니다.
+에이전트 실행이 끝나면 사용자에게 표시할 내용을 선택할 수 있습니다. 예를 들어 에이전트가 생성한 모든 새 항목을 사용자에게 표시하거나 최종 출력만 표시할 수 있습니다. 어느 쪽이든 사용자가 후속 질문을 하면 실행 메서드를 다시 호출할 수 있습니다.
 
 #### 수동 대화 관리 {#manual-conversation-management}
 
-[`RunResultBase.to_input_list()`][agents.result.RunResultBase.to_input_list] 메서드를 사용해 다음 턴의 입력을 가져와 대화 기록을 수동으로 관리할 수 있습니다.
+[`RunResultBase.to_input_list()`][agents.result.RunResultBase.to_input_list] 메서드를 사용하여 다음 턴의 입력을 가져오는 방식으로 대화 기록을 수동으로 관리할 수 있습니다.
 
 ```python
 from agents import Agent, Runner, trace
@@ -7377,7 +7393,7 @@ async def main():
 
 #### 세션을 통한 자동 대화 관리 {#automatic-conversation-management-with-sessions}
 
-더 간단한 방식으로는 `.to_input_list()`을 수동으로 호출하지 않고 [Sessions](sessions/index.md)를 사용하여 대화 기록을 자동으로 처리할 수 있습니다.
+더 간단한 접근 방식으로, `.to_input_list()`를 수동으로 호출하지 않고도 대화 기록을 자동으로 처리하도록 [Sessions](sessions/index.md)를 사용할 수 있습니다.
 
 ```python
 from agents import Agent, Runner, SQLiteSession, trace
@@ -7402,24 +7418,24 @@ async def main():
         # California
 ```
 
-Sessions는 다음 작업을 자동으로 수행합니다.
+Sessions는 자동으로 다음 작업을 수행합니다.
 
--   각 실행 전에 대화 기록 가져오기
--   각 실행 후 새 메시지 저장
--   서로 다른 세션 ID에 대해 별도의 대화 유지
+-   각 실행 전에 대화 기록을 가져옵니다.
+-   각 실행 후 새 메시지를 저장합니다.
+-   서로 다른 세션 ID별로 별도의 대화를 유지합니다.
 
-자세한 내용은 [Sessions 문서](sessions/index.md)를 참고하세요.
+자세한 내용은 [Sessions 문서](sessions/index.md)를 참조하세요.
 
 
-#### 서버 관리 대화 {#server-managed-conversations}
+#### 서버 관리형 대화 {#server-managed-conversations}
 
-`to_input_list()` 또는 `Sessions`을 사용해 로컬에서 처리하는 대신 OpenAI 대화 상태 기능이 서버 측에서 대화 상태를 관리하도록 할 수도 있습니다. 이를 통해 이전 메시지를 모두 수동으로 다시 전송하지 않고도 대화 기록을 보존할 수 있습니다. 아래의 서버 관리 방식 중 하나를 사용할 때는 각 요청에 새 턴의 입력만 전달하고 저장된 ID를 재사용하세요. 자세한 내용은 [OpenAI 대화 상태 가이드](https://platform.openai.com/docs/guides/conversation-state?api-mode=responses)를 참고하세요.
+`to_input_list()` 또는 `Sessions`을 사용하여 로컬에서 처리하는 대신 OpenAI 대화 상태 기능이 서버 측에서 대화 상태를 관리하도록 할 수도 있습니다. 그러면 이전 메시지를 모두 수동으로 다시 전송하지 않고도 대화 기록을 보존할 수 있습니다. 아래의 서버 관리형 접근 방식 중 하나를 사용할 때는 요청마다 새 턴의 입력만 전달하고 저장된 ID를 재사용하세요. 자세한 내용은 [OpenAI 대화 상태 가이드](https://platform.openai.com/docs/guides/conversation-state?api-mode=responses)를 참조하세요.
 
-OpenAI는 여러 턴에 걸쳐 상태를 추적하는 두 가지 방법을 제공합니다.
+OpenAI는 턴 간 상태를 추적하는 두 가지 방법을 제공합니다.
 
 ##### 1. `conversation_id` 사용 {#1-using-conversation_id}
 
-먼저 OpenAI Conversations API를 사용해 대화를 생성한 다음 모든 후속 호출에서 해당 ID를 재사용합니다.
+먼저 OpenAI Conversations API를 사용하여 대화를 생성한 다음 이후의 모든 호출에서 해당 ID를 재사용합니다.
 
 ```python
 from agents import Agent, Runner
@@ -7469,30 +7485,30 @@ async def main():
         print(f"Assistant: {result.final_output}")
 ```
 
-실행이 승인을 위해 일시 중지되고 [`RunState`][agents.run_state.RunState]에서 재개되는 경우 SDK는 저장된 `conversation_id` / `previous_response_id` / `auto_previous_response_id` 설정을 유지하므로 재개된 턴은 동일한 서버 관리 대화에서 계속됩니다.
+실행이 승인을 위해 일시 중지되고 [`RunState`][agents.run_state.RunState]에서 재개되는 경우 SDK는 저장된 `conversation_id` / `previous_response_id` / `auto_previous_response_id` 설정을 유지하므로 재개된 턴이 동일한 서버 관리형 대화에서 계속 진행됩니다.
 
-`conversation_id`과 `previous_response_id`은 함께 사용할 수 없습니다. 여러 시스템에서 공유할 수 있는 이름이 지정된 대화 리소스가 필요하면 `conversation_id`을 사용합니다. 한 턴에서 다음 턴으로 이어지는 가장 가벼운 Responses API 연속 실행 기본 구성 요소가 필요하면 `previous_response_id`을 사용합니다.
+`conversation_id`과 `previous_response_id`는 상호 배타적입니다. 여러 시스템에서 공유할 수 있는 명명된 대화 리소스가 필요하면 `conversation_id`를 사용하세요. 한 턴에서 다음 턴으로 이어지는 가장 가벼운 Responses API 연속 실행 기본 구성 요소가 필요하면 `previous_response_id`을 사용하세요.
 
 !!! note
 
-    SDK는 `conversation_locked` 오류를 백오프와 함께 자동으로 재시도합니다. 서버 관리
-    대화 실행에서는 재시도 전에 내부 대화 추적기 입력을 되돌려 동일하게 준비된 항목을
-    문제없이 다시 전송할 수 있도록 합니다.
+    SDK는 `conversation_locked` 오류를 백오프와 함께 자동으로 재시도합니다. 서버 관리형
+    대화 실행에서는 재시도하기 전에 내부 대화 추적기 입력을 되돌려
+    준비된 동일 항목을 문제없이 다시 전송할 수 있게 합니다.
 
-    로컬 세션 기반 실행(`conversation_id`, `previous_response_id` 또는
-    `auto_previous_response_id`과 함께 사용할 수 없음)에서도 SDK는 재시도 후 기록 항목이
-    중복되는 것을 줄이기 위해 최근 지속된 입력 항목을 최선을 다해 롤백합니다.
+    `conversation_id`, `previous_response_id` 또는 `auto_previous_response_id`과
+    함께 사용할 수 없는 로컬 세션 기반 실행에서는 재시도 후 기록 항목 중복을 줄이기 위해
+    최근에 지속 저장된 입력 항목을 최선의 방식으로 롤백합니다.
 
-    이 호환성 재시도는 `ModelSettings.retry`을 구성하지 않아도 수행됩니다. 모델 요청에
-    대한 더 광범위한 옵트인 재시도 동작은 [Runner 관리 재시도](models/index.md#runner-managed-retries)를 참고하세요.
+    이 호환성 재시도는 `ModelSettings.retry`을 구성하지 않아도 실행됩니다. 모델 요청에 대한
+    더 광범위한 옵트인 재시도 동작은 [러너 관리형 재시도](models/index.md#runner-managed-retries)를 참조하세요.
 
 ## 훅 및 사용자 지정 {#hooks-and-customization}
 
 ### 모델 호출 입력 필터 {#call-model-input-filter}
 
-모델 호출 직전에 모델 입력을 편집하려면 `call_model_input_filter`을 사용합니다. 이 훅은 현재 에이전트, 컨텍스트 및 결합된 입력 항목(존재하는 경우 세션 기록 포함)을 받아 새 `ModelInputData`을 반환합니다.
+모델 호출 직전에 모델 입력을 편집하려면 `call_model_input_filter`를 사용하세요. 이 훅은 현재 에이전트, 컨텍스트 및 결합된 입력 항목(세션 기록이 있는 경우 포함)을 받고 새 `ModelInputData`을 반환합니다.
 
-반환 값은 [`ModelInputData`][agents.run.ModelInputData] 객체여야 합니다. 이 객체의 `input` 필드는 필수이며 입력 항목 목록이어야 합니다. 다른 형식을 반환하면 `UserError`이 발생합니다.
+반환 값은 [`ModelInputData`][agents.run.ModelInputData] 객체여야 합니다. 해당 객체의 `input` 필드는 필수이며 입력 항목 목록이어야 합니다. 다른 형태를 반환하면 `UserError`이 발생합니다.
 
 ```python
 from agents import Agent, Runner, RunConfig
@@ -7513,23 +7529,23 @@ result = Runner.run_sync(
 )
 ```
 
-Runner는 준비된 입력 목록의 복사본을 훅에 전달하므로 호출자의 원래 목록을 직접 변경하지 않고 잘라내거나 교체하거나 순서를 변경할 수 있습니다.
+러너는 준비된 입력 목록의 복사본을 훅에 전달하므로 호출자의 원래 목록을 제자리에서 변경하지 않고도 항목을 줄이거나 대체하거나 순서를 변경할 수 있습니다.
 
-세션을 사용하는 경우 `call_model_input_filter`은 세션 기록이 이미 로드되어 현재 턴과 병합된 후 실행됩니다. 이보다 앞선 병합 단계 자체를 사용자 지정하려면 [`session_input_callback`][agents.run.RunConfig.session_input_callback]을 사용합니다.
+세션을 사용하는 경우 `call_model_input_filter`은 세션 기록이 이미 로드되어 현재 턴과 병합된 후 실행됩니다. 이보다 앞선 병합 단계 자체를 사용자 지정하려면 [`session_input_callback`][agents.run.RunConfig.session_input_callback]을 사용하세요.
 
-`conversation_id`, `previous_response_id` 또는 `auto_previous_response_id`을 사용하여 OpenAI 서버 관리 대화 상태를 사용하는 경우 훅은 다음 Responses API 호출을 위해 준비된 페이로드에서 실행됩니다. 이 페이로드는 이전 기록의 전체 재실행이 아니라 새 턴의 델타만 나타낼 수도 있습니다. 반환한 항목만 해당 서버 관리 연속 실행에서 전송된 것으로 표시됩니다.
+`conversation_id`, `previous_response_id` 또는 `auto_previous_response_id`을 사용하여 OpenAI 서버 관리형 대화 상태를 이용하는 경우, 이 훅은 다음 Responses API 호출을 위해 준비된 페이로드에서 실행됩니다. 해당 페이로드는 이전 기록 전체를 재현한 것이 아니라 새 턴의 델타만 나타낼 수도 있습니다. 반환한 항목만 해당 서버 관리형 연속 실행에 전송된 것으로 표시됩니다.
 
-민감한 데이터를 제거하거나 긴 기록을 잘라내거나 추가 시스템 지침을 삽입하려면 `run_config`을 통해 실행별로 훅을 설정합니다.
+민감한 데이터를 수정하거나, 긴 기록을 줄이거나, 추가 시스템 지침을 삽입하려면 `run_config`를 통해 실행별로 훅을 설정하세요.
 
 ## 오류 및 복구 {#errors-and-recovery}
 
 ### 반복 실행의 이벤트 루프 오류 {#event-loop-errors-in-repeated-runs}
 
-실행이 `Event loop is closed` 또는 `bound to a different event loop`으로 실패하면 HTTP 클라이언트가 다른 루프의 연결을 재사용했을 수 있습니다. 서버에서 이미 요청을 처리했을 수도 있으므로 재시도하기 전에 결과를 확인하세요.
+`Event loop is closed` 또는 `bound to a different event loop`로 실행이 실패하면 HTTP 클라이언트가 다른 루프의 연결을 재사용했을 수 있습니다. 서버에서 요청을 이미 처리했을 수도 있습니다. 재시도하기 전에 결과를 확인하세요.
 
-가능하면 `asyncio.run()`을 한 번 호출하고 해당 루프의 각 프롬프트에 `await Runner.run(...)`을 사용하세요.
+가능하면 `asyncio.run()`를 한 번 호출한 후 해당 루프의 각 프롬프트에 `await Runner.run(...)`을 사용하세요.
 
-워커마다 별도의 루프가 필요하면 각 루프에서 OpenAI 클라이언트를 생성하고 닫으세요. 다음 예제는 HTTP를 사용하며 환경에서 `OPENAI_API_KEY`을 읽습니다.
+워커에 별도의 루프가 필요하면 각 루프에서 OpenAI 클라이언트를 생성하고 닫으세요. 이 코드 예제는 HTTP를 사용하며 환경에서 `OPENAI_API_KEY`을 읽습니다.
 
 ```python
 import asyncio
@@ -7557,20 +7573,20 @@ if __name__ == "__main__":
     print(asyncio.run(run_batch(["Hello", "Goodbye"])))
 ```
 
-동기식 워커에서 헬퍼를 호출합니다.
+동기 워커에서 헬퍼를 호출하세요.
 
 ```python
 def run_worker(prompt):
     return asyncio.run(run_batch([prompt]))
 ```
 
-비동기 워커에서는 `await run_batch(prompts)`을 사용합니다. 스트리밍의 경우 클라이언트를 닫기 전에 스트림 읽기를 완료하세요.
+비동기 워커에서는 `await run_batch(prompts)`을 사용하세요. 스트리밍의 경우 클라이언트를 닫기 전에 스트림 읽기를 완료하세요.
 
-`RunConfig.model_provider`은 모델 이름을 확인합니다. `OpenAIResponsesModel` 인스턴스를 전달하는 경우 `async with` 블록 내부에서 생성하고 동일한 클라이언트를 전달하세요. 프로바이더는 기존 모델의 클라이언트를 교체할 수 없습니다.
+`RunConfig.model_provider`는 모델 이름을 확인합니다. `OpenAIResponsesModel` 인스턴스를 전달하는 경우 `async with` 블록 내부에서 생성하고 동일한 클라이언트를 전달하세요. 공급자는 기존 모델의 클라이언트를 교체할 수 없습니다.
 
 ### 오류 핸들러 {#error-handlers}
 
-모든 `Runner` 진입점은 오류 종류를 키로 사용하는 dict인 `error_handlers`을 받습니다. 지원되는 키는 `"max_turns"`, `"model_refusal"` 및 `"invalid_final_output"`입니다. 해당 오류로 실행을 종료하는 대신 제어된 최종 출력을 반환하려면 이를 사용합니다.
+모든 `Runner` 진입점은 오류 종류를 키로 사용하는 딕셔너리인 `error_handlers`을 받습니다. 지원되는 키는 `"max_turns"`, `"model_refusal"`, `"invalid_final_output"`입니다. 해당 오류로 실행을 종료하는 대신 제어된 최종 출력을 반환하려면 이를 사용하세요.
 
 ```python
 from agents import (
@@ -7599,7 +7615,7 @@ result = Runner.run_sync(
 print(result.final_output)
 ```
 
-모델 메시지가 에이전트의 구조화된 `output_type`에 대해 유효성 검사를 통과하지 못하거나 모델이 구조화된 최종 메시지를 반환하지 않을 때는 `"invalid_final_output"`을 사용합니다. 핸들러는 애플리케이션별 대체 값을 반환할 수 있으며 SDK는 동일한 `output_type`을 기준으로 이를 검증합니다. 모델 호출을 재시도하거나 도구의 부작용을 다시 실행하지는 않습니다. `None`을 반환하면 복구를 거부합니다. 대체 값이 없으면 비어 있지 않은 응답의 유효성 검사 실패에서는 계속 `ModelBehaviorError`이 발생하며, 비어 있는 구조화된 응답에는 기존의 다음 턴 동작이 유지됩니다.
+모델 메시지가 에이전트의 structured `output_type`에 대해 검증되지 않거나 모델이 structured 최종 메시지를 반환하지 않는 경우 `"invalid_final_output"`을 사용하세요. 핸들러는 애플리케이션별 대체 값을 반환할 수 있으며 SDK는 이를 동일한 `output_type`에 대해 검증합니다. 모델 호출을 재시도하거나 도구의 부작용을 다시 실행하지는 않습니다. `None`을 반환하면 복구를 거부합니다. 대체 값이 없으면 비어 있지 않은 검증 실패는 계속 `ModelBehaviorError`을 발생시키며, 비어 있는 structured 응답은 기존의 다음 턴 동작을 유지합니다.
 
 ```python
 from pydantic import BaseModel
@@ -7631,9 +7647,9 @@ result = Runner.run_sync(
 print(result.final_output)
 ```
 
-`RunErrorHandlerResult.include_in_history`의 기본값은 `True`입니다. 최대 턴 핸들러에서는 합성된 대체 출력을 대화 기록에 추가하고 구성된 세션에 지속합니다. 대체 출력을 결과 기록이나 세션 스토리지에 추가하지 않고 호출자에게 반환하려면 `include_in_history=False`으로 설정합니다.
+`RunErrorHandlerResult.include_in_history`의 기본값은 `True`입니다. 최대 턴 핸들러에서는 합성된 대체 출력을 대화 기록에 추가하고 구성된 세션에 지속 저장합니다. 결과 기록이나 세션 스토리지에 추가하지 않고 대체 값을 호출자에게 반환하려면 `include_in_history=False`를 설정하세요.
 
-모델의 거부로 실행을 `ModelRefusalError`과 함께 종료하는 대신 애플리케이션별 대체 값을 생성하려면 `"model_refusal"`을 사용합니다.
+모델 거부 시 `ModelRefusalError`으로 실행을 종료하는 대신 애플리케이션별 대체 출력을 생성하려면 `"model_refusal"`를 사용하세요.
 
 ```python
 from pydantic import BaseModel
@@ -7665,44 +7681,44 @@ result = Runner.run_sync(
 print(result.final_output)
 ```
 
-## 내구성 실행 통합 및 휴먼인더루프 (HITL) {#durable-execution-integrations-and-human-in-the-loop}
+## 내구성 있는 실행 통합 및 휴먼인더루프 (HITL) {#durable-execution-integrations-and-human-in-the-loop}
 
-도구 승인 일시 중지/재개 패턴은 전용 [휴먼인더루프 (HITL) 가이드](human_in_the_loop.md)부터 참고하세요. 아래 통합은 실행이 긴 대기, 재시도 또는 프로세스 재시작에 걸쳐 이어질 수 있는 내구성 오케스트레이션을 위한 것입니다.
+도구 승인 일시 중지/재개 패턴은 전용 [휴먼인더루프 가이드](human_in_the_loop.md)부터 확인하세요. 아래 통합은 실행에 긴 대기, 재시도 또는 프로세스 재시작이 포함될 수 있는 내구성 있는 오케스트레이션을 위한 것입니다.
 
 ### Apache Airflow {#apache-airflow}
 
-Agents SDK의 [Apache Airflow](https://airflow.apache.org/) 통합을 사용하면 에이전트를 Airflow 태스크로 실행할 수 있습니다. 에이전트는 Airflow 연결을 통해 데이터 웨어하우스를 쿼리하고 스토리지 버킷에서 파일을 읽을 수 있습니다. 재시도 시 태스크는 완료된 모델 호출 및 함수 도구 호출의 결과를 재사용할 수 있습니다. Airflow UI에서 승인이 필요한 도구 호출을 검토할 수 있습니다. 설정 및 지원 버전은 [Airflow 통합 가이드](https://airflow.apache.org/docs/apache-airflow-providers-common-ai/stable/frameworks/openai_agents.html)를 참고하세요.
+Agents SDK [Apache Airflow](https://airflow.apache.org/) 통합을 사용하여 에이전트를 Airflow 태스크로 실행할 수 있습니다. 에이전트는 Airflow 연결을 통해 데이터 웨어하우스를 쿼리하고 스토리지 버킷에서 파일을 읽을 수 있습니다. 재시도 시 태스크는 완료된 모델 호출 및 함수 도구 호출의 결과를 재사용할 수 있습니다. Airflow UI에서 승인이 필요한 도구 호출을 검토할 수 있습니다. 설정 및 지원 버전은 [Airflow 통합 가이드](https://airflow.apache.org/docs/apache-airflow-providers-common-ai/stable/frameworks/openai_agents.html)를 참조하세요.
 
 ### Dapr {#dapr}
 
-Agents SDK의 [Dapr](https://dapr.io) Diagrid 통합을 사용하면 장애에서 자동으로 복구되고 휴먼인더루프 (HITL) 워크플로를 지원하는 내구성 있는 장기 실행 에이전트를 실행할 수 있습니다. Dapr는 벤더 중립적인 [CNCF](https://cncf.io) 워크플로 오케스트레이터입니다. Dapr 및 OpenAI 에이전트 시작 방법은 [여기](https://docs.diagrid.io/getting-started/quickstarts/ai-agents/?agentframework=openai)에서 확인하세요.
+Agents SDK [Dapr](https://dapr.io) Diagrid 통합을 사용하여 오류에서 자동으로 복구되고 휴먼인더루프 (HITL) 워크플로를 지원하는 내구성 있는 장기 실행 에이전트를 실행할 수 있습니다. Dapr는 공급업체 중립적인 [CNCF](https://cncf.io) 워크플로 오케스트레이터입니다. Dapr 및 OpenAI 에이전트는 [여기](https://docs.diagrid.io/getting-started/quickstarts/ai-agents/?agentframework=openai)에서 시작할 수 있습니다.
 
 ### Temporal {#temporal}
 
-Agents SDK의 [Temporal](https://temporal.io/) 통합을 사용하면 휴먼인더루프 (HITL) 태스크를 포함하여 내구성 있는 장기 실행 워크플로를 실행할 수 있습니다. Temporal과 Agents SDK가 함께 장기 실행 태스크를 완료하는 데모는 [이 동영상](https://www.youtube.com/watch?v=fFBZqzT4DD8)에서 확인하고, [문서는 여기](https://github.com/temporalio/sdk-python/tree/main/temporalio/contrib/openai_agents)에서 확인하세요. 
+Agents SDK [Temporal](https://temporal.io/) 통합을 사용하여 휴먼인더루프 (HITL) 태스크를 포함한 내구성 있는 장기 실행 워크플로를 실행할 수 있습니다. Temporal과 Agents SDK가 함께 장기 실행 태스크를 완료하는 데모는 [이 동영상](https://www.youtube.com/watch?v=fFBZqzT4DD8)에서 확인할 수 있으며, [문서는 여기](https://github.com/temporalio/sdk-python/tree/main/temporalio/contrib/openai_agents)에서 볼 수 있습니다. 
 
 ### Restate {#restate}
 
-Agents SDK의 [Restate](https://restate.dev/) 통합을 사용하면 사람의 승인, 핸드오프 및 세션 관리를 포함하는 가볍고 내구성 있는 에이전트를 구현할 수 있습니다. 이 통합은 Restate의 단일 바이너리 런타임을 종속성으로 요구하며, 에이전트를 프로세스/컨테이너 또는 서버리스 함수로 실행할 수 있습니다. 자세한 내용은 [개요](https://www.restate.dev/blog/durable-orchestration-for-ai-agents-with-restate-and-openai-sdk) 또는 [문서](https://docs.restate.dev/ai)를 참고하세요.
+Agents SDK [Restate](https://restate.dev/) 통합을 사용하여 사람의 승인, 핸드오프 및 세션 관리를 포함한 경량의 내구성 있는 에이전트를 실행할 수 있습니다. 이 통합에는 Restate의 단일 바이너리 런타임이 종속성으로 필요하며, 에이전트를 프로세스/컨테이너 또는 서버리스 함수로 실행할 수 있습니다. 자세한 내용은 [개요](https://www.restate.dev/blog/durable-orchestration-for-ai-agents-with-restate-and-openai-sdk) 또는 [문서](https://docs.restate.dev/ai)를 참조하세요.
 
 ### DBOS {#dbos}
 
-Agents SDK의 [DBOS](https://dbos.dev/) 통합을 사용하면 장애와 재시작에도 진행 상태를 보존하는 안정적인 에이전트를 실행할 수 있습니다. 장기 실행 에이전트, 휴먼인더루프 (HITL) 워크플로 및 핸드오프를 지원합니다. 동기 및 비동기 메서드를 모두 지원합니다. 이 통합에는 SQLite 또는 Postgres 데이터베이스만 필요합니다. 자세한 내용은 통합 [리포지토리](https://github.com/dbos-inc/dbos-openai-agents)와 [문서](https://docs.dbos.dev/integrations/openai-agents)를 참고하세요.
+Agents SDK [DBOS](https://dbos.dev/) 통합을 사용하여 오류 및 재시작 이후에도 진행 상황을 보존하는 신뢰할 수 있는 에이전트를 실행할 수 있습니다. 장기 실행 에이전트, 휴먼인더루프 (HITL) 워크플로 및 핸드오프를 지원합니다. 동기 및 비동기 메서드를 모두 지원합니다. 이 통합에는 SQLite 또는 Postgres 데이터베이스만 필요합니다. 자세한 내용은 통합 [리포지터리](https://github.com/dbos-inc/dbos-openai-agents)와 [문서](https://docs.dbos.dev/integrations/openai-agents)를 참조하세요.
 
 ## 예외 {#exceptions}
 
-SDK는 특정 상황에서 예외를 발생시킵니다. 전체 목록은 [`agents.exceptions`][]에서 확인할 수 있습니다. 개요는 다음과 같습니다.
+SDK는 특정 상황에서 예외를 발생시킵니다. 전체 목록은 [`agents.exceptions`][]에 있습니다. 개요는 다음과 같습니다.
 
--   [`AgentsException`][agents.exceptions.AgentsException]: SDK에서 발생하는 모든 예외의 기본 클래스입니다. 다른 모든 구체적인 예외가 파생되는 일반 유형입니다.
--   [`MaxTurnsExceeded`][agents.exceptions.MaxTurnsExceeded]: 에이전트 실행이 `Runner.run`, `Runner.run_sync` 또는 `Runner.run_streamed` 메서드에 전달된 `max_turns` 제한을 초과할 때 발생합니다. 이는 지정된 에이전트 루프 턴(LLM 호출) 수 안에 에이전트가 태스크를 완료하지 못했음을 나타냅니다. 제한을 비활성화하려면 `max_turns=None`을 설정합니다.
--   [`ModelTimeoutError`][agents.exceptions.ModelTimeoutError]: 모델 호출 시도가 [`ModelSettings.timeout`][agents.model_settings.ModelSettings.timeout]을 초과할 때 발생합니다. 적용 범위와 재시도 동작은 [모델 호출 시간 초과](models/index.md#model-call-timeouts)를 참고하세요.
--   [`ModelBehaviorError`][agents.exceptions.ModelBehaviorError]: 기반 모델(LLM)이 예상치 못했거나 유효하지 않은 출력을 생성할 때 발생합니다. 다음과 같은 경우가 포함될 수 있습니다.
-    -   잘못된 형식의 JSON: 특히 특정 `output_type`이 정의된 경우 모델이 도구 호출이나 직접 출력에서 잘못된 형식의 JSON 구조를 제공하는 경우
-    -   예기치 않은 도구 관련 실패: 모델이 예상된 방식으로 도구를 사용하지 못하는 경우
-    -   실패하거나 불완전한 비스트리밍 Responses 호출: `OpenAIResponsesModel` 및 `AnyLLMModel`의 Responses 경로는 반환된 응답의 종료 상태가 `failed` 또는 `incomplete`일 때 이 예외를 발생시킵니다. 예외는 종료 상태를 식별하며 응답에서 제공되는 오류 또는 불완전 세부 정보를 포함합니다.
--   [`ToolTimeoutError`][agents.exceptions.ToolTimeoutError]: 함수 도구 호출이 구성된 시간 제한을 초과하고 도구에서 `timeout_behavior="raise_exception"`을 사용할 때 발생합니다.
--   [`UserError`][agents.exceptions.UserError]: SDK를 사용하는 코드를 작성하는 사람인 사용자가 SDK 사용 중 오류를 범했을 때 발생합니다. 일반적으로 잘못된 코드 구현, 유효하지 않은 구성 또는 SDK API의 오용으로 인해 발생합니다.
--   [`InputGuardrailTripwireTriggered`][agents.exceptions.InputGuardrailTripwireTriggered], [`OutputGuardrailTripwireTriggered`][agents.exceptions.OutputGuardrailTripwireTriggered]: 입력 가드레일 조건이 충족되면 `InputGuardrailTripwireTriggered`이 발생하고, 출력 가드레일 조건이 충족되면 `OutputGuardrailTripwireTriggered`이 발생합니다. 입력 가드레일은 처리 전에 들어오는 메시지를 검사하고, 출력 가드레일은 전달 전에 에이전트의 최종 응답을 검사합니다.
+-   [`AgentsException`][agents.exceptions.AgentsException]: SDK가 발생시키는 모든 예외의 기본 클래스입니다. 다른 모든 구체적인 예외가 파생되는 일반 유형으로 사용됩니다.
+-   [`MaxTurnsExceeded`][agents.exceptions.MaxTurnsExceeded]: 에이전트 실행이 `Runner.run`, `Runner.run_sync` 또는 `Runner.run_streamed` 메서드에 전달된 `max_turns` 제한을 초과할 때 발생합니다. 이는 지정된 에이전트 루프 턴(LLM 호출) 횟수 내에 에이전트가 태스크를 완료하지 못했음을 나타냅니다. 제한을 비활성화하려면 `max_turns=None`를 설정하세요.
+-   [`ModelTimeoutError`][agents.exceptions.ModelTimeoutError]: 모델 호출 시도가 [`ModelSettings.timeout`][agents.model_settings.ModelSettings.timeout]을 초과할 때 발생합니다. 적용 범위 및 재시도 동작은 [모델 호출 타임아웃](models/index.md#model-call-timeouts)을 참조하세요.
+-   [`ModelBehaviorError`][agents.exceptions.ModelBehaviorError]: 기반 모델(LLM)이 예상하지 못한 출력이나 유효하지 않은 출력을 생성할 때 발생합니다. 다음과 같은 경우가 포함될 수 있습니다.
+    -   잘못된 형식의 JSON: 모델이 도구 호출이나 직접 출력에서, 특히 특정 `output_type`이 정의된 경우 잘못된 형식의 JSON 구조를 제공하는 경우
+    -   예상하지 못한 도구 관련 실패: 모델이 예상된 방식으로 도구를 사용하지 못하는 경우
+    -   실패하거나 완료되지 않은 비스트리밍 Responses 호출: 반환된 응답의 종료 상태가 `failed` 또는 `incomplete`이면 `OpenAIResponsesModel` 및 `AnyLLMModel`의 Responses 경로가 이 예외를 발생시킵니다. 이 예외는 종료 상태를 식별하며 응답에서 확인할 수 있는 오류 또는 미완료 세부 정보를 포함합니다.
+-   [`ToolTimeoutError`][agents.exceptions.ToolTimeoutError]: 함수 도구 호출이 구성된 타임아웃을 초과하고 도구가 `timeout_behavior="raise_exception"`를 사용할 때 발생합니다.
+-   [`UserError`][agents.exceptions.UserError]: SDK를 사용하는 코드를 작성한 사용자가 SDK 사용 중 오류를 범했을 때 발생합니다. 일반적으로 잘못된 코드 구현, 유효하지 않은 구성 또는 SDK API의 오용으로 인해 발생합니다.
+-   [`InputGuardrailTripwireTriggered`][agents.exceptions.InputGuardrailTripwireTriggered], [`OutputGuardrailTripwireTriggered`][agents.exceptions.OutputGuardrailTripwireTriggered]: 입력 가드레일 조건이 충족되면 `InputGuardrailTripwireTriggered`이 발생하고, 출력 가드레일 조건이 충족되면 `OutputGuardrailTripwireTriggered`가 발생합니다. 입력 가드레일은 처리 전에 들어오는 메시지를 검사하고, 출력 가드레일은 전달 전에 에이전트의 최종 응답을 검사합니다.
 
 ================
 File: docs/ko/sandbox_agents.md
@@ -8666,8 +8682,8 @@ search:
 
 도구를 사용하면 에이전트가 데이터 가져오기, 코드 실행, 외부 API 호출, 컴퓨터 사용 등의 작업을 수행할 수 있습니다. SDK는 다음 다섯 가지 카테고리를 지원합니다.
 
--   OpenAI 호스티드 툴: OpenAI 서버에서 모델을 위해 실행됩니다.
--   로컬/런타임 실행 도구: `ComputerTool` 및 `ApplyPatchTool`은 항상 사용자의 환경에서 실행되며, `ShellTool`는 로컬 또는 호스팅된 컨테이너에서 실행할 수 있습니다.
+-   호스티드 OpenAI 도구: OpenAI 서버에서 모델을 위해 실행됩니다.
+-   로컬/런타임 실행 도구: `ComputerTool` 및 `ApplyPatchTool`은 항상 사용자 환경에서 실행되며, `ShellTool`는 로컬 또는 호스티드 컨테이너에서 실행될 수 있습니다.
 -   `FunctionTool` 인스턴스: 모든 Python 함수를 도구로 래핑합니다.
 -   Agents as tools: 전체 핸드오프 없이 에이전트를 호출 가능한 도구로 노출합니다.
 -   실험적 기능: Codex 도구: 도구 호출에서 워크스페이스 범위의 Codex 작업을 실행합니다.
@@ -8678,29 +8694,29 @@ search:
 
 | 원하는 작업 | 시작 위치 |
 | --- | --- |
-| OpenAI가 관리하는 도구(웹 검색, 파일 검색, Code Interpreter, 호스팅된 MCP, 이미지 생성) 사용 | [호스티드 툴](#hosted-tools) |
-| 도구 검색을 통해 대규모 도구 집합의 로드를 런타임까지 지연 | [호스티드 툴 검색](#hosted-tool-search) |
+| OpenAI가 관리하는 도구(웹 검색, 파일 검색, Code Interpreter, 호스티드 MCP, 이미지 생성) 사용 | [호스티드 도구](#hosted-tools) |
+| 도구 검색을 사용하여 대규모 도구 표면을 런타임까지 지연 | [호스티드 도구 검색](#hosted-tool-search) |
 | 생성된 JavaScript에서 여러 도구 호출 조정 | [프로그래밍 방식 도구 호출](#programmatic-tool-calling) |
 | 자체 프로세스 또는 환경에서 도구 실행 | [로컬 런타임 도구](#local-runtime-tools) |
 | Python 함수를 도구로 래핑 | [함수 도구](#function-tools) |
-| 핸드오프 없이 한 에이전트가 다른 에이전트 호출 | [Agents as tools](#agents-as-tools) |
+| 핸드오프 없이 한 에이전트가 다른 에이전트를 호출하도록 허용 | [Agents as tools](#agents-as-tools) |
 | 에이전트에서 워크스페이스 범위의 Codex 작업 실행 | [실험적 기능: Codex 도구](#experimental-codex-tool) |
 
-## 호스티드 툴 {#hosted-tools}
+## 호스티드 도구 {#hosted-tools}
 
-OpenAI는 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel]을 사용할 때 다음과 같은 몇 가지 기본 제공 도구를 제공합니다.
+OpenAI는 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 사용 시 다음과 같은 몇 가지 기본 제공 도구를 제공합니다.
 
 -   [`WebSearchTool`][agents.tool.WebSearchTool]를 사용하면 에이전트가 웹을 검색할 수 있습니다.
--   [`FileSearchTool`][agents.tool.FileSearchTool]를 사용하면 OpenAI 벡터 스토어에서 정보를 가져올 수 있습니다.
+-   [`FileSearchTool`][agents.tool.FileSearchTool]를 사용하면 OpenAI 벡터 스토어에서 정보를 검색할 수 있습니다.
 -   [`CodeInterpreterTool`][agents.tool.CodeInterpreterTool]를 사용하면 LLM이 샌드박스 환경에서 코드를 실행할 수 있습니다.
 -   [`HostedMCPTool`][agents.tool.HostedMCPTool]는 원격 MCP 서버의 도구를 모델에 노출합니다.
 -   [`ImageGenerationTool`][agents.tool.ImageGenerationTool]는 프롬프트에서 이미지를 생성합니다.
--   [`ToolSearchTool`][agents.tool.ToolSearchTool]를 사용하면 모델이 지연된 도구, 네임스페이스 또는 호스팅된 MCP 서버를 필요할 때 로드할 수 있습니다.
+-   [`ToolSearchTool`][agents.tool.ToolSearchTool]를 사용하면 모델이 지연된 도구, 네임스페이스 또는 호스티드 MCP 서버를 필요할 때 로드할 수 있습니다.
 -   [`ProgrammaticToolCallingTool`][agents.tool.ProgrammaticToolCallingTool]를 사용하면 모델이 생성된 JavaScript에서 사용 가능한 도구를 조정할 수 있습니다.
 
-고급 호스팅 검색 옵션:
+고급 호스티드 검색 옵션:
 
--   `FileSearchTool`는 `vector_store_ids` 및 `max_num_results` 외에도 `filters`, `ranking_options`, `include_search_results`를 지원합니다. `max_num_results`을 1에서 50 사이의 정수로 설정하세요. `None` 또는 0을 사용하면 제공자의 기본값이 적용됩니다.
+-   `FileSearchTool`는 `vector_store_ids` 및 `max_num_results` 외에도 `filters`, `ranking_options`, `include_search_results`를 지원합니다. `max_num_results`을 1부터 50까지의 정수로 설정하세요. `None` 또는 0을 사용하면 제공자의 기본값이 적용됩니다.
 -   `WebSearchTool`은 `filters`, `user_location`, `search_context_size`, `external_web_access`, `search_content_types`, `image_settings`을 지원합니다.
 
 ```python
@@ -8728,13 +8744,13 @@ async def main():
     print(result.final_output)
 ```
 
-웹 검색에서 이미지를 반환해야 하는 경우 `search_content_types`을 설정하여 `"image"`을 포함하고, 모델에 뒷받침하는 텍스트 결과도 필요한 경우 `"text"`도 포함하세요. `image_settings.max_results`은 양수 개수의 이미지 결과를 요청하고, `image_settings.caption`은 가능한 경우 짧은 설명을 요청합니다. `"image"`가 있으면 SDK가 자동으로 `web_search_call.results`을 요청합니다. 이러한 가공되지 않은 결과는 어시스턴트 메시지와 별도로 [`RunResult.raw_responses`](results.md#raw-responses)의 `web_search_call` 항목에 저장되며, `image_url`, `source_website_url`, `thumbnail_url`, `caption`를 포함할 수 있습니다. OpenAI [이미지 검색 결과 가이드](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results)를 참고하세요.
+웹 검색에서 이미지를 반환해야 하는 경우 `search_content_types`에 `"image"`을 포함하고, 모델에 뒷받침하는 텍스트 결과도 필요한 경우 `"text"`도 포함하세요. `image_settings.max_results`은 양수 개수의 이미지 결과를 요청하며, `image_settings.caption`은 가능한 경우 짧은 설명을 요청합니다. `"image"`가 있으면 SDK가 자동으로 `web_search_call.results`을 요청합니다. 이러한 raw 결과는 어시스턴트 메시지와 별도로 [`RunResult.raw_responses`](results.md#raw-responses)의 `web_search_call` 항목에 저장되며, `image_url`, `source_website_url`, `thumbnail_url`, `caption`을 포함할 수 있습니다. OpenAI의 [이미지 검색 결과 가이드](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results)를 참조하세요.
 
-### 호스티드 툴 검색 {#hosted-tool-search}
+### 호스티드 도구 검색 {#hosted-tool-search}
 
-도구 검색을 사용하면 OpenAI Responses 모델이 대규모 도구 집합의 로드를 런타임까지 지연하여 현재 턴에 필요한 하위 집합만 로드할 수 있습니다. 함수 도구, 네임스페이스 그룹 또는 호스팅된 MCP 서버가 많고 모든 도구를 미리 노출하지 않으면서 도구 스키마 토큰을 줄이려는 경우에 유용합니다.
+도구 검색을 사용하면 OpenAI Responses 모델이 대규모 도구 표면을 런타임까지 지연하여 현재 턴에 필요한 하위 집합만 로드할 수 있습니다. 함수 도구, 네임스페이스 그룹 또는 호스티드 MCP 서버가 많고 모든 도구를 미리 노출하지 않으면서 도구 스키마 토큰을 줄이려는 경우 유용합니다.
 
-에이전트를 구성할 때 후보 도구가 이미 정해져 있다면 호스티드 툴 검색부터 사용하세요. 애플리케이션에서 무엇을 로드할지 동적으로 결정해야 하는 경우 Responses API는 클라이언트 실행 도구 검색도 지원하지만, 표준 `Runner`은 해당 모드를 자동 실행하지 않습니다.
+에이전트를 빌드할 때 후보 도구가 이미 정해져 있다면 호스티드 도구 검색부터 사용하세요. 애플리케이션에서 무엇을 로드할지 동적으로 결정해야 하는 경우 Responses API는 클라이언트 실행 도구 검색도 지원하지만, 표준 `Runner`은 이 모드를 자동 실행하지 않습니다.
 
 ```python
 from typing import Annotated
@@ -8779,26 +8795,26 @@ print(result.final_output)
 
 알아둘 사항:
 
--   호스티드 툴 검색은 OpenAI Responses 모델에서만 사용할 수 있습니다.
--   에이전트에 지연 로딩할 대상을 구성할 때는 `ToolSearchTool()`을 정확히 하나 추가하세요.
--   검색 가능한 대상에는 `@function_tool(defer_loading=True)`, `tool_namespace(name=..., description=..., tools=[...])`, `HostedMCPTool(tool_config={..., "defer_loading": True})`가 포함됩니다.
--   지연 로딩 함수 도구는 `ToolSearchTool()`와 함께 사용해야 합니다. 네임스페이스만 사용하는 구성에서는 `ToolSearchTool()`을 사용하여 모델이 필요할 때 적절한 그룹을 로드하도록 할 수도 있습니다.
--   `tool_namespace()`은 `FunctionTool` 인스턴스를 공통 네임스페이스 이름과 설명 아래에 그룹화합니다. `crm`, `billing`, `shipping`처럼 관련 도구가 많은 경우 일반적으로 가장 적합합니다.
--   OpenAI의 공식 권장 지침은 [가능한 경우 네임스페이스 사용](https://developers.openai.com/api/docs/guides/tools-tool-search#use-namespaces-where-possible)입니다.
--   가능하면 개별적으로 지연된 함수 여러 개보다 네임스페이스 또는 호스팅된 MCP 서버를 우선 사용하세요. 일반적으로 모델에 더 나은 상위 수준 검색 대상을 제공하고 토큰도 더 많이 절약할 수 있습니다.
--   네임스페이스에는 즉시 사용 가능한 도구와 지연된 도구를 함께 포함할 수 있습니다. `defer_loading=True`가 없는 도구는 즉시 호출할 수 있으며, 동일한 네임스페이스의 지연된 도구는 도구 검색을 통해 로드됩니다.
--   일반적으로 각 네임스페이스는 충분히 작게 유지하고, 이상적으로는 함수를 10개 미만으로 구성하세요.
--   이름이 지정된 `tool_choice`은 단독 네임스페이스 이름이나 지연 전용 도구를 대상으로 지정할 수 없습니다. `auto`, `required` 또는 실제 최상위 호출 가능 도구 이름을 사용하는 것이 좋습니다.
--   `ToolSearchTool(execution="client")`은 수동 Responses 오케스트레이션을 위한 것입니다. 모델이 클라이언트에서 실행되는 `tool_search_call`을 내보내면 표준 `Runner`은 이를 실행하는 대신 예외를 발생시킵니다.
--   도구 검색 활동은 전용 항목 및 이벤트 유형과 함께 [`RunResult.new_items`](results.md#new-items) 및 [`RunItemStreamEvent`](streaming.md#run-item-event-names)에 나타납니다.
--   네임스페이스 기반 로딩과 최상위 지연 도구를 모두 다루는 완전한 실행 가능 예제는 `examples/tools/tool_search.py`을 참고하세요.
+-   호스티드 도구 검색은 OpenAI Responses 모델에서만 사용할 수 있습니다.
+-   에이전트에 지연 로딩 표면을 구성할 때 `ToolSearchTool()`을 정확히 하나 추가하세요.
+-   검색 가능한 표면에는 `@function_tool(defer_loading=True)`, `tool_namespace(name=..., description=..., tools=[...])`, `HostedMCPTool(tool_config={..., "defer_loading": True})`가 포함됩니다.
+-   지연 로딩 함수 도구는 `ToolSearchTool()`와 함께 사용해야 합니다. 네임스페이스 전용 설정에서는 모델이 필요할 때 적절한 그룹을 로드할 수 있도록 `ToolSearchTool()`도 사용할 수 있습니다.
+-   `tool_namespace()`은 `FunctionTool` 인스턴스를 공유 네임스페이스 이름 및 설명 아래에 그룹화합니다. `crm`, `billing`, `shipping`처럼 관련 도구가 많은 경우 일반적으로 가장 적합합니다.
+-   OpenAI의 공식 모범 사례 지침은 [가능하면 네임스페이스 사용](https://developers.openai.com/api/docs/guides/tools-tool-search#use-namespaces-where-possible)입니다.
+-   가능하면 개별적으로 지연된 함수 여러 개보다 네임스페이스 또는 호스티드 MCP 서버를 우선 사용하세요. 일반적으로 모델에 더 나은 상위 수준 검색 표면을 제공하고 토큰을 더 많이 절약합니다.
+-   네임스페이스에는 즉시 사용 가능한 도구와 지연된 도구를 함께 포함할 수 있습니다. `defer_loading=True`가 없는 도구는 즉시 호출할 수 있으며, 같은 네임스페이스의 지연된 도구는 도구 검색을 통해 로드됩니다.
+-   경험칙상 각 네임스페이스는 비교적 작게 유지하고, 함수 수는 10개 미만이 이상적입니다.
+-   이름이 지정된 `tool_choice`은 단독 네임스페이스 이름 또는 지연 전용 도구를 대상으로 지정할 수 없습니다. `auto`, `required` 또는 실제 최상위 호출 가능 도구 이름을 우선 사용하세요.
+-   `ToolSearchTool(execution="client")`은 수동 Responses 오케스트레이션에 사용합니다. 모델이 클라이언트 실행 `tool_search_call`을 내보내면 표준 `Runner`은 대신 실행하지 않고 예외를 발생시킵니다.
+-   도구 검색 활동은 전용 항목 및 이벤트 유형과 함께 [`RunResult.new_items`](results.md#new-items) 및 [`RunItemStreamEvent`](streaming.md#run-item-event-names)에 표시됩니다.
+-   네임스페이스 로딩과 최상위 지연 도구를 모두 다루는 완전한 실행 가능 예제는 `examples/tools/tool_search.py`을 참조하세요.
 -   공식 플랫폼 가이드: [도구 검색](https://developers.openai.com/api/docs/guides/tools-tool-search)
 
 ### 프로그래밍 방식 도구 호출 {#programmatic-tool-calling}
 
-프로그래밍 방식 도구 호출을 사용하면 지원되는 OpenAI Responses 모델이 사용 가능한 도구를 호출하고, 그 출력을 결합하며, 하나의 결과를 모델에 반환하는 JavaScript를 생성할 수 있습니다. 도구를 호출할 때마다 모델과의 왕복 없이 루프, 분기, 병렬 호출 또는 중간 계산이 필요한 제한된 워크플로에 유용합니다.
+프로그래밍 방식 도구 호출을 사용하면 지원되는 OpenAI Responses 모델이 사용 가능한 도구를 호출하고, 출력을 결합하고, 하나의 결과를 모델에 반환하는 JavaScript를 생성할 수 있습니다. 모든 도구 호출 후 모델 왕복을 수행하지 않고도 루프, 분기, 병렬 호출 또는 중간 계산이 필요한 제한된 워크플로에 유용합니다.
 
-생성된 프로그램은 새로운 호스팅 V8 환경에서 실행됩니다. Node.js API, 파일 시스템이나 네트워크 접근 또는 영구 프로세스는 제공되지 않습니다. 프로그램은 명시적으로 허용한 도구와만 상호작용할 수 있습니다.
+생성된 프로그램은 새로운 호스티드 V8 환경에서 실행됩니다. Node.js API, 파일 시스템이나 네트워크 액세스 또는 영구 프로세스를 사용할 수 없습니다. 프로그램은 명시적으로 허용한 도구와만 상호작용할 수 있습니다.
 
 ```python
 from pydantic import BaseModel
@@ -8835,22 +8851,22 @@ print(result.final_output)
 
 알아둘 사항:
 
--   프로그래밍 방식 도구 호출은 지원되는 OpenAI Responses 모델에서만 사용할 수 있습니다. `ProgrammaticToolCallingTool()` 및 `tool_choice="programmatic_tool_calling"`은 Chat Completions 모델과 Responses 이외의 백엔드에서 거부됩니다.
--   에이전트에는 `ProgrammaticToolCallingTool()`을 최대 하나만 추가하세요. 에이전트는 프로그래밍 방식으로 호출할 수 있는 도구를 하나 이상 노출하거나, 네임스페이스, 지연된 함수 또는 지연된 호스팅 MCP 서버를 기반으로 하는 `ToolSearchTool()`를 제공해야 합니다. 검색 가능한 대상이 없는 단독 `ToolSearchTool()`은 거부됩니다.
--   `allowed_callers`은 도구를 호출할 수 있는 방식을 제어합니다. 생략하면 모델의 직접 호출만 허용됩니다. 프로그램에서만 접근하려면 `["programmatic"]`을 사용하고, 두 방식 모두 허용하려면 `["direct", "programmatic"]`를 사용하세요.
--   선택적으로 사용할 수 있는 SDK 도구 유형은 `FunctionTool`, `CustomTool`, `ShellTool`, `ApplyPatchTool`, `HostedMCPTool`, `CodeInterpreterTool`입니다. 함수, 사용자 지정, 셸 및 패치 적용 도구는 `allowed_callers`을 직접 노출합니다. 호스팅 MCP 및 Code Interpreter의 경우 `tool_config` 내부에 `allowed_callers`을 설정하세요.
--   `@function_tool(allowed_callers=[...])`의 경우 Pydantic 모델, TypedDict 또는 데이터 클래스 같은 구조화된 반환 어노테이션은 자동으로 엄격한 객체 출력 스키마가 되며, 반환된 값은 프로그램에 반환되기 전에 해당 스키마에 대해 검증됩니다. 함수에 사용할 수 있는 어노테이션이 없으면 `output_type=...`을 사용하고, 엄격한 객체 스키마가 이미 있다면 더 저수준의 우회 수단인 `output_json_schema={...}`을 사용하세요. `output_type`와 `output_json_schema`은 함께 사용할 수 없습니다. `str`, `Any`, `None`의 반환 어노테이션은 출력 스키마를 생성하지 않습니다. 스키마를 기반으로 하며 프로그램이 소유하는 호출에서는 자유 형식 텍스트가 출력 스키마를 충족하지 않으므로 기본 실패 포매터가 비활성화됩니다. 따라서 스키마를 준수하는 JSON을 반환하는 사용자 지정 `failure_error_function`을 제공하지 않으면 핸들러 예외가 전파됩니다.
--   프로그램이 소유하는 SDK 도구도 일반적인 Runner 수명 주기를 사용합니다. 도구 입력 및 출력 가드레일, 훅, 타임아웃, 동시성 제한, 승인, 세션, `RunState` 일시 중지/재개 동작이 계속 적용되며, SDK는 각 하위 호출과 프로그램 호출자 간 관계를 보존합니다.
--   `ProgrammaticToolCallingTool()`가 있으면 프로그램이 실행되기 전이라도 모델 요청 재시도에 더 엄격한 재실행 안전성 경계가 적용됩니다. SDK는 이러한 요청에 대해 제공자 관리 재시도와 WebSocket 사전 이벤트 재시도를 비활성화합니다. Runner 재시도 정책은 제공자의 권고가 재실행이 안전하다고 명시적으로 표시한 경우에만 재시도합니다. `retry_policies.network_error()`만으로는 이 경계를 재정의하지 않습니다.
--   승인에 민감하거나 영향이 큰 도구는 일반적으로 직접 호출로 유지하여 더 큰 프로그램의 일부가 되기 전에 사람이 각 작업을 검토할 수 있게 하는 것이 좋습니다. 프로그램이 소유한 호출이 승인을 위해 일시 중지되면 `RunState`을 통해 인터럽션(중단 처리)을 해결하고 평소처럼 원래 실행을 재개하세요.
--   프로그래밍 방식 도구 호출은 [호스티드 툴 검색](#hosted-tool-search)과 함께 사용할 수 있습니다. 생성된 프로그램이 지연된 도구를 호출하려면 먼저 모델이 해당 도구를 로드해야 합니다.
--   `program` 항목과 프로그램이 소유한 일반 하위 도구 호출은 [`ToolCallItem`][agents.items.ToolCallItem] 항목으로 나타납니다. 이에 대응하는 `program_output`는 [`ToolCallOutputItem`][agents.items.ToolCallOutputItem]로 나타납니다. 호스팅된 MCP 승인 요청과 도구 카탈로그는 대신 특수 MCP 항목 및 스트림 이벤트를 사용합니다. 검사에 관한 자세한 내용은 [결과](results.md#new-items) 및 [스트리밍](streaming.md#run-item-event-names)을 참고하세요.
--   완전한 동시 실행 재고 계획 예제는 `examples/tools/programmatic_tool_calling.py`을 참고하세요.
+-   프로그래밍 방식 도구 호출은 지원되는 OpenAI Responses 모델에서만 사용할 수 있습니다. `ProgrammaticToolCallingTool()` 및 `tool_choice="programmatic_tool_calling"`은 Chat Completions 모델과 Responses가 아닌 백엔드에서 거부됩니다.
+-   에이전트에는 `ProgrammaticToolCallingTool()`을 최대 하나만 추가하세요. 또한 에이전트는 프로그래밍 방식으로 호출 가능한 도구를 하나 이상 노출하거나, 네임스페이스, 지연 함수 또는 지연된 호스티드 MCP 서버를 기반으로 하는 `ToolSearchTool()`를 노출해야 합니다. 검색 가능한 표면이 없는 단독 `ToolSearchTool()`은 거부됩니다.
+-   `allowed_callers`은 도구 호출 방식을 제어합니다. 생략하면 직접 모델 호출만 허용됩니다. 프로그램 전용 액세스에는 `["programmatic"]`을 사용하고, 둘 다 허용하려면 `["direct", "programmatic"]`를 사용하세요.
+-   활성화할 수 있는 SDK 도구 유형은 `FunctionTool`, `CustomTool`, `ShellTool`, `ApplyPatchTool`, `HostedMCPTool`, `CodeInterpreterTool`입니다. 함수, 사용자 지정, 셸, 패치 적용 도구는 `allowed_callers`을 직접 노출합니다. 호스티드 MCP와 Code Interpreter의 경우 `tool_config` 안에 `allowed_callers`을 설정하세요.
+-   `@function_tool(allowed_callers=[...])`의 경우 Pydantic 모델, TypedDict 또는 dataclass와 같은 구조화된 반환 어노테이션이 자동으로 엄격한 객체 출력 스키마가 되며, 반환 값은 프로그램에 반환되기 전에 해당 스키마에 대해 검증됩니다. 함수에 사용할 수 있는 어노테이션이 없으면 `output_type=...`을 사용하고, 엄격한 객체 스키마가 이미 있다면 저수준 `output_json_schema={...}` 우회 수단을 사용하세요. `output_type`와 `output_json_schema`은 함께 사용할 수 없습니다. `str`, `Any`, `None`의 반환 어노테이션은 출력 스키마를 생성하지 않습니다. 스키마 기반의 프로그램 소유 호출에서는 자유 형식 텍스트가 출력 스키마를 충족하지 않으므로 기본 실패 포매터가 비활성화됩니다. 따라서 스키마를 준수하는 JSON을 반환하는 사용자 지정 `failure_error_function`을 제공하지 않으면 핸들러 예외가 전파됩니다.
+-   프로그램 소유 SDK 도구도 일반적인 러너 수명 주기를 사용합니다. 도구 입력 및 출력 가드레일, 훅, 시간 제한, 동시성 제한, 승인, 세션 및 `RunState` 일시 중지/재개 동작이 계속 적용되며, SDK는 각 하위 호출과 프로그램 호출자 간의 관계를 보존합니다.
+-   `ProgrammaticToolCallingTool()`가 있으면 프로그램이 실행되기 전이라도 모델 요청 재시도에 더 엄격한 재실행 안전성 경계가 적용됩니다. SDK는 이러한 요청에 대해 제공자 관리 재시도와 WebSocket 사전 이벤트 재시도를 비활성화합니다. 러너 재시도 정책은 제공자의 안내에서 재실행이 안전하다고 명시적으로 표시한 경우에만 재시도하며, `retry_policies.network_error()`만으로는 이 경계를 재정의하지 않습니다.
+-   승인이 중요하거나 영향이 큰 도구는 일반적으로 직접 호출로 유지하여 더 큰 프로그램의 일부가 되기 전에 사람이 각 작업을 검토할 수 있게 하는 편이 좋습니다. 프로그램 소유 호출이 승인을 위해 일시 중지되면 `RunState`을 통해 인터럽션(중단 처리)을 해결하고 평소와 같이 원래 실행을 재개하세요.
+-   프로그래밍 방식 도구 호출은 [호스티드 도구 검색](#hosted-tool-search)과 함께 사용할 수 있습니다. 생성된 프로그램이 지연된 도구를 호출하려면 먼저 모델이 해당 도구를 로드해야 합니다.
+-   `program` 항목과 그에 속한 일반 프로그램 소유 하위 도구 호출은 [`ToolCallItem`][agents.items.ToolCallItem] 항목으로 표시됩니다. 이에 대응하는 `program_output`는 [`ToolCallOutputItem`][agents.items.ToolCallOutputItem]로 표시됩니다. 호스티드 MCP 승인 요청과 도구 카탈로그는 대신 특수 MCP 항목 및 스트림 이벤트를 사용합니다. 검사 세부 정보는 [결과](results.md#new-items)와 [스트리밍](streaming.md#run-item-event-names)을 참조하세요.
+-   완전한 동시 실행 재고 계획 예제는 `examples/tools/programmatic_tool_calling.py`을 참조하세요.
 -   공식 플랫폼 가이드: [프로그래밍 방식 도구 호출](https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling)
 
-### 호스팅 컨테이너 셸 및 스킬 {#hosted-container-shell-skills}
+### 호스티드 컨테이너 셸 및 스킬 {#hosted-container-shell-skills}
 
-`ShellTool`은 OpenAI 호스팅 컨테이너 실행도 지원합니다. 로컬 런타임 대신 관리형 컨테이너에서 모델이 셸 명령을 실행하도록 하려면 이 모드를 사용하세요.
+`ShellTool`은 OpenAI가 호스팅하는 컨테이너 실행도 지원합니다. 모델이 로컬 런타임 대신 관리형 컨테이너에서 셸 명령을 실행하도록 하려면 이 모드를 사용하세요.
 
 ```python
 from agents import Agent, Runner, ShellTool, ShellToolSkillReference
@@ -8887,64 +8903,64 @@ print(result.final_output)
 
 알아둘 사항:
 
--   호스팅 셸은 Responses API 셸 도구를 통해 사용할 수 있습니다.
--   `container_auto`는 요청을 위한 컨테이너를 프로비저닝하며, `container_reference`은 기존 컨테이너를 재사용합니다.
+-   호스티드 셸은 Responses API 셸 도구를 통해 사용할 수 있습니다.
+-   `container_auto`는 요청에 사용할 컨테이너를 프로비저닝하고, `container_reference`은 기존 컨테이너를 재사용합니다.
 -   `container_auto`에는 `file_ids`와 `memory_limit`도 포함할 수 있습니다.
 -   `environment.skills`는 스킬 참조와 인라인 스킬 번들을 허용합니다.
--   호스팅 환경에서는 `ShellTool`에 `executor`, `needs_approval`, `on_approval`을 설정하지 마세요.
+-   호스티드 환경에서는 `ShellTool`에 `executor`, `needs_approval`, `on_approval`을 설정하지 마세요.
 -   `network_policy`는 `disabled` 및 `allowlist` 모드를 지원합니다.
--   허용 목록 모드에서 `network_policy.domain_secrets`는 도메인 범위의 시크릿을 이름으로 주입할 수 있습니다.
--   완전한 예제는 `examples/tools/container_shell_skill_reference.py` 및 `examples/tools/container_shell_inline_skill.py`를 참고하세요.
+-   허용 목록 모드에서는 `network_policy.domain_secrets`가 이름으로 도메인 범위의 시크릿을 주입할 수 있습니다.
+-   완전한 예제는 `examples/tools/container_shell_skill_reference.py`과 `examples/tools/container_shell_inline_skill.py`를 참조하세요.
 -   OpenAI 플랫폼 가이드: [셸](https://platform.openai.com/docs/guides/tools-shell) 및 [스킬](https://platform.openai.com/docs/guides/tools-skills)
 
 ## 로컬 런타임 도구 {#local-runtime-tools}
 
-로컬 런타임 도구는 모델 응답 자체의 외부에서 실행됩니다. 모델이 호출 시점을 결정하지만 실제 작업은 애플리케이션 또는 구성된 실행 환경에서 수행합니다.
+로컬 런타임 도구는 모델 응답 자체의 외부에서 실행됩니다. 호출 시점은 여전히 모델이 결정하지만, 실제 작업은 애플리케이션 또는 구성된 실행 환경에서 수행합니다.
 
-`ComputerTool`와 `ApplyPatchTool`에는 항상 사용자가 제공하는 로컬 구현이 필요합니다. `ShellTool`은 두 모드에 걸쳐 있습니다. 관리형 실행을 원하면 위의 호스팅 컨테이너 구성을 사용하고, 자체 프로세스에서 명령을 실행하려면 아래의 로컬 런타임 구성을 사용하세요.
+`ComputerTool`와 `ApplyPatchTool`에는 항상 사용자가 제공하는 로컬 구현이 필요합니다. `ShellTool`은 두 모드를 모두 지원합니다. 관리형 실행을 원하면 위의 호스티드 컨테이너 구성을 사용하고, 명령을 자체 프로세스에서 실행하려면 아래의 로컬 런타임 구성을 사용하세요.
 
 로컬 런타임 도구에는 구현을 제공해야 합니다.
 
--   [`ComputerTool`][agents.tool.ComputerTool]: GUI/브라우저 자동화를 활성화하려면 [`Computer`][agents.computer.Computer] 또는 [`AsyncComputer`][agents.computer.AsyncComputer] 인터페이스를 구현하세요.
--   [`ShellTool`][agents.tool.ShellTool]: 로컬 실행과 호스팅 컨테이너 실행 모두를 위한 최신 셸 도구입니다.
+-   [`ComputerTool`][agents.tool.ComputerTool]: GUI/브라우저 자동화를 사용하려면 [`Computer`][agents.computer.Computer] 또는 [`AsyncComputer`][agents.computer.AsyncComputer] 인터페이스를 구현하세요.
+-   [`ShellTool`][agents.tool.ShellTool]: 로컬 실행과 호스티드 컨테이너 실행을 모두 지원하는 최신 셸 도구입니다.
 -   [`LocalShellTool`][agents.tool.LocalShellTool]: 레거시 로컬 셸 통합입니다.
--   [`ApplyPatchTool`][agents.tool.ApplyPatchTool]: 로컬에서 diff를 적용하려면 [`ApplyPatchEditor`][agents.editor.ApplyPatchEditor]를 구현하세요.
--   로컬 셸 스킬은 `ShellTool(environment={"type": "local", "skills": [...]})`와 함께 사용할 수 있습니다.
+-   [`ApplyPatchTool`][agents.tool.ApplyPatchTool]: diff를 로컬에 적용하려면 [`ApplyPatchEditor`][agents.editor.ApplyPatchEditor]를 구현하세요. 가능한 경우 `ApplyPatchOperation.call_id`를 사용하여 편집기 작업을 이를 포함하는 도구 호출과 연관 지으세요.
+-   로컬 셸 스킬은 `ShellTool(environment={"type": "local", "skills": [...]})`으로 사용할 수 있습니다.
 
-셸 작업 타임아웃은 유한한 타임아웃을 나타내는 양의 정수 밀리초를 사용합니다. 0은 실행기 구현 전반에서 일관된 의미를 갖지 않으므로, SDK는 로컬 `ShellTool` 실행기를 호출하기 전에 `0`과 `None`을 모두 명시적인 타임아웃이 없는 것으로 처리합니다. 다른 값은 실행기 호출 전에 거부됩니다. 이는 타임아웃 필드에만 해당합니다. `max_output_length=0`는 캡처된 빈 출력을 요청하는 용도로 계속 지원됩니다.
+셸 작업 시간 제한은 유한한 시간 제한에 양의 정수 밀리초를 사용합니다. 0은 실행기 구현 전반에서 공통된 의미가 없으므로 SDK는 로컬 `ShellTool` 실행기를 호출하기 전에 `0`과 `None`을 모두 명시적 시간 제한 없음으로 처리하며, 다른 값은 실행기 호출 전에 거부됩니다. 이는 시간 제한 필드에만 해당합니다. `max_output_length=0`은 캡처된 출력이 비어 있도록 하는 요청으로 계속 지원됩니다.
 
 ### 로컬 셸 및 파일 편집 승인 {#approval-for-local-shell-and-file-edits}
 
-로컬 `ShellTool` 및 `ApplyPatchTool`의 기본값은 `needs_approval=False`입니다. 이 설정을 사용하면 SDK가 승인을 요청하지 않고 실행기 또는 편집기를 호출할 수 있습니다. 명령이 실행되거나 파일이 변경되는 위치는 구현에서 결정하며, 의도한 리소스 권한과 격리를 구현이 강제해야 합니다. SDK 승인은 샌드박스를 제공하지 않습니다.
+로컬 `ShellTool`과 `ApplyPatchTool`의 기본값은 `needs_approval=False`입니다. 이 설정에서는 SDK가 승인을 요청하지 않고 실행기 또는 편집기를 호출할 수 있습니다. 명령이 실행되거나 파일이 변경되는 위치는 구현에서 결정하며, 의도한 리소스 권한과 격리를 구현에서 적용해야 합니다. SDK 승인은 샌드박스를 제공하지 않습니다.
 
-검토가 필요한 명령 또는 파일 편집의 경우 도구에 `needs_approval=True`을 설정하거나, 승인이 필요한 호출에 대해 `True`를 반환하는 호출 가능 정책을 제공하세요. `on_approval` 콜백이 없으면 실행기 또는 편집기를 호출하기 전에 실행이 일시 중지되고, 대기 중인 요청이 `result.interruptions`에 반환됩니다. `RunState`을 통해 해당 요청을 승인하거나 거부한 후 [휴먼인더루프 가이드](human_in_the_loop.md)의 설명에 따라 실행을 재개하세요.
+검토가 필요한 명령 또는 파일 편집의 경우 도구에 `needs_approval=True`를 설정하거나, 승인이 필요한 호출에 `True`를 반환하는 호출 가능 정책을 제공하세요. `on_approval` 콜백이 없으면 실행기 또는 편집기를 호출하기 전에 실행이 일시 중지되고 `result.interruptions`에 대기 중인 요청이 반환됩니다. `RunState`을 통해 해당 요청을 승인하거나 거부한 다음 [휴먼인더루프 가이드](human_in_the_loop.md)의 설명에 따라 실행을 재개하세요.
 
-애플리케이션 코드에서 즉시 결정하려면 `needs_approval`과 `on_approval`를 모두 설정하세요. SDK는 호출에 승인이 필요하고 기존 승인 결정이 없는 경우에만 `on_approval`을 호출합니다. 콜백만 설정해서는 승인이 활성화되지 않습니다. CLI 프롬프트는 `examples/tools/shell.py`을, 수동 인터럽션(중단 처리) 처리는 `examples/tools/shell_human_in_the_loop.py`를 참고하세요. 반면 `examples/tools/apply_patch.py` 예제는 파일을 변경하기 전에 편집기 내부에서 확인을 요청합니다.
+애플리케이션 코드에서 즉시 결정하려면 `needs_approval`와 `on_approval`을 모두 설정하세요. SDK는 호출에 승인이 필요하고 기존 승인 결정이 없는 경우에만 `on_approval`을 호출합니다. 콜백만 설정해도 승인이 활성화되지는 않습니다. CLI 프롬프트는 `examples/tools/shell.py`를, 수동 인터럽션 처리는 `examples/tools/shell_human_in_the_loop.py`을 참조하세요. 대신 `examples/tools/apply_patch.py` 예제는 파일을 변경하기 전에 편집기 내부에서 사용자에게 확인합니다.
 
-로컬 `ShellTool` 및 `ApplyPatchTool`의 지속적인 결정은 유형과 이름이 같은 다른 에이전트의 도구로 핸드오프한 후에도, 또는 동일한 `RunContextWrapper`을 재사용하는 별도의 실행 간에도 유지될 수 있습니다. 실행기 또는 편집기 권한이 서로 다른 경우 호출별 결정을 사용하고, 다른 실행 권한으로 새 실행을 시작할 때는 새로운 래퍼를 사용하세요. 호출별 결정 및 재개 중 컨텍스트 재정의로 저장된 승인이 지워지지 않는 이유를 포함한 자세한 내용은 [승인 범위 경고](human_in_the_loop.md#how-the-approval-flow-works)를 참고하세요.
+로컬 `ShellTool`와 `ApplyPatchTool`에 대한 영구 결정은 유형과 이름이 같은 다른 에이전트의 도구로 핸드오프하거나 동일한 `RunContextWrapper`을 재사용하는 별도 실행으로 이어질 수 있습니다. 실행기 또는 편집기 권한이 서로 다르면 호출별 결정을 사용하고, 다른 실행 권한으로 새 실행을 시작할 때는 새로운 래퍼를 사용하세요. 호출별 결정과 재개 중 컨텍스트 재정의가 저장된 승인을 지우지 않는 이유를 포함한 자세한 내용은 [승인 범위 경고](human_in_the_loop.md#how-the-approval-flow-works)를 참조하세요.
 
-예를 들어 샌드박스 정책을 강제하는 실행기를 통해 애플리케이션이 자동 실행을 의도적으로 승인하는 경우에는 `needs_approval=False`을 유지하세요. 호스팅 셸 환경은 SDK의 로컬 `needs_approval` 또는 `on_approval` 설정을 지원하지 않습니다.
+예를 들어 샌드박스 정책을 적용하는 실행기를 통해 애플리케이션에서 의도적으로 자동 실행을 허용하는 경우 `needs_approval=False`을 유지하세요. 호스티드 셸 환경은 SDK의 로컬 `needs_approval` 또는 `on_approval` 설정을 지원하지 않습니다.
 
 ### ComputerTool 및 Responses 컴퓨터 도구 {#computertool-and-the-responses-computer-tool}
 
-`ComputerTool`은 여전히 로컬 하네스입니다. 사용자가 [`Computer`][agents.computer.Computer] 또는 [`AsyncComputer`][agents.computer.AsyncComputer] 구현을 제공하면 SDK가 해당 하네스를 OpenAI Responses API의 컴퓨터 인터페이스에 매핑합니다.
+`ComputerTool`은 여전히 로컬 하네스입니다. 사용자가 [`Computer`][agents.computer.Computer] 또는 [`AsyncComputer`][agents.computer.AsyncComputer] 구현을 제공하면 SDK가 해당 하네스를 OpenAI Responses API 컴퓨터 표면에 매핑합니다.
 
-[`Agent`][agents.agent.Agent]가 `model`를 설정하지 않으면 일반적인 SDK 모델 선택 우선순위가 적용됩니다. 현재 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)인 SDK의 기본 제공 기본값은 컴퓨터 사용을 지원합니다. `OPENAI_DEFAULT_MODEL` 또는 `RunConfig.model`이 이 기본값을 재정의하는 경우 컴퓨터 사용을 지원하는 모델을 선택하세요. 컴퓨터 사용 워크로드에 대해 다른 기능 및 비용 프로필을 선택하려면 에이전트에 `model`을 설정하세요. 아래 예제에서는 [`gpt-6.2-sol`](https://developers.openai.com/api/docs/models/gpt-6.2-sol)을 사용합니다. 대신 [GPT-5.6 Terra](https://developers.openai.com/api/docs/models/gpt-5.6-terra) 또는 [GPT-5.6 Luna](https://developers.openai.com/api/docs/models/gpt-5.6-luna)처럼 컴퓨터 사용을 지원하는 다른 모델을 선택할 수 있습니다.
+[`Agent`][agents.agent.Agent]에서 `model`를 설정하지 않으면 일반적인 SDK 모델 선택 우선순위가 적용됩니다. 현재 SDK에 기본 제공되는 기본값인 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)은 컴퓨터 사용을 지원합니다. `OPENAI_DEFAULT_MODEL` 또는 `RunConfig.model`이 해당 기본값을 재정의한다면 컴퓨터 사용을 지원하는 모델을 선택하세요. 컴퓨터 사용 워크로드에 대해 다른 기능 및 비용 프로필을 선택하려면 에이전트에 `model`를 설정하세요. 아래 예제에서는 [`gpt-6.2-sol`](https://developers.openai.com/api/docs/models/gpt-6.2-sol)을 사용합니다. 대신 [GPT-5.6 Terra](https://developers.openai.com/api/docs/models/gpt-5.6-terra) 또는 [GPT-5.6 Luna](https://developers.openai.com/api/docs/models/gpt-5.6-luna)처럼 컴퓨터 사용을 지원하는 다른 모델을 선택할 수도 있습니다.
 
-`gpt-6.2-sol`처럼 GA 기본 제공 컴퓨터 도구를 지원하는 모델에 명시적으로 요청하면 SDK는 `{"type": "computer"}` 페이로드를 전송합니다. 이전 `computer-use-preview` 모델에 요청하는 경우 SDK는 계속해서 프리뷰 페이로드 `{"type": "computer_use_preview", "environment": ..., "display_width": ..., "display_height": ...}`을 전송합니다. 이는 플랫폼의 [`computer-use-preview`에서 마이그레이션](https://developers.openai.com/api/docs/guides/tools-computer-use-integration#migration-from-computer-use-preview)을 따릅니다.
+`gpt-6.2-sol`처럼 GA 기본 제공 컴퓨터 도구를 지원하는 모델에 대한 명시적 요청에는 SDK가 `{"type": "computer"}` 페이로드를 전송합니다. 이전 `computer-use-preview` 모델에 대한 요청에는 SDK가 계속 미리 보기 페이로드 `{"type": "computer_use_preview", "environment": ..., "display_width": ..., "display_height": ...}`를 전송합니다. 이는 플랫폼의 [`computer-use-preview`에서 마이그레이션](https://developers.openai.com/api/docs/guides/tools-computer-use-integration#migration-from-computer-use-preview)을 반영합니다.
 
 -   모델: `computer-use-preview` -> `gpt-6.2-sol`
--   도구 선택자: `computer_use_preview` -> `computer`
+-   도구 선택기: `computer_use_preview` -> `computer`
 -   컴퓨터 호출 형태: `computer_call`당 하나의 `action` -> `computer_call`의 일괄 처리된 `actions[]`
--   잘림 처리: 프리뷰 경로에서는 `ModelSettings(truncation="auto")` 필수 -> GA 경로에서는 불필요
+-   잘림: 미리 보기 경로에서는 `ModelSettings(truncation="auto")` 필요 -> GA 경로에서는 불필요
 
 SDK는 Responses 요청의 모델을 사용하여 컴퓨터 도구 페이로드를 선택합니다.
 
-[`ComputerTool`][agents.tool.ComputerTool]가 있으면 `tool_choice="computer"`, `"computer_use"`, `"computer_use_preview"`이 모두 허용되며 유효한 요청 모델과 일치하는 기본 제공 선택자로 정규화됩니다. `ComputerTool`이 없으면 이러한 문자열은 여전히 일반적인 함수 이름처럼 동작합니다.
+[`ComputerTool`][agents.tool.ComputerTool]가 있으면 `tool_choice="computer"`, `"computer_use"`, `"computer_use_preview"`이 모두 허용되며 유효 요청 모델에 맞는 기본 제공 선택기로 정규화됩니다. `ComputerTool`가 없으면 이러한 문자열은 여전히 일반 함수 이름처럼 동작합니다.
 
-`ComputerTool`가 [`ComputerProvider`][agents.tool.ComputerProvider] 팩토리를 기반으로 하는 경우 이 차이가 중요합니다. GA `computer` 페이로드는 직렬화 시점에 `environment` 또는 크기가 필요하지 않으므로 팩토리가 `Computer` 또는 `AsyncComputer` 인스턴스를 생성하기 전에 직렬화를 수행할 수 있습니다. 프리뷰 호환 직렬화에는 SDK가 `environment`, `display_width`, `display_height`를 전송할 수 있도록 해석된 `Computer` 또는 `AsyncComputer` 인스턴스가 여전히 필요합니다.
+이 차이는 `ComputerTool`이 [`ComputerProvider`][agents.tool.ComputerProvider] 팩토리를 기반으로 할 때 중요합니다. GA `computer` 페이로드는 직렬화 시점에 `environment` 또는 크기가 필요하지 않으므로 팩토리가 `Computer` 또는 `AsyncComputer` 인스턴스를 생성하기 전에 직렬화할 수 있습니다. 미리 보기 호환 직렬화에는 SDK가 `environment`, `display_width`, `display_height`을 전송할 수 있도록 확인된 `Computer` 또는 `AsyncComputer` 인스턴스가 여전히 필요합니다.
 
-런타임에서 두 경로는 계속 동일한 로컬 하네스를 사용합니다. 프리뷰 응답은 하나의 `action`을 포함하는 `computer_call` 항목을 내보냅니다. GA 응답은 일괄 처리된 `actions[]`를 내보낼 수 있으며, SDK는 `computer_call_output` 스크린샷 항목을 생성하기 전에 이를 순서대로 실행합니다. 실행 가능한 Playwright 기반 하네스는 `examples/tools/computer_use.py`를 참고하세요.
+런타임에서 두 경로 모두 동일한 로컬 하네스를 사용합니다. 미리 보기 응답은 단일 `action`가 포함된 `computer_call` 항목을 내보냅니다. GA 응답은 일괄 처리된 `actions[]`을 내보낼 수 있으며, SDK는 `computer_call_output` 스크린샷 항목을 생성하기 전에 이를 순서대로 실행합니다. 실행 가능한 Playwright 기반 하네스는 `examples/tools/computer_use.py`를 참조하세요.
 
 ```python
 from agents import Agent, ApplyPatchTool, ComputerTool, ShellTool
@@ -8998,13 +9014,13 @@ agent = Agent(
 
 #### 대기 중인 컴퓨터 안전 검사 {#pending-computer-safety-checks}
 
-Responses API는 애플리케이션이 검토해야 할 우려 사항을 표시하기 위해 `computer_call`에 `pending_safety_checks`를 포함할 수 있습니다. 각 검사에는 우려 사항의 유형과 세부 정보를 설명하는 `id` 및 선택적인 `code`, `message` 필드가 있습니다. 이러한 검사는 API에서 제공되며 Agents SDK는 이를 사용자의 콜백에 전달합니다. `pending_safety_checks` 및 `acknowledged_safety_checks`에 대해서는 [Responses API 참조](https://developers.openai.com/api/reference/resources/responses/methods/create)를, 애플리케이션 수준의 주의 사항에 대해서는 [컴퓨터 사용 안전 지침](https://developers.openai.com/api/docs/guides/tools-computer-use#run-safely)을 참고하세요.
+Responses API는 `computer_call`에 `pending_safety_checks`을 포함하여 애플리케이션에서 검토해야 할 우려 사항을 표시할 수 있습니다. 각 검사에는 우려 유형을 설명하고 세부 정보를 제공하는 `id`과 선택적 `code` 및 `message` 필드가 있습니다. 이러한 검사는 API에서 제공되며 Agents SDK는 이를 콜백으로 전달합니다. `pending_safety_checks` 및 `acknowledged_safety_checks`에 대해서는 [Responses API 참조](https://developers.openai.com/api/reference/resources/responses/methods/create)를, 애플리케이션 수준의 예방 조치에 대해서는 [컴퓨터 사용 안전 지침](https://developers.openai.com/api/docs/guides/tools-computer-use#run-safely)을 참조하세요.
 
-표시된 컴퓨터 호출을 진행할지 결정하도록 [`ComputerTool.on_safety_check`][agents.tool.ComputerTool.on_safety_check]를 구성하세요. SDK는 호출에 대기 중인 검사가 포함된 경우에만 호출 작업을 실행하기 전에 이 콜백을 호출합니다.
+표시된 컴퓨터 호출을 계속 진행할지 결정하려면 [`ComputerTool.on_safety_check`][agents.tool.ComputerTool.on_safety_check]을 구성하세요. SDK는 호출에 대기 중인 검사가 포함된 경우에만 해당 호출의 작업을 실행하기 전에 이 콜백을 호출합니다.
 
-콜백은 한 번에 하나의 [`ComputerToolSafetyCheckData`][agents.tool.ComputerToolSafetyCheckData]을 받습니다. 해당 검사를 확인하려면 `True`를 반환하세요. 호출 작업이나 스크린샷이 실행되기 전에 [`UserError`][agents.exceptions.UserError]를 발생시키려면 `False`를 반환하세요. 콜백이 구성된 경우 SDK는 보고된 모든 검사를 확인하도록 요구합니다. 콜백은 동기식 또는 비동기식일 수 있습니다.
+콜백은 한 번에 하나의 [`ComputerToolSafetyCheckData`][agents.tool.ComputerToolSafetyCheckData]를 받습니다. 해당 검사를 확인하려면 `True`를 반환하세요. 호출의 작업 또는 스크린샷이 실행되기 전에 [`UserError`][agents.exceptions.UserError]를 발생시키려면 `False`을 반환하세요. 콜백이 구성된 경우 SDK는 보고된 모든 검사를 확인하도록 요구합니다. 콜백은 동기식 또는 비동기식일 수 있습니다.
 
-`on_safety_check`을 생략하면 SDK는 검사를 확인하지 않은 상태로 실행을 진행합니다. SDK는 자동으로 사람에게 확인을 요청하지 않습니다. 애플리케이션에서 표시된 호출을 검토해야 하는 경우 콜백을 명시적으로 구성하세요. 예를 들어 다음 보수적인 정책은 표시된 모든 호출을 거부합니다.
+`on_safety_check`을 생략하면 SDK는 실행을 계속하고 검사를 확인되지 않은 상태로 둡니다. SDK는 사람에게 자동으로 확인하지 않습니다. 애플리케이션에서 표시된 호출을 검토해야 하는 경우 콜백을 명시적으로 구성하세요. 예를 들어 다음의 보수적인 정책은 표시된 모든 호출을 거부합니다.
 
 ```python
 from agents import AsyncComputer, Computer, ComputerTool
@@ -9019,24 +9035,24 @@ def computer_tool_with_safety_checks(computer: Computer | AsyncComputer) -> Comp
     return ComputerTool(computer=computer, on_safety_check=reject_flagged_call)
 ```
 
-검토된 호출을 허용하려면 `reject_flagged_call`을 `data.safety_check`와 제안된 `data.tool_call`을 애플리케이션 검토자에게 제시하고 결정을 기다린 후 해당 결정을 반환하는 콜백으로 바꾸세요. 알 수 없는 검사 코드도 검토가 필요한 것으로 처리하세요.
+검토된 호출을 허용하려면 `reject_flagged_call`를 애플리케이션 검토자에게 `data.safety_check`과 제안된 `data.tool_call`을 제시하고, 결정을 기다린 후 해당 결정을 반환하는 콜백으로 바꾸세요. 알 수 없는 검사 코드도 검토가 필요한 것으로 처리하세요.
 
-대기 중인 검사가 없는 컴퓨터 호출은 이 콜백을 호출하지 않습니다. 모든 컴퓨터 작업에 적용해야 하는 정책은 컴퓨터 하네스에서 강제하세요. 사람의 결정을 수집하려면 콜백이 해당 상호작용을 처리하고 결정을 반환해야 합니다. SDK는 `RunResult.interruptions`을 채우거나 [휴먼인더루프](human_in_the_loop.md)에 설명된 일시 중지 및 재개 흐름을 사용하지 않습니다.
+대기 중인 검사가 없는 컴퓨터 호출은 이 콜백을 호출하지 않습니다. 모든 컴퓨터 작업에 적용해야 하는 정책은 컴퓨터 하네스에서 적용하세요. 사람의 결정을 수집하려면 콜백에서 해당 상호작용을 마련하고 결정을 반환해야 합니다. SDK는 `RunResult.interruptions`를 채우거나 [휴먼인더루프](human_in_the_loop.md)에 설명된 일시 중지 및 재개 흐름을 사용하지 않습니다.
 
 ## 함수 도구 {#function-tools}
 
 모든 Python 함수를 도구로 사용할 수 있습니다. Agents SDK가 도구를 자동으로 설정합니다.
 
--   도구 이름은 Python 함수 이름이 됩니다. 또는 이름을 직접 제공할 수 있습니다.
+-   도구 이름은 Python 함수의 이름이 됩니다. 또는 이름을 직접 제공할 수 있습니다.
 -   도구 설명은 함수의 docstring에서 가져옵니다. 또는 설명을 직접 제공할 수 있습니다.
--   함수 입력의 스키마는 함수 인수에서 자동으로 생성됩니다.
+-   함수 입력 스키마는 함수의 인수에서 자동으로 생성됩니다.
 -   비활성화하지 않는 한 각 입력의 설명은 함수의 docstring에서 가져옵니다.
 
-`@tool`로 생성된 도구는 읽기 전용 `__wrapped__` 속성을 통해 원래 Python 호출 가능 객체를 노출합니다. 검사와 테스트에는 유용하지만, 이를 직접 호출하면 스키마 검증, 컨텍스트 주입, 가드레일, 타임아웃, 실패 처리, 트레이싱을 포함한 도구 런타임 파이프라인을 우회합니다. 직접 구성한 `FunctionTool` 인스턴스는 `__wrapped__`를 노출하지 않습니다.
+`@tool`으로 생성된 도구는 읽기 전용 `__wrapped__` 속성을 통해 원래 Python 호출 가능 객체를 노출합니다. 이는 검사 및 테스트에 유용하지만, 직접 호출하면 스키마 검증, 컨텍스트 주입, 가드레일, 시간 제한, 실패 처리, 트레이싱을 포함한 도구 런타임 파이프라인을 우회합니다. 수동으로 구성한 `FunctionTool` 인스턴스는 `__wrapped__`을 노출하지 않습니다.
 
 함수 시그니처를 추출하기 위해 Python의 `inspect` 모듈을 사용하고, docstring 파싱에는 [`griffe`](https://mkdocstrings.github.io/griffe/), 스키마 생성에는 `pydantic`을 사용합니다.
 
-OpenAI Responses 모델을 사용할 때 `@function_tool(defer_loading=True)`는 `ToolSearchTool()`이 로드할 때까지 함수 도구를 숨깁니다. [`tool_namespace()`][agents.tool.tool_namespace]을 사용하여 관련 함수 도구를 그룹화할 수도 있습니다. 전체 설정 및 제약 조건은 [호스티드 툴 검색](#hosted-tool-search)을 참고하세요.
+OpenAI Responses 모델 사용 시 `@function_tool(defer_loading=True)`은 `ToolSearchTool()`이 로드할 때까지 함수 도구를 숨깁니다. [`tool_namespace()`][agents.tool.tool_namespace]를 사용하여 관련 함수 도구를 그룹화할 수도 있습니다. 전체 설정과 제약 조건은 [호스티드 도구 검색](#hosted-tool-search)을 참조하세요.
 
 ```python
 import json
@@ -9089,8 +9105,8 @@ for tool in agent.tools:
         print()
 ```
 
-1.  모든 Python 유형을 함수 인수로 사용할 수 있으며, 함수는 동기식 또는 비동기식일 수 있습니다.
-2.  Docstring이 있으면 설명 및 인수 설명을 추출하는 데 사용됩니다.
+1.  모든 Python 유형을 함수의 인수로 사용할 수 있으며, 함수는 동기식 또는 비동기식일 수 있습니다.
+2.  docstring이 있으면 설명과 인수 설명을 추출하는 데 사용됩니다.
 3.  함수는 선택적으로 실행 컨텍스트를 첫 번째 인수로 받을 수 있습니다. 도구 이름, 설명, 사용할 docstring 스타일 등의 재정의도 설정할 수 있습니다.
 4.  데코레이트된 함수를 도구 목록에 전달할 수 있습니다.
 
@@ -9166,9 +9182,9 @@ for tool in agent.tools:
 
 ### 비동기 함수 도구 데코레이션 {#decorating-an-async-function-tool}
 
-모델이 도구 결과로 `<coroutine object ...>` 같은 텍스트를 받는다면 데코레이터를 확인하세요. `functools.wraps`은 SDK가 입력 스키마에 사용하는 시그니처를 보존합니다. 일반 동기식 래퍼가 코루틴을 반환하면 SDK는 이를 await하지 않습니다. 도구 본문이 실행되지 않은 채 모델이 코루틴의 문자열 표현을 받을 수 있습니다.
+모델이 도구 결과로 `<coroutine object ...>` 같은 텍스트를 받는다면 데코레이터를 확인하세요. `functools.wraps`는 SDK가 입력 스키마에 사용하는 시그니처를 보존합니다. 일반 동기식 래퍼가 코루틴을 반환하면 SDK는 이를 await하지 않습니다. 도구 본문이 실행되지 않은 채 모델이 코루틴의 문자열 표현을 받을 수 있습니다.
 
-`@tool` 또는 `@function_tool`를 가장 바깥쪽에 유지하세요. `async def`으로 래퍼를 정의하고 도구 함수를 await하세요. 이 데코레이터는 호출자가 비어 있지 않은 도시 이름을 제공했는지 확인합니다.
+`@tool` 또는 `@function_tool`을 가장 바깥쪽에 유지하세요. 래퍼를 `async def`로 정의하고 도구 함수를 await하세요. 이 데코레이터는 호출자가 비어 있지 않은 도시 이름을 제공했는지 확인합니다.
 
 ```python
 import functools
@@ -9192,21 +9208,21 @@ async def weather_for_city(city: str) -> str:
     return f"sunny in {city}"
 ```
 
-`city="Tokyo"`의 경우 모델은 `sunny in Tokyo`을 받습니다. 래퍼가 트랜잭션을 열면 도구가 실행되는 동안 트랜잭션이 열린 상태로 유지되도록 트랜잭션 내부에서 함수를 await하세요.
+`city="Tokyo"`의 경우 모델은 `sunny in Tokyo`를 받습니다. 래퍼가 트랜잭션을 열면 도구 실행 중 트랜잭션이 계속 열려 있도록 트랜잭션 안에서 함수를 await하세요.
 
-비동기 래퍼는 이벤트 루프에서 실행됩니다. 워커 스레드에서 안전하게 실행할 수 있다면 `asyncio.to_thread`를 사용하여 블로킹 작업을 이벤트 루프 밖으로 옮기세요.
+비동기 래퍼는 이벤트 루프에서 실행됩니다. 워커 스레드에서 실행해도 안전하다면 `asyncio.to_thread`을 사용하여 블로킹 작업을 이벤트 루프 외부로 이동하세요.
 
 ### 함수 도구의 이미지 또는 파일 반환 {#returning-images-or-files-from-function-tools}
 
-텍스트 출력을 반환하는 것 외에도 하나 이상의 이미지나 파일을 함수 도구의 출력으로 반환할 수 있습니다. 다음 중 어느 것이든 반환할 수 있습니다.
+텍스트 출력 외에도 함수 도구의 출력으로 하나 이상의 이미지나 파일을 반환할 수 있습니다. 이를 위해 다음 중 하나를 반환할 수 있습니다.
 
 -   이미지: [`ToolOutputImage`][agents.tool.ToolOutputImage] 또는 TypedDict 버전인 [`ToolOutputImageDict`][agents.tool.ToolOutputImageDict]
 -   파일: [`ToolOutputFileContent`][agents.tool.ToolOutputFileContent] 또는 TypedDict 버전인 [`ToolOutputFileContentDict`][agents.tool.ToolOutputFileContentDict]
--   텍스트: 문자열이나 문자열로 변환 가능한 객체 또는 [`ToolOutputText`][agents.tool.ToolOutputText] 또는 TypedDict 버전인 [`ToolOutputTextDict`][agents.tool.ToolOutputTextDict]
+-   텍스트: 문자열 또는 문자열로 변환 가능한 객체, 또는 [`ToolOutputText`][agents.tool.ToolOutputText] 또는 TypedDict 버전인 [`ToolOutputTextDict`][agents.tool.ToolOutputTextDict]
 
 ### 사용자 지정 함수 도구 {#custom-function-tools}
 
-경우에 따라 Python 함수를 도구로 사용하지 않으려 할 수 있습니다. 원하는 경우 [`FunctionTool`][agents.tool.FunctionTool]을 직접 생성할 수 있습니다. 다음을 제공해야 합니다.
+Python 함수를 도구로 사용하고 싶지 않은 경우도 있습니다. 원한다면 [`FunctionTool`][agents.tool.FunctionTool]을 직접 생성할 수 있습니다. 다음을 제공해야 합니다.
 
 -   `name`
 -   `description`
@@ -9245,24 +9261,24 @@ tool = FunctionTool(
 
 ### 자동 인수 및 docstring 파싱 {#automatic-argument-and-docstring-parsing}
 
-앞서 설명했듯이 도구의 스키마를 추출하기 위해 함수 시그니처를 자동으로 파싱하고, 도구와 개별 인수의 설명을 추출하기 위해 docstring을 파싱합니다. 이에 관한 참고 사항은 다음과 같습니다.
+앞서 설명한 것처럼 함수 시그니처를 자동으로 파싱하여 도구의 스키마를 추출하고, docstring을 파싱하여 도구와 개별 인수의 설명을 추출합니다. 이에 관한 몇 가지 참고 사항은 다음과 같습니다.
 
-1. 시그니처 파싱은 `inspect` 모듈을 통해 수행됩니다. 유형 어노테이션으로 인수의 유형을 파악하고 전체 스키마를 표현하는 Pydantic 모델을 동적으로 구성합니다. Python 기본 유형, Pydantic 모델, TypedDict 등 대부분의 유형을 지원합니다.
-2. Docstring 파싱에는 `griffe`을 사용합니다. 지원되는 docstring 형식은 `google`, `sphinx`, `numpy`입니다. docstring 형식을 자동으로 감지하려고 시도하지만 이는 최선형 방식이며, `function_tool`을 호출할 때 명시적으로 설정할 수 있습니다. `use_docstring_info`을 `False`로 설정하여 docstring 파싱을 비활성화할 수도 있습니다. Google 스타일 docstring의 경우 파서는 중간에 빈 줄이 없어도 요약 텍스트 바로 뒤에 오는 `Args:`, `Arguments:`, `Params:`, `Parameters:` 섹션을 허용합니다.
+1. 시그니처 파싱은 `inspect` 모듈을 통해 수행됩니다. 타입 어노테이션을 사용해 인수 유형을 파악하고 전체 스키마를 나타내는 Pydantic 모델을 동적으로 빌드합니다. Python 기본 유형, Pydantic 모델, TypedDict 등을 포함한 대부분의 유형을 지원합니다.
+2. docstring 파싱에는 `griffe`를 사용합니다. 지원되는 docstring 형식은 `google`, `sphinx`, `numpy`입니다. docstring 형식을 자동으로 감지하려고 시도하지만 이는 최선형 방식이며, `function_tool` 호출 시 명시적으로 설정할 수 있습니다. `use_docstring_info`를 `False`으로 설정하여 docstring 파싱을 비활성화할 수도 있습니다. Google 스타일 docstring의 경우 파서는 요약 텍스트 바로 뒤에 빈 줄 없이 나오는 `Args:`, `Arguments:`, `Params:`, `Parameters:` 섹션도 허용합니다.
 
 스키마 추출 코드는 [`agents.function_schema`][]에 있습니다.
 
-### Pydantic Field를 통한 인수 제약 및 설명 {#constraining-and-describing-arguments-with-pydantic-field}
+### Pydantic Field를 사용한 인수 제약 및 설명 {#constraining-and-describing-arguments-with-pydantic-field}
 
-Pydantic의 [`Field`](https://docs.pydantic.dev/latest/concepts/fields/)를 사용하여 도구 인수에 제약 조건(예: 숫자의 최솟값/최댓값, 문자열의 길이 또는 패턴)과 설명을 추가할 수 있습니다. Pydantic과 마찬가지로 기본값 기반 형식(`arg: int = Field(..., ge=1)`)과 `Annotated` 형식(`arg: Annotated[int, Field(..., ge=1)]`)을 모두 지원합니다. 생성된 JSON 스키마와 검증에 이러한 제약 조건이 포함됩니다.
+Pydantic의 [`Field`](https://docs.pydantic.dev/latest/concepts/fields/)를 사용하여 도구 인수에 제약 조건(예: 숫자의 최솟값/최댓값, 문자열의 길이 또는 패턴)과 설명을 추가할 수 있습니다. Pydantic과 마찬가지로 기본값 기반 형식(`arg: int = Field(..., ge=1)`)과 `Annotated`(`arg: Annotated[int, Field(..., ge=1)]`) 형식이 모두 지원됩니다. 생성된 JSON 스키마와 검증에는 이러한 제약 조건이 포함됩니다.
 
-가변 매개변수에서 어노테이션은 수집된 각 값을 설명합니다. 따라서 SDK는 `*args` 또는 `**kwargs`을 통해 제공된 각 값에 `Annotated[..., Field(...)]` 제약 조건을 적용하며, 생략된 가변 매개변수는 유효한 빈 컬렉션으로 유지됩니다.
+가변 매개변수에서는 어노테이션이 수집되는 각 값을 설명합니다. 따라서 SDK는 `*args` 또는 `**kwargs`를 통해 제공되는 각 값에 `Annotated[..., Field(...)]` 제약 조건을 적용하며, 생략된 가변 매개변수는 유효한 빈 컬렉션으로 유지됩니다.
 
-SDK는 가변 매개변수(`*args` 또는 `**kwargs`)의 어노테이션에서 `Field(description=...)`를 무시합니다. 수집된 매개변수를 설명하려면 함수 docstring의 매개변수 항목이나 `Annotated`의 문자열(예: `*scores: Annotated[int, "Exam scores", Field(ge=0, le=100)]`)을 사용하세요. docstring 파싱이 활성화되어 있고 두 소스 모두 설명을 제공하면 docstring 설명이 우선합니다.
+SDK는 가변 매개변수(`*args` 또는 `**kwargs`)의 어노테이션에 있는 `Field(description=...)`을 무시합니다. 수집된 매개변수를 설명하려면 함수 docstring의 매개변수 항목이나 `Annotated`의 문자열을 사용하세요. 예를 들면 `*scores: Annotated[int, "Exam scores", Field(ge=0, le=100)]`입니다. docstring 파싱이 활성화되어 있고 두 소스 모두 설명을 제공하면 docstring 설명이 우선합니다.
 
-`**kwargs`의 경우 `@tool(strict_mode=False)`을 사용하고 매개변수 이름과 같은 중첩 객체에 키워드 값을 제공하세요. 예를 들어 `**scores: int`가 있는 도구는 `{"scores": {"exam": 90}}`을 받습니다.
+`**kwargs`에는 `@tool(strict_mode=False)`를 사용하고 매개변수 이름을 따르는 중첩 객체에 키워드 값을 제공하세요. 예를 들어 `**scores: int`이 있는 도구는 `{"scores": {"exam": 90}}`을 받습니다.
 
-스칼라 위치 인수 값에는 `*args: T`로 어노테이션을 지정하세요. 각 위치 인수 값 자체가 동종 튜플이면 `*args: tuple[T, ...]`를 사용하세요. 하나의 고정 튜플 형태로는 위치 인수 값의 가변 시퀀스를 설명할 수 없으므로 SDK는 `*args: tuple[int, str]` 같은 고정 길이 튜플 어노테이션을 거부합니다.
+스칼라 위치 값을 `*args: T`로 어노테이션하세요. 각 위치 값 자체가 동종 튜플이면 `*args: tuple[T, ...]`을 사용하세요. 하나의 고정 튜플 형태로 위치 값의 가변 시퀀스를 설명할 수 없으므로 SDK는 `*args: tuple[int, str]` 같은 고정 길이 튜플 어노테이션을 거부합니다.
 
 ```python
 from typing import Annotated
@@ -9284,9 +9300,9 @@ def score_b(
     return f"Score recorded: {score}"
 ```
 
-### 함수 도구 타임아웃 {#function-tool-timeouts}
+### 함수 도구 시간 제한 {#function-tool-timeouts}
 
-`@function_tool(timeout=...)`를 사용하여 비동기 함수 도구에 호출별 타임아웃을 설정할 수 있습니다.
+`@function_tool(timeout=...)`를 사용하여 비동기 함수 도구의 호출별 시간 제한을 설정할 수 있습니다.
 
 ```python
 import asyncio
@@ -9307,13 +9323,13 @@ agent = Agent(
 )
 ```
 
-타임아웃에 도달하면 기본 동작은 `timeout_behavior="error_as_result"`이며, 모델에 표시되는 타임아웃 메시지(예: `Tool 'slow_lookup' timed out after 2 seconds.`)를 전송합니다.
+시간 제한에 도달하면 기본 동작은 `timeout_behavior="error_as_result"`이며, 모델에 표시되는 시간 제한 메시지(예: `Tool 'slow_lookup' timed out after 2 seconds.`)를 전송합니다.
 
-타임아웃 처리를 제어할 수 있습니다.
+시간 제한 처리를 제어할 수 있습니다.
 
--   `timeout_behavior="error_as_result"`(기본값): 모델이 복구할 수 있도록 타임아웃 메시지를 반환합니다.
+-   `timeout_behavior="error_as_result"`(기본값): 모델이 복구할 수 있도록 시간 제한 메시지를 반환합니다.
 -   `timeout_behavior="raise_exception"`: [`ToolTimeoutError`][agents.exceptions.ToolTimeoutError]를 발생시키고 실행을 실패 처리합니다.
--   `error_as_result`을 사용할 때 `timeout_error_function=...`으로 타임아웃 메시지를 사용자 지정합니다.
+-   `timeout_error_function=...`: `error_as_result` 사용 시 시간 제한 메시지를 사용자 지정합니다.
 
 ```python
 import asyncio
@@ -9337,15 +9353,15 @@ except ToolTimeoutError as e:
 
 !!! note
 
-    타임아웃 구성은 비동기 `@function_tool` 핸들러에서만 지원됩니다.
+    시간 제한 구성은 비동기 `@function_tool` 핸들러에서만 지원됩니다.
 
 ### 함수 도구 오류 처리 {#handling-errors-in-function-tools}
 
-`@function_tool`을 통해 함수 도구를 생성할 때 `failure_error_function`를 전달할 수 있습니다. 이는 도구 호출이 비정상 종료될 경우 LLM에 오류 응답을 제공하는 함수입니다.
+`@function_tool`를 통해 함수 도구를 생성할 때 `failure_error_function`를 전달할 수 있습니다. 이는 도구 호출이 중단되는 경우 LLM에 오류 응답을 제공하는 함수입니다.
 
--   기본적으로 아무것도 전달하지 않으면 오류가 발생했음을 LLM에 알리는 `default_tool_error_function`를 실행합니다.
--   자체 오류 함수를 전달하면 대신 해당 함수를 실행하고 응답을 LLM에 전송합니다.
--   `None`을 명시적으로 전달하면 모든 도구 호출 오류가 다시 발생하므로 직접 처리할 수 있습니다. 모델이 잘못된 JSON을 생성한 경우 `ModelBehaviorError`, 코드가 비정상 종료된 경우 `UserError` 등이 발생할 수 있습니다.
+-   기본적으로, 즉 아무것도 전달하지 않으면 오류가 발생했음을 LLM에 알리는 `default_tool_error_function`이 실행됩니다.
+-   자체 오류 함수를 전달하면 대신 해당 함수가 실행되고 응답이 LLM에 전송됩니다.
+-   `None`을 명시적으로 전달하면 도구 호출 오류가 다시 발생하여 사용자가 처리할 수 있습니다. 모델이 잘못된 JSON을 생성한 경우 `ModelBehaviorError`, 코드가 중단된 경우 `UserError` 등이 될 수 있습니다.
 
 ```python
 from agents import RunContextWrapper
@@ -9372,11 +9388,11 @@ def get_user_profile(user_id: str) -> str:
         )
 ```
 
-`FunctionTool` 객체를 수동으로 생성하는 경우 `on_invoke_tool` 함수 내부에서 오류를 처리해야 합니다.
+`FunctionTool` 객체를 수동으로 생성하는 경우에는 `on_invoke_tool` 함수 내부에서 오류를 처리해야 합니다.
 
 ## Agents as tools {#agents-as-tools}
 
-일부 워크플로에서는 제어권을 핸드오프하는 대신 중앙 에이전트가 특화된 에이전트 네트워크를 오케스트레이션하도록 할 수 있습니다. 에이전트를 도구로 모델링하면 이를 구현할 수 있습니다.
+일부 워크플로에서는 제어권을 핸드오프하는 대신 중앙 에이전트가 전문 에이전트 네트워크를 오케스트레이션하도록 할 수 있습니다. 에이전트를 도구로 모델링하면 이를 구현할 수 있습니다.
 
 ```python
 import asyncio
@@ -9423,9 +9439,9 @@ if __name__ == "__main__":
 
 ### 도구 에이전트 사용자 지정 {#customizing-tool-agents}
 
-`agent.as_tool`은 에이전트를 도구로 변환하는 편의 메서드입니다. `max_turns`, `run_config`, `hooks`, `previous_response_id`, `conversation_id`, `session`, `needs_approval` 같은 일반적인 런타임 옵션을 지원합니다. 또한 `parameters`, `input_builder`, `include_input_schema`을 사용한 구조화된 입력도 지원합니다.
+`agent.as_tool`는 에이전트를 도구로 변환하는 편의 메서드입니다. `max_turns`, `run_config`, `hooks`, `previous_response_id`, `conversation_id`, `session`, `needs_approval` 같은 일반적인 런타임 옵션을 지원합니다. 또한 `parameters`, `input_builder`, `include_input_schema`를 사용하는 구조화된 입력도 지원합니다.
 
-상태 옵션은 도구 호출이 시작하는 중첩 에이전트 실행을 구성하며, 상위 실행의 대화 상태는 자동으로 상속되지 않습니다. 상위 실행과 중첩 실행 간에 클라이언트 관리 기록을 공유하려면 동일한 `session`를 두 실행 모두에 명시적으로 전달하세요. `Runner.run`과 마찬가지로 중첩 실행에는 클라이언트에서 관리하는 `session` 또는 `previous_response_id`나 `conversation_id`을 통한 서버 관리 연속 처리 중 하나의 상태 전략을 선택하세요.
+상태 옵션은 도구 호출로 시작되는 중첩 에이전트 실행을 구성합니다. 상위 실행의 대화 상태는 자동으로 상속되지 않습니다. 상위 실행과 중첩 실행 간에 클라이언트 관리 기록을 공유하려면 동일한 `session`을 양쪽에 명시적으로 전달하세요. `Runner.run`와 마찬가지로 중첩 실행에는 클라이언트 관리 `session` 또는 `previous_response_id`이나 `conversation_id`을 통한 서버 관리 연속성 중 하나의 상태 전략을 선택하세요.
 
 ```python
 from agents.decorators import tool
@@ -9444,12 +9460,12 @@ async def run_my_agent() -> str:
 
 ### 도구 에이전트의 구조화된 입력 {#structured-input-for-tool-agents}
 
-기본적으로 `Agent.as_tool()`은 문자열 필드 `input` 하나가 있는 객체(`{"input": "..."}`)를 요구하지만, `parameters`을 전달하여 구조화된 스키마를 노출할 수 있습니다. 이는 Pydantic 모델 유형 또는 데이터 클래스 유형입니다.
+기본적으로 `Agent.as_tool()`은 하나의 문자열 필드 `input`(`{"input": "..."}`)가 있는 객체를 예상하지만, `parameters`(Pydantic 모델 유형 또는 dataclass 유형)을 전달하여 구조화된 스키마를 노출할 수 있습니다.
 
 추가 옵션:
 
-- `include_input_schema=True`은 생성된 중첩 입력에 전체 JSON Schema를 포함합니다.
-- `input_builder=...`를 사용하면 구조화된 도구 인수를 중첩 에이전트 입력으로 변환하는 방식을 완전히 사용자 지정할 수 있습니다.
+- `include_input_schema=True`는 생성된 중첩 입력에 전체 JSON Schema를 포함합니다.
+- `input_builder=...`을 사용하면 구조화된 도구 인수가 중첩 에이전트 입력으로 변환되는 방식을 완전히 사용자 지정할 수 있습니다.
 - `RunContextWrapper.tool_input`에는 중첩 실행 컨텍스트 내부에서 파싱된 구조화된 페이로드가 포함됩니다.
 
 ```python
@@ -9470,19 +9486,19 @@ translator_tool = translator_agent.as_tool(
 )
 ```
 
-완전한 실행 가능 예제는 `examples/agent_patterns/agents_as_tools_structured.py`를 참고하세요.
+완전한 실행 가능 예제는 `examples/agent_patterns/agents_as_tools_structured.py`를 참조하세요.
 
 ### 도구 에이전트의 승인 게이트 {#approval-gates-for-tool-agents}
 
-`Agent.as_tool(..., needs_approval=...)`는 `function_tool`과 동일한 승인 흐름을 사용합니다. 승인이 필요하면 실행이 일시 중지되고 대기 중인 항목이 `result.interruptions`에 나타납니다. 그런 다음 `result.to_state()`을 사용하고 `state.approve(...)` 또는 `state.reject(...)`을 호출한 후 재개하세요. 전체 일시 중지/재개 패턴은 [휴먼인더루프 가이드](human_in_the_loop.md)를 참고하세요.
+`Agent.as_tool(..., needs_approval=...)`은 `function_tool`과 동일한 승인 흐름을 사용합니다. 승인이 필요하면 실행이 일시 중지되고 `result.interruptions`에 대기 중인 항목이 표시됩니다. 그런 다음 `result.to_state()`를 사용하고 `state.approve(...)` 또는 `state.reject(...)`을 호출한 후 재개하세요. 전체 일시 중지/재개 패턴은 [휴먼인더루프 가이드](human_in_the_loop.md)를 참조하세요.
 
 ### 사용자 지정 출력 추출 {#custom-output-extraction}
 
-경우에 따라 중앙 에이전트에 반환하기 전에 도구 에이전트의 출력을 수정할 수 있습니다. 다음과 같은 경우 유용할 수 있습니다.
+특정한 경우에는 도구 에이전트의 출력을 중앙 에이전트에 반환하기 전에 수정할 수 있습니다. 다음과 같은 경우에 유용할 수 있습니다.
 
--   하위 에이전트의 채팅 기록에서 특정 정보(예: JSON 페이로드)를 추출
--   에이전트의 최종 답변을 변환하거나 형식 변경(예: Markdown을 일반 텍스트 또는 CSV로 변환)
--   출력을 검증하거나 에이전트의 응답이 없거나 잘못된 형식인 경우 대체 값 제공
+-   하위 에이전트의 채팅 기록에서 특정 정보(예: JSON 페이로드) 추출
+-   에이전트의 최종 답변 변환 또는 재구성(예: Markdown을 일반 텍스트 또는 CSV로 변환)
+-   에이전트의 응답이 없거나 형식이 잘못된 경우 출력 검증 또는 대체 값 제공
 
 `as_tool` 메서드에 `custom_output_extractor` 인수를 제공하여 이를 수행할 수 있습니다.
 
@@ -9503,11 +9519,11 @@ json_tool = data_agent.as_tool(
 )
 ```
 
-사용자 지정 추출기 내부에서 중첩된 [`RunResult`][agents.result.RunResult]는 [`agent_tool_invocation`][agents.result.RunResultBase.agent_tool_invocation]도 노출합니다. 중첩 결과를 후처리할 때 외부 도구 이름, 호출 ID 또는 가공되지 않은 인수가 필요한 경우 유용합니다. [결과 가이드](results.md#agent-as-tool-metadata)를 참고하세요.
+사용자 지정 추출기 안에서 중첩된 [`RunResult`][agents.result.RunResult]는 [`agent_tool_invocation`][agents.result.RunResultBase.agent_tool_invocation]도 노출합니다. 이는 중첩 결과를 후처리하면서 외부 도구 이름, 호출 ID 또는 raw 인수가 필요할 때 유용합니다. [결과 가이드](results.md#agent-as-tool-metadata)를 참조하세요.
 
 ### 중첩 에이전트 실행 스트리밍 {#streaming-nested-agent-runs}
 
-스트림이 완료된 후 최종 출력을 계속 반환하면서 중첩 에이전트가 내보내는 스트리밍 이벤트를 수신하려면 `as_tool`에 `on_stream` 콜백을 전달하세요.
+`as_tool`에 `on_stream` 콜백을 전달하면 중첩 에이전트가 내보내는 스트리밍 이벤트를 수신하면서 스트림 완료 후 최종 출력을 반환할 수 있습니다.
 
 ```python
 from agents import AgentToolStreamEvent
@@ -9527,15 +9543,15 @@ billing_agent_tool = billing_agent.as_tool(
 
 예상 동작:
 
-- 이벤트 유형은 `StreamEvent["type"]`과 동일합니다. `raw_response_event`, `run_item_stream_event`, `agent_updated_stream_event`
-- `on_stream`을 제공하면 중첩 에이전트가 자동으로 스트리밍 모드에서 실행되고 최종 출력을 반환하기 전에 스트림을 모두 소비합니다.
+- 이벤트 유형은 `StreamEvent["type"]`과 동일한 `raw_response_event`, `run_item_stream_event`, `agent_updated_stream_event`입니다.
+- `on_stream`를 제공하면 중첩 에이전트가 자동으로 스트리밍 모드에서 실행되고 최종 출력을 반환하기 전에 스트림을 모두 소비합니다.
 - 핸들러는 동기식 또는 비동기식일 수 있으며, 각 이벤트는 도착하는 순서대로 전달됩니다.
-- 모델 도구 호출을 통해 도구가 호출되면 `tool_call`가 제공됩니다. 직접 호출에서는 `None`일 수 있습니다.
-- 완전한 실행 가능 샘플은 `examples/agent_patterns/agents_as_tools_streaming.py`를 참고하세요.
+- 모델 도구 호출을 통해 도구가 호출되면 `tool_call`이 있으며, 직접 호출에서는 `None`일 수 있습니다.
+- 완전한 실행 가능 샘플은 `examples/agent_patterns/agents_as_tools_streaming.py`를 참조하세요.
 
 ### 조건부 도구 활성화 {#conditional-tool-enabling}
 
-`is_enabled` 매개변수를 사용하여 런타임에 에이전트 도구를 조건부로 활성화하거나 비활성화할 수 있습니다. 이를 통해 컨텍스트, 사용자 기본 설정 또는 런타임 조건에 따라 LLM에 제공되는 도구를 동적으로 필터링할 수 있습니다.
+`is_enabled` 매개변수를 사용하여 런타임에 에이전트 도구를 조건부로 활성화하거나 비활성화할 수 있습니다. 이를 통해 컨텍스트, 사용자 기본 설정 또는 런타임 조건에 따라 LLM이 사용할 수 있는 도구를 동적으로 필터링할 수 있습니다.
 
 ```python
 import asyncio
@@ -9598,25 +9614,25 @@ asyncio.run(main())
 `is_enabled` 매개변수는 다음을 허용합니다.
 
 -   **불리언 값**: `True`(항상 활성화) 또는 `False`(항상 비활성화)
--   **호출 가능 함수**: `(context, agent)`를 받아 불리언을 반환하는 함수
+-   **호출 가능 함수**: `(context, agent)`을 받아 불리언을 반환하는 함수
 -   **비동기 함수**: 복잡한 조건부 로직을 위한 비동기 함수
 
 비활성화된 도구는 런타임에 LLM에서 완전히 숨겨지므로 다음과 같은 용도에 유용합니다.
 
 -   요청 범위의 기능 가시성
 -   환경별 도구 가용성(개발 환경과 프로덕션 환경)
--   다양한 도구 구성의 A/B 테스트
--   런타임 상태에 따른 동적 도구 필터링
+-   서로 다른 도구 구성의 A/B 테스트
+-   런타임 상태에 기반한 동적 도구 필터링
 
-로컬에서 구성된 함수 도구의 경우 Runner는 호출 전에 `is_enabled`도 다시 평가합니다. 그러나 `is_enabled`은 가시성과 디스패치를 제어할 뿐, 도구 인수나 접근 대상 리소스에 따라 달라지는 권한 부여를 대체하지 않습니다. 이러한 검사는 도구 구현 내부에서 강제하거나, 적절한 경우 [도구 입력 가드레일](guardrails.md#tool-guardrails) 및 [승인](human_in_the_loop.md)을 사용하세요. MCP 서버는 자체적으로 보호된 작업을 승인해야 합니다.
+로컬로 구성된 함수 도구의 경우 러너는 호출 전에 `is_enabled`도 다시 평가합니다. 그러나 `is_enabled`는 가시성과 디스패치를 제어할 뿐이며, 도구 인수나 액세스하는 리소스에 따라 달라지는 권한 부여를 대체하지 않습니다. 이러한 검사는 도구 구현 내부에서 적용하거나, 적절한 경우 [도구 입력 가드레일](guardrails.md#tool-guardrails) 및 [승인](human_in_the_loop.md)을 사용하세요. MCP 서버는 자체 보호 작업에 권한을 부여해야 합니다.
 
-함수 도구, MCP 도구, 핸드오프 전반에 하나의 애플리케이션 정책을 적용하는 패턴은 [컨텍스트 관리](context.md#use-local-context-for-capability-visibility)를 참고하세요.
+함수 도구, MCP 도구 및 핸드오프 전반에 하나의 애플리케이션 정책을 적용하는 패턴은 [컨텍스트 관리](context.md#use-local-context-for-capability-visibility)를 참조하세요.
 
 ## 실험적 기능: Codex 도구 {#experimental-codex-tool}
 
-`codex_tool`는 Codex CLI를 래핑하여 에이전트가 도구 호출 중 워크스페이스 범위의 작업(셸, 파일 편집, MCP 도구)을 실행할 수 있게 합니다. 이 인터페이스는 실험적이며 변경될 수 있습니다.
+`codex_tool`은 Codex CLI를 래핑하여 에이전트가 도구 호출 중 워크스페이스 범위의 작업(셸, 파일 편집, MCP 도구)을 실행할 수 있게 합니다. 이 표면은 실험적이며 변경될 수 있습니다.
 
-기본 에이전트가 현재 실행을 벗어나지 않고 제한된 워크스페이스 작업을 Codex에 위임하도록 하려면 이 도구를 사용하세요. 기본 도구 이름은 `codex`입니다. 사용자 지정 이름을 설정하는 경우 `codex`이거나 `codex_`로 시작해야 합니다. 에이전트에 여러 Codex 도구가 포함된 경우 각각 고유한 이름을 사용해야 합니다.
+기본 에이전트가 현재 실행을 벗어나지 않고 제한된 워크스페이스 작업을 Codex에 위임하도록 하려면 이 도구를 사용하세요. 기본 도구 이름은 `codex`입니다. 사용자 지정 이름을 설정하는 경우 `codex`이거나 `codex_`으로 시작해야 합니다. 에이전트에 여러 Codex 도구가 포함된 경우 각각 고유한 이름을 사용해야 합니다.
 
 ```python
 from agents import Agent
@@ -9647,34 +9663,34 @@ agent = Agent(
 
 다음 옵션 그룹부터 시작하세요.
 
--   실행 대상: `sandbox_mode` 및 `working_directory`은 Codex가 작업할 수 있는 위치를 정의합니다. 두 옵션을 함께 사용하고, 작업 디렉터리가 Git 저장소 내부에 없으면 `skip_git_repo_check=True`을 설정하세요.
--   스레드 기본값: `default_thread_options=ThreadOptions(...)`는 모델, 추론 노력, 승인 정책, 추가 디렉터리, 네트워크 접근 및 웹 검색 모드를 구성합니다. 레거시 `web_search_enabled`보다 `web_search_mode`을 사용하는 것이 좋습니다.
--   턴 기본값: `default_turn_options=TurnOptions(...)`는 `idle_timeout_seconds` 및 선택적 취소 `signal` 같은 턴별 동작을 구성합니다.
--   도구 I/O: 도구 호출에는 `{ "type": "text", "text": ... }` 또는 `{ "type": "local_image", "path": ... }`이 포함된 `inputs` 항목이 하나 이상 있어야 합니다. `output_schema`을 사용하면 구조화된 Codex 응답을 요구할 수 있습니다.
+-   실행 표면: `sandbox_mode`과 `working_directory`은 Codex가 작업할 수 있는 위치를 정의합니다. 둘을 함께 사용하고 작업 디렉터리가 Git 저장소 안에 없으면 `skip_git_repo_check=True`를 설정하세요.
+-   스레드 기본값: `default_thread_options=ThreadOptions(...)`은 모델, 추론 노력, 승인 정책, 추가 디렉터리, 네트워크 액세스 및 웹 검색 모드를 구성합니다. 레거시 `web_search_enabled`보다 `web_search_mode`을 우선 사용하세요.
+-   턴 기본값: `default_turn_options=TurnOptions(...)`은 `idle_timeout_seconds`와 선택적 취소 `signal` 같은 턴별 동작을 구성합니다.
+-   도구 I/O: 도구 호출에는 `{ "type": "text", "text": ... }` 또는 `{ "type": "local_image", "path": ... }`이 있는 `inputs` 항목이 하나 이상 포함되어야 합니다. `output_schema`를 사용하면 구조화된 Codex 응답을 요구할 수 있습니다.
 
-스레드 재사용과 영속성은 별도의 제어 기능입니다.
+스레드 재사용과 영속성은 별도의 제어 항목입니다.
 
--   `persist_session=True`는 동일한 도구 인스턴스에 대한 반복 호출에서 하나의 Codex 스레드를 재사용합니다.
--   `use_run_context_thread_id=True`은 동일한 변경 가능 컨텍스트 객체를 공유하는 실행 간에 실행 컨텍스트의 스레드 ID를 저장하고 재사용합니다.
--   스레드 ID 우선순위는 호출별 `thread_id`, 실행 컨텍스트 스레드 ID(활성화된 경우), 구성된 `thread_id` 옵션 순입니다.
--   기본 실행 컨텍스트 키는 `name="codex"`의 경우 `codex_thread_id`, `name="codex_<suffix>"`의 경우 `codex_thread_id_<suffix>`입니다. `run_context_thread_id_key`을 사용하여 재정의할 수 있습니다.
+-   `persist_session=True`은 동일한 도구 인스턴스의 반복 호출에 하나의 Codex 스레드를 재사용합니다.
+-   `use_run_context_thread_id=True`은 동일한 변경 가능 컨텍스트 객체를 공유하는 여러 실행에서 실행 컨텍스트의 스레드 ID를 저장하고 재사용합니다.
+-   스레드 ID 우선순위는 호출별 `thread_id`, 활성화된 경우 실행 컨텍스트 스레드 ID, 구성된 `thread_id` 옵션 순입니다.
+-   기본 실행 컨텍스트 키는 `name="codex"`의 경우 `codex_thread_id`, `name="codex_<suffix>"`의 경우 `codex_thread_id_<suffix>`입니다. `run_context_thread_id_key`로 재정의할 수 있습니다.
 
 런타임 구성:
 
--   인증: `CODEX_API_KEY`(권장) 또는 `OPENAI_API_KEY`를 설정하거나 `codex_options={"api_key": "..."}`을 전달하세요.
--   런타임: `codex_options.base_url`은 CLI 기본 URL을 재정의합니다.
--   바이너리 해석: CLI 경로를 고정하려면 `codex_options.codex_path_override` 또는 `CODEX_PATH`을 설정하세요. 그렇지 않으면 SDK는 `PATH`에서 `codex`를 해석한 다음 번들로 제공되는 공급업체 바이너리로 대체합니다.
+-   인증: `CODEX_API_KEY`(권장) 또는 `OPENAI_API_KEY`을 설정하거나 `codex_options={"api_key": "..."}`을 전달하세요.
+-   런타임: `codex_options.base_url`는 CLI 기본 URL을 재정의합니다.
+-   바이너리 확인: CLI 경로를 고정하려면 `codex_options.codex_path_override` 또는 `CODEX_PATH`를 설정하세요. 그렇지 않으면 SDK는 `PATH`에서 `codex`를 확인한 후 번들로 제공되는 벤더 바이너리를 대체 수단으로 사용합니다.
 -   환경: `codex_options.env`은 하위 프로세스 환경을 완전히 제어합니다. 이 값이 제공되면 하위 프로세스는 `os.environ`을 상속하지 않습니다.
--   스트림 제한: `codex_options.codex_subprocess_stream_limit_bytes` 또는 `OPENAI_AGENTS_CODEX_SUBPROCESS_STREAM_LIMIT_BYTES`는 stdout/stderr 리더 제한을 제어합니다. 유효 범위는 `65536`에서 `67108864`까지이며, 기본값은 `8388608`입니다.
--   스트리밍: `on_stream`은 스레드/턴 수명 주기 이벤트 및 항목 이벤트(`reasoning`, `command_execution`, `mcp_tool_call`, `file_change`, `web_search`, `todo_list`, `error` 항목 업데이트)를 받습니다.
--   출력: 결과에는 `response`, `usage`, `thread_id`이 포함되며, 사용량은 `RunContextWrapper.usage`에 추가됩니다.
+-   스트림 제한: `codex_options.codex_subprocess_stream_limit_bytes` 또는 `OPENAI_AGENTS_CODEX_SUBPROCESS_STREAM_LIMIT_BYTES`은 stdout/stderr 리더 제한을 제어합니다. 유효 범위는 `65536`부터 `67108864`까지이며, 기본값은 `8388608`입니다.
+-   스트리밍: `on_stream`는 스레드/턴 수명 주기 이벤트와 항목 이벤트(`reasoning`, `command_execution`, `mcp_tool_call`, `file_change`, `web_search`, `todo_list`, `error` 항목 업데이트)를 받습니다.
+-   출력: 결과에는 `response`, `usage`, `thread_id`가 포함되며, 사용량은 `RunContextWrapper.usage`에 추가됩니다.
 
 참조:
 
 -   [Codex 도구 API 참조](ref/extensions/experimental/codex/codex_tool.md)
 -   [ThreadOptions 참조](ref/extensions/experimental/codex/thread_options.md)
 -   [TurnOptions 참조](ref/extensions/experimental/codex/turn_options.md)
--   완전한 실행 가능 샘플은 `examples/tools/codex.py` 및 `examples/tools/codex_same_thread.py`을 참고하세요.
+-   완전한 실행 가능 샘플은 `examples/tools/codex.py`과 `examples/tools/codex_same_thread.py`을 참조하세요.
 
 ================
 File: docs/ko/tracing.md
@@ -9948,7 +9964,7 @@ search:
 ---
 # 사용량
 
-Agents SDK는 모든 실행의 토큰 사용량을 자동으로 추적합니다. 실행 컨텍스트에서 사용량에 접근하여 비용을 모니터링하고, 한도를 적용하거나, 분석 데이터를 기록할 수 있습니다.
+Agents SDK는 모든 실행의 토큰 사용량을 자동으로 추적합니다. 실행 컨텍스트에서 사용량에 액세스하여 비용을 모니터링하거나, 한도를 적용하거나, 분석 데이터를 기록할 수 있습니다.
 
 ## 추적 항목 {#what-is-tracked}
 
@@ -9962,9 +9978,11 @@ Agents SDK는 모든 실행의 토큰 사용량을 자동으로 추적합니다.
   - `input_tokens_details.cache_write_tokens`
   - `output_tokens_details.reasoning_tokens`
 
-## 실행에서 사용량 접근 {#accessing-usage-from-a-run}
+실패한 모델 턴도 이러한 합계에 포함될 수 있습니다. 예를 들어 모델이 최종 시도의 사용량을 보고한 후 스트리밍된 턴이 `ModelBehaviorError`로 종료되면 `requests`에는 러너의 재시도가 포함됩니다. 토큰 합계에는 보고된 사용량만 포함됩니다. 사용량을 보고하지 않고 시도가 실패하면 SDK는 소비된 토큰 수를 파악할 수 없습니다.
 
-`Runner.run(...)` 이후에는 `result.context_wrapper.usage`를 통해 사용량에 접근합니다.
+## 실행에서 사용량 액세스 {#accessing-usage-from-a-run}
+
+`Runner.run(...)` 이후에는 `result.context_wrapper.usage`을 통해 사용량에 액세스합니다.
 
 ```python
 result = await Runner.run(agent, "What's the weather in Tokyo?")
@@ -9978,20 +9996,20 @@ print("Total tokens:", usage.total_tokens)
 
 사용량은 도구 호출이나 핸드오프를 생성하는 모델 호출을 포함하여 실행 중 이루어진 모든 모델 호출에 걸쳐 집계됩니다.
 
-[`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession]가 실행이 완료되기 전에 기록을 자동으로 압축하면 해당 `responses.compact` 요청에서 보고된 사용량도 동일한 실행의 총사용량에 추가됩니다. 실행 외부에서 수동으로 이루어진 `run_compaction()` 호출에는 이를 포함하는 실행 컨텍스트가 없으므로, 이전 실행에서 반환된 사용량 객체가 업데이트되지 않습니다. [OpenAI Responses 압축 세션](sessions/index.md#openai-responses-compaction-sessions)을 참고하세요.
+[`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession]이 실행 완료 전에 기록을 자동으로 압축하면 해당 `responses.compact` 요청에서 보고된 사용량도 같은 실행 합계에 추가됩니다. 실행 외부에서 수동으로 수행한 `run_compaction()` 호출에는 이를 포함하는 실행 컨텍스트가 없으므로 이전 실행에서 반환된 사용량 객체를 업데이트하지 않습니다. [OpenAI Responses 압축 세션](sessions/index.md#openai-responses-compaction-sessions)을 참고하세요.
 
 ### 서드 파티 어댑터의 사용량 활성화 {#enabling-usage-with-third-party-adapters}
 
-사용량 보고 방식은 서드 파티 어댑터와 제공자 백엔드에 따라 다릅니다. 서드 파티 어댑터를 통해 모델에 접근하고 정확한 `result.context_wrapper.usage` 값이 필요한 경우:
+사용량 보고 방식은 서드 파티 어댑터와 공급자 백엔드에 따라 다릅니다. 서드 파티 어댑터를 통해 모델에 액세스하며 정확한 `result.context_wrapper.usage` 값이 필요한 경우 다음 사항을 참고하세요.
 
-- `AnyLLMModel`를 사용할 때는 업스트림 제공자가 사용량을 반환하면 사용량이 자동으로 전파됩니다. Chat Completions 백엔드에서 응답을 스트리밍할 때는 사용량 청크가 생성되도록 `ModelSettings(include_usage=True)`이 필요할 수 있습니다.
-- `LitellmModel`을 사용할 때는 일부 제공자 백엔드가 기본적으로 사용량을 보고하지 않으므로 `ModelSettings(include_usage=True)`가 필요한 경우가 많습니다.
+- `AnyLLMModel`을 사용하면 업스트림 공급자가 사용량을 반환할 때 자동으로 전파됩니다. Chat Completions 백엔드의 응답을 스트리밍하는 경우 사용량 청크를 내보내려면 `ModelSettings(include_usage=True)`가 필요할 수 있습니다.
+- `LitellmModel`을 사용하면 일부 공급자 백엔드는 기본적으로 사용량을 보고하지 않으므로 `ModelSettings(include_usage=True)`가 필요한 경우가 많습니다.
 
-Models 가이드의 [서드 파티 어댑터](models/index.md#third-party-adapters) 섹션에서 어댑터별 참고 사항을 검토하고, 배포하려는 정확한 제공자 백엔드에서 사용량 보고를 검증하세요.
+모델 가이드의 [서드 파티 어댑터](models/index.md#third-party-adapters) 섹션에서 어댑터별 참고 사항을 검토하고, 배포하려는 정확한 공급자 백엔드에서 사용량 보고를 검증하세요.
 
 ## 요청별 사용량 추적 {#per-request-usage-tracking}
 
-SDK는 각 API 요청의 사용량을 `request_usage_entries`에서 자동으로 추적합니다. 이는 상세한 비용 계산과 컨텍스트 창 사용량 모니터링에 유용합니다.
+SDK는 `request_usage_entries`에서 각 API 요청의 사용량을 자동으로 추적합니다. 이는 세부적인 비용 계산과 컨텍스트 윈도 소비량 모니터링에 유용합니다.
 
 ```python
 result = await Runner.run(agent, "What's the weather in Tokyo?")
@@ -10000,11 +10018,11 @@ for i, request in enumerate(result.context_wrapper.usage.request_usage_entries):
     print(f"Request {i + 1}: {request.input_tokens} in, {request.output_tokens} out")
 ```
 
-SDK가 하나의 [`Usage`][agents.usage.Usage] 객체를 다른 객체에 집계할 때는 요청별 항목과 중첩된 입력/출력 토큰 세부 정보를 복사합니다. 이후 원본 사용량 객체를 변경해도 집계 객체의 `request_usage_entries`는 변경되지 않으며, 집계 객체를 변경해도 원본 항목은 변경되지 않습니다.
+SDK가 하나의 [`Usage`][agents.usage.Usage] 객체를 다른 객체에 집계할 때 요청별 항목과 중첩된 입력 및 출력 토큰 세부 정보를 복사합니다. 이후 원본 사용량 객체를 변경해도 집계 객체의 `request_usage_entries`은 변경되지 않으며, 집계 객체를 변경해도 원본 항목은 변경되지 않습니다.
 
-## 제공자 사용량 페이로드 보존 {#preserving-provider-usage-payloads}
+## 공급자 사용량 페이로드 보존 {#preserving-provider-usage-payloads}
 
-Agents SDK는 제공자 사용량을 모델 제공자 전반에서 일관된 총사용량을 제공하는 [`Usage`][agents.usage.Usage] 필드로 정규화합니다. 애플리케이션에서 제공자별 사용량 필드를 유지하거나, 생략된 필드와 제공자가 보고한 0 값을 구분해야 하는 경우 [`ModelSettings.preserve_raw_usage`][agents.model_settings.ModelSettings.preserve_raw_usage]을 `True`로 설정하세요.
+Agents SDK는 공급자 사용량을 모델 공급자 전반에서 일관된 합계를 제공하는 [`Usage`][agents.usage.Usage] 필드로 정규화합니다. 애플리케이션에서 공급자별 사용량 필드를 유지하거나, 생략된 필드와 공급자가 보고한 0을 구분해야 하는 경우 [`ModelSettings.preserve_raw_usage`][agents.model_settings.ModelSettings.preserve_raw_usage]를 `True`으로 설정합니다.
 
 ```python
 from agents import Agent, ModelSettings, Runner
@@ -10019,13 +10037,13 @@ for response in result.raw_responses:
     print(response.raw_usage)
 ```
 
-Agents SDK는 각 [`ModelResponse.raw_usage`][agents.items.ModelResponse.raw_usage] 값을 해당 모델 호출에 대한 제공자 페이로드의 분리된 JSON 호환 스냅샷으로 저장합니다. Agents SDK는 실행 전체의 `raw_usage`을 집계하지 않습니다. 보존이 비활성화되어 있거나, 제공자가 사용량 페이로드를 반환하지 않거나, 업스트림 어댑터가 이미 원래 필드 존재 여부 정보를 버린 경우 값은 `None`로 유지됩니다.
+Agents SDK는 각 [`ModelResponse.raw_usage`][agents.items.ModelResponse.raw_usage] 값을 해당 모델 호출에 대한 공급자 페이로드의 분리된 JSON 호환 스냅샷으로 저장합니다. Agents SDK는 실행 전체에서 `raw_usage`를 집계하지 않습니다. 보존이 비활성화되었거나, 공급자가 사용량 페이로드를 반환하지 않았거나, 업스트림 어댑터가 원래의 필드 존재 여부 정보를 이미 폐기한 경우 이 값은 `None`으로 유지됩니다.
 
-`preserve_raw_usage`는 모델 어댑터에 도달한 사용량 페이로드만 보존하며, 이 설정으로 제공자에 사용량을 요청하지는 않습니다. 스트리밍 Chat Completions 제공자에 명시적인 사용량 요청이 필요한 경우 `ModelSettings(include_usage=True)`도 설정하세요.
+`preserve_raw_usage`는 모델 어댑터에 도달한 사용량 페이로드만 보존하며, 이 설정은 공급자에 사용량을 요청하지 않습니다. 스트리밍 Chat Completions 공급자가 명시적인 사용량 요청을 요구하는 경우 `ModelSettings(include_usage=True)`도 설정합니다.
 
-현재 `LitellmModel`는 스트리밍 또는 비스트리밍 실행 모두에서 `ModelResponse.raw_usage`를 채우지 않으므로, 해당 어댑터에서는 `preserve_raw_usage=True`이 아무런 효과가 없습니다. `LitellmModel`을 사용할 때는 계속 정규화된 [`Usage`][agents.usage.Usage] 필드를 사용하세요. 제공자별 필드의 존재 여부를 확인해야 한다면 raw 사용량 보존을 지원하는 어댑터를 선택하세요.
+현재 `LitellmModel`은 스트리밍 또는 비스트리밍 실행 모두에서 `ModelResponse.raw_usage`을 채우지 않으므로 해당 어댑터에서는 `preserve_raw_usage=True`이 효과가 없습니다. `LitellmModel`을 사용할 때는 정규화된 [`Usage`][agents.usage.Usage] 필드를 계속 사용하거나, 공급자별 필드 존재 여부가 필요한 경우 raw 사용량 보존을 지원하는 어댑터를 선택하세요.
 
-## 세션의 사용량 접근 {#accessing-usage-with-sessions}
+## 세션의 사용량 액세스 {#accessing-usage-with-sessions}
 
 `Session`(예: `SQLiteSession`)을 사용하면 `Runner.run(...)`을 호출할 때마다 해당 실행의 사용량이 반환됩니다. 세션은 컨텍스트를 위해 대화 기록을 유지하지만 각 실행의 사용량은 독립적입니다.
 
@@ -10039,11 +10057,11 @@ second = await Runner.run(agent, "Can you elaborate?", session=session)
 print(second.context_wrapper.usage.total_tokens)  # Usage for second run
 ```
 
-세션은 실행 간에 대화 컨텍스트를 보존하지만, 각 `Runner.run()` 호출에서 반환되는 사용량 지표는 해당 실행만 나타냅니다. 세션에서는 이전 메시지가 각 실행의 입력으로 다시 제공될 수 있으며, 이는 후속 턴의 입력 토큰 수에 영향을 줍니다.
+세션은 실행 사이에 대화 컨텍스트를 보존하지만, 각 `Runner.run()` 호출이 반환하는 사용량 지표는 해당 실행만 나타냅니다. 세션에서는 이전 메시지가 각 실행의 입력으로 다시 제공될 수 있으며, 이는 후속 턴의 입력 토큰 수에 영향을 줍니다.
 
 ## RunState 체크포인트의 사용량 {#usage-in-runstate-checkpoints}
 
-[`RunResult.to_state()`][agents.result.RunResult.to_state]은 지금까지 누적된 사용량의 독립적인 스냅샷을 캡처합니다. 해당 체크포인트에서 재개된 실행은 캡처된 총사용량으로 시작하고 자체 모델 호출의 사용량을 추가합니다. 재개된 실행은 이러한 새로운 총사용량을 원래 `RunResult` 또는 해당 결과에서 생성된 다른 체크포인트에 추가하지 않습니다.
+[`RunResult.to_state()`][agents.result.RunResult.to_state]는 지금까지 누적된 사용량의 독립적인 스냅샷을 캡처합니다. 해당 체크포인트에서 재개된 실행은 캡처된 합계로 시작하며 자체 모델 호출의 사용량을 추가합니다. 재개된 실행은 이러한 새 합계를 원래 `RunResult`이나 해당 결과에서 생성된 다른 체크포인트에 추가하지 않습니다.
 
 ```python
 first = await Runner.run(agent, "First request")
@@ -10057,11 +10075,11 @@ assert resumed_a.context_wrapper.usage is not first.context_wrapper.usage
 assert resumed_b.context_wrapper.usage is not resumed_a.context_wrapper.usage
 ```
 
-이러한 격리는 [`Usage`][agents.usage.Usage] 내부의 `request_usage_entries` 목록에도 적용됩니다. 재개된 중첩 [`Agent.as_tool()`][agents.agent.Agent.as_tool] 실행은 독립적인 최상위 사용량 계산의 예외입니다. 재개 후의 모델 사용량은 중첩 실행에서 이전에 이루어진 모델 호출과 마찬가지로 활성 외부 실행의 사용량에 의도적으로 집계됩니다.
+이러한 격리는 [`Usage`][agents.usage.Usage] 내부의 `request_usage_entries` 목록에도 적용됩니다. 재개된 중첩 [`Agent.as_tool()`][agents.agent.Agent.as_tool] 실행은 독립적인 최상위 집계의 예외입니다. 재개 후 발생한 모델 사용량은 중첩 실행의 이전 모델 호출과 마찬가지로 현재 활성 상태인 외부 실행의 사용량에 의도적으로 집계됩니다.
 
-## 훅의 사용량 {#using-usage-in-hooks}
+## 훅에서 사용량 활용 {#using-usage-in-hooks}
 
-`RunHooks`을 사용하는 경우 각 훅에 전달되는 `context` 객체에는 `usage`이 포함됩니다. 이를 통해 주요 수명 주기 시점의 사용량을 기록할 수 있습니다.
+`RunHooks`을 사용하는 경우 각 훅에 전달되는 `context` 객체에는 `usage`가 포함됩니다. 이를 통해 수명 주기의 주요 시점에 사용량을 기록할 수 있습니다.
 
 ```python
 class MyHooks(RunHooks):
@@ -10076,7 +10094,7 @@ class MyHooks(RunHooks):
 
 -   [`Usage`][agents.usage.Usage] - 사용량 추적 데이터 구조
 -   [`RequestUsage`][agents.usage.RequestUsage] - 요청별 사용량 세부 정보
--   [`RunContextWrapper`][agents.run.RunContextWrapper] - 실행 컨텍스트에서 사용량 접근
+-   [`RunContextWrapper`][agents.run.RunContextWrapper] - 실행 컨텍스트에서 사용량 액세스
 -   [`RunHooks`][agents.run.RunHooks] - 사용량 추적 수명 주기에 훅 연결
 
 ================
@@ -16065,16 +16083,16 @@ search:
 ---
 # 模型
 
-Agents SDK开箱即支持两种 OpenAI 模型：
+Agents SDK 原生支持两种形式的OpenAI模型：
 
--   **推荐**：[`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel]，它使用新的 [Responses API](https://platform.openai.com/docs/api-reference/responses) 调用 OpenAI API。
--   [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]，它使用 [Chat Completions API](https://platform.openai.com/docs/api-reference/chat) 调用 OpenAI API。
+-   **推荐**：[`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel]，它使用新的 [Responses API](https://platform.openai.com/docs/api-reference/responses) 调用OpenAI API。
+-   [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]，它使用 [Chat Completions API](https://platform.openai.com/docs/api-reference/chat) 调用OpenAI API。
 
 ## Decisions API {#decisions-api}
 
-在智能体运行期间，可使用 [OpenAI Decisions API](https://developers.openai.com/api/docs/guides/decisions) 进行分类。直接调用 `AsyncOpenAI.decisions.create()`，然后在现有的 Agents SDK安全防护措施、审批回调或模型选择步骤中使用其答案。Decisions 并未实现 Agents SDK的 `Model` 接口。
+在智能体运行的同时，使用 [OpenAI Decisions API](https://developers.openai.com/api/docs/guides/decisions) 进行分类。直接调用 `AsyncOpenAI.decisions.create()`，然后在现有 Agents SDK 安全防护措施、审批回调或模型选择步骤中使用答案。Decisions 不实现 Agents SDK 的 `Model` 接口。
 
-安装 `openai>=3.26.0,<4` 以使用原生 Decisions 客户端。仅满足 Agents SDK的最低依赖版本，并不能保证 Decisions 资源可用。请显式配置原生客户端，包括任何自定义凭据或基础 URL；Agents SDK的默认设置（例如 `set_default_openai_client()`）不会配置单独构造的 `AsyncOpenAI` 实例。
+安装 `openai>=3.26.0,<4` 以使用原生 Decisions 客户端。仅满足 Agents SDK 的最低依赖版本并不能保证 Decisions 资源可用。请显式配置原生客户端，包括任何自定义凭证或基础 URL；`set_default_openai_client()` 等 Agents SDK 默认配置不会配置单独构造的 `AsyncOpenAI` 实例。
 
 [可运行的 Decisions 代码示例](https://github.com/openai/openai-agents-python/tree/main/examples/decisions)展示了三种工作流：
 
@@ -16082,11 +16100,11 @@ Agents SDK开箱即支持两种 OpenAI 模型：
 | --- | --- | --- |
 | 检查初始请求 | `@input_guardrail(run_in_parallel=False)` | 选择谓词和阈值；在智能体启动前处理拒绝。 |
 | 审查函数工具内容 | `@tool_input_guardrail` 或可调用的 `needs_approval` | 定义内容策略，并选择拒绝调用还是请求人工审批。 |
-| 在运行前选择模型 | `agent.clone(model=...)` | 将选择题答案映射到允许使用的模型，并选择拒绝时的回退方案。 |
+| 运行前选择模型 | `agent.clone(model=...)` | 将选择题答案映射到允许的模型，并选择拒绝时的后备方案。 |
 
-### 基于名称的答案读取 {#read-answers-by-name}
+### 按名称读取答案 {#read-answers-by-name}
 
-Decisions 请求可以包含谓词题、选择题和评分题。原生响应包含一个 `answers` 列表。请按问题名称索引答案，然后在读取各答案特定于其类型的字段之前，检查其 `type`：
+Decisions 请求可以包含谓词、选择和评分问题。原生响应包含一个 `answers` 列表。按问题名称为答案建立索引，然后在读取每个答案的类型专属字段之前检查其 `type`：
 
 ```python
 from openai import AsyncOpenAI
@@ -16111,52 +16129,52 @@ async def is_support_request(client: AsyncOpenAI, text: str) -> bool:
     return answer.probability >= 0.8
 ```
 
-上述阈值仅作说明。请使用应用程序中带标签的示例选择阈值。拒绝仅适用于一个问题；同一响应中的另一个问题仍可返回答案。请分别决定每个工作流如何处理拒绝、答案缺失或 API 错误。这些代码示例会传播 API 错误，而不是在分类器不可用时将其视为肯定答案。
+上述阈值仅供说明。请使用应用程序中的带标签样本选择阈值。拒绝仅适用于一个问题；同一响应中的另一个问题仍可返回答案。请分别决定每个工作流如何处理拒绝、缺失答案或 API 错误。代码示例会传播 API 错误，而不是将分类器不可用视为肯定答案。
 
 ### 集成边界 {#define-the-integration-boundary}
 
-输入安全防护措施示例接受单个文本请求，并在检查完成之前阻止智能体执行。工具示例评估公告参数，并且仅模拟发布。它的分类器实现编辑审查策略；它并不判断用户是否具有权限。请在可信的应用程序代码中单独实施权限控制。
+输入安全防护措施代码示例接受单个文本请求，并在检查完成前阻止智能体执行。工具代码示例会评估公告参数，并且仅模拟发布。其分类器实现的是编辑审查策略，而不是确定用户授权。请在可信的应用程序代码中单独强制执行权限。
 
-对于可调用的 `needs_approval`，当参数验证需要类型转换、默认值或应用程序定义的验证时，使用装饰器定义的函数工具需要人工审批。在这些情况下，SDK 不会调用条件审批回调。获得显式审批后，SDK 将恢复调用，且不会再次评估该回调。工具输入安全防护措施属于独立检查，并且可以在调用前再次立即运行。请参阅[人工介入](../human_in_the_loop.md)和[工具安全防护措施](../guardrails.md#tool-guardrails)。
+使用可调用的 `needs_approval` 时，如果参数验证需要类型转换、默认值或应用程序定义的验证，则经装饰的函数工具需要人工审批。在这些情况下，SDK 不会调用条件审批回调。显式审批后，SDK 会恢复调用，而不会再次评估该回调。工具输入安全防护措施是独立检查，并且可以在调用前立即再次运行。请参阅[人工介入](../human_in_the_loop.md)和[工具安全防护措施](../guardrails.md#tool-guardrails)。
 
-运行前路由会选择起始智能体的模型。它不会自动为任务转移选择模型，也不会对恢复的运行重新进行路由。请自行提供所需的分类依据；这些纯文本方案不会检索服务器保存的历史记录，也不会将任意对话条目和附件转换为 Decisions 输入。
+运行前路由会选择起始智能体的模型。它不会自动为任务转移选择模型，也不会重新路由恢复的运行。请自行提供所需的分类依据；这些纯文本方案不会检索服务器保存的历史记录，也不会将任意对话项目和附件转换为 Decisions 输入。
 
-直接调用 Decisions 不经过 Runner 的模型适配器。其用量信息可在原生响应中获取，并且不会自动包含在 `RunResult.context_wrapper.usage` 或 Agents SDK生成 span 中。请像代码示例一样，使用 `async with AsyncOpenAI() as client` 管理原生客户端的生命周期。
+直接 Decisions 调用不经过 Runner 的模型适配器。其用量信息可在原生响应中获得，不会自动包含在 `RunResult.context_wrapper.usage` 或 Agents SDK 生成 span 中。请像代码示例一样，使用 `async with AsyncOpenAI() as client` 管理原生客户端的生命周期。
 
-## 模型设置选择 {#choosing-a-model-setup}
+## 模型配置选择 {#choosing-a-model-setup}
 
-请从适合您设置的最简单路径开始：
+从符合您配置需求的最简单路径开始：
 
-| 如果您希望…… | 推荐路径 | 更多信息 |
+| 如果您希望…… | 推荐路径 | 延伸阅读 |
 | --- | --- | --- |
-| 仅使用 OpenAI 模型 | 使用默认 OpenAI 提供商和 Responses 模型路径 | [OpenAI 模型](#openai-models) |
-| 通过 websocket 传输使用 OpenAI Responses API | 保持使用 Responses 模型路径并启用 websocket 传输 | [Responses WebSocket 传输](#responses-websocket-transport) |
+| 仅使用OpenAI模型 | 使用默认OpenAI提供商和 Responses 模型路径 | [OpenAI模型](#openai-models) |
+| 通过 WebSocket 传输使用 OpenAI Responses API | 保持使用 Responses 模型路径并启用 WebSocket 传输 | [Responses WebSocket 传输](#responses-websocket-transport) |
 | 使用由OpenAI托管的子智能体 | 使用实验性的托管多智能体模型 | [托管多智能体](#hosted-multi-agent-experimental) |
-| 使用一个非 OpenAI 提供商 | 从内置提供商集成点开始 | [非 OpenAI 模型](#non-openai-models) |
-| 在多个智能体之间混用模型或提供商 | 按运行或智能体选择提供商，并检查功能差异 | [在一个工作流中混用模型](#mixing-models-in-one-workflow)和[跨提供商混用模型](#mixing-models-across-providers) |
-| 调整高级 OpenAI Responses 请求设置 | 在 OpenAI Responses 路径中使用 `ModelSettings` | [高级 OpenAI Responses 设置](#advanced-openai-responses-settings) |
-| 使用第三方适配器进行非 OpenAI 或混合提供商路由 | 比较受支持的测试版适配器，并验证您计划发布的提供商路径 | [第三方适配器](#third-party-adapters) |
+| 使用一个非OpenAI提供商 | 从内置提供商集成点开始 | [非OpenAI模型](#non-openai-models) |
+| 在智能体之间混用模型或提供商 | 按运行或按智能体选择提供商，并检查功能差异 | [在一个工作流中混用模型](#mixing-models-in-one-workflow)和[跨提供商混用模型](#mixing-models-across-providers) |
+| 调整高级 OpenAI Responses 请求设置 | 在 OpenAI Responses 路径上使用 `ModelSettings` | [高级 OpenAI Responses 设置](#advanced-openai-responses-settings) |
+| 使用第三方适配器进行非OpenAI或混合提供商路由 | 比较受支持的 Beta 适配器，并验证计划发布的提供商路径 | [第三方适配器](#third-party-adapters) |
 
-## OpenAI 模型 {#openai-models}
+## OpenAI模型 {#openai-models}
 
-对于大多数仅使用 OpenAI 的应用，推荐路径是使用字符串形式的模型名称和默认 OpenAI 提供商，并保持使用 Responses 模型路径。
+对于大多数仅使用OpenAI的应用，推荐使用默认OpenAI提供商的字符串模型名称，并保持使用 Responses 模型路径。
 
-当 [`Agent`][agents.agent.Agent] 未指定模型时，Agents SDK默认使用 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)，并将 `reasoning.effort="none"` 和 `verbosity="low"` 作为默认设置，以适用于成本敏感型、高吞吐量智能体工作流。需要前沿能力的应用程序可以显式设置 `model="gpt-6.2-sol"`，并选择适合工作负载的 `model_settings`。
+当 [`Agent`][agents.agent.Agent] 未指定模型时，Agents SDK 默认使用带有 `reasoning.effort="none"` 和 `verbosity="low"` 的 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)，以适用于成本敏感、高吞吐量的智能体工作流。需要前沿能力的应用程序可以显式设置 `model="gpt-6.2-sol"`，并选择适合工作负载的 `model_settings`。
 
-如果您曾使用已保存的 OpenAI 提示词来选择模型或配置其设置，请显式设置 `Agent.model` 和 `Agent.model_settings`。请在应用程序代码中构建 instructions 和运行输入。请参阅[从已保存的提示词迁移](../agents.md#prompt-templates)。
+如果您之前使用已保存的OpenAI提示词来选择模型或配置其设置，请显式设置 `Agent.model` 和 `Agent.model_settings`。请在应用程序代码中构建 instructions 和运行输入。请参阅[从已保存提示词迁移](../agents.md#prompt-templates)。
 
-如果希望切换到 `gpt-6.2-sol` 等其他模型，可以通过两种方式配置智能体。
+如果您希望切换到 `gpt-6.2-sol` 等其他模型，可以通过两种方式配置智能体。
 
 ### 默认模型 {#default-model}
 
-第一，如果希望所有未设置自定义模型的智能体始终使用某个特定模型，请在运行智能体之前设置 `OPENAI_DEFAULT_MODEL` 环境变量。
+首先，如果您希望所有未设置自定义模型的智能体始终使用某个特定模型，请在运行智能体前设置 `OPENAI_DEFAULT_MODEL` 环境变量。
 
 ```bash
 export OPENAI_DEFAULT_MODEL=gpt-6.2-sol
 python3 my_awesome_agent.py
 ```
 
-第二，可以通过 `RunConfig` 为一次运行设置默认模型。如果没有为智能体设置模型，则会使用此次运行的模型。
+其次，可以通过 `RunConfig` 为一次运行设置默认模型。如果没有为智能体设置模型，则会使用该运行的模型。
 
 ```python
 from agents import Agent, RunConfig, Runner
@@ -16175,7 +16193,7 @@ result = await Runner.run(
 
 #### GPT-5 模型 {#gpt-5-models}
 
-以这种方式使用 `gpt-5.6-sol` 等任何 GPT-5 模型时，SDK 会应用默认的 `ModelSettings`。它会设置最适合大多数用例的选项。要调整默认模型的推理工作量，请传入您自己的 `ModelSettings`：
+以这种方式使用 `gpt-5.6-sol` 等任意 GPT-5 模型时，SDK 会应用默认的 `ModelSettings`。它会设置最适合大多数用例的值。若要调整默认模型的推理强度，请传入您自己的 `ModelSettings`：
 
 ```python
 from openai.types.shared import Reasoning
@@ -16191,9 +16209,9 @@ my_agent = Agent(
 )
 ```
 
-为降低延迟，建议对 GPT-5 模型使用 `reasoning.effort="none"`。
+若要降低延迟，建议对 GPT-5 模型使用 `reasoning.effort="none"`。
 
-GPT-5.6 还通过现有的 `reasoning` 设置支持推理模式、跨对话轮次保留的推理上下文，以及 `"max"` 工作量级别。这些控制项可在 Responses API 路径中使用：
+GPT-5.6 还通过现有的 `reasoning` 设置支持推理模式、跨对话轮次携带的推理上下文，以及 `"max"` 强度级别。这些控制项可用于 Responses API 路径：
 
 ```python
 from openai.types.shared import Reasoning
@@ -16212,13 +16230,13 @@ agent = Agent(
 )
 ```
 
-`reasoning.mode` 和 `reasoning.context` 是仅适用于 Responses 的设置。Chat Completions 仅使用 `reasoning.effort`，支持的工作量级别取决于模型和 API 接口。请使用 Responses API 设置 GPT-5.6 的 `"max"` 工作量。Chat Completions 适配器会忽略模式和上下文并发出警告；在 OpenAI 提供商上设置 `strict_feature_validation=True` 可将该警告转换为错误。
+`reasoning.mode` 和 `reasoning.context` 是 Responses 专用设置。Chat Completions 仅使用 `reasoning.effort`，而且支持的强度级别取决于模型和 API 接口。请使用 Responses API 获取 GPT-5.6 的 `"max"` 强度。Chat Completions 适配器会忽略模式和上下文并发出警告；在OpenAI提供商上设置 `strict_feature_validation=True` 可将该警告变为错误。
 
-使用 `context="all_turns"` 时，请通过 `previous_response_id`、服务器端 Responses API 对话，或在下一次请求中包含先前的推理条目来保留对话。对于无状态的 `store=False` 调用，请在响应中请求 `reasoning.encrypted_content`，然后在下一次请求中将这些推理条目作为输入包含在内。
+使用 `context="all_turns"` 时，请通过 `previous_response_id`、服务器端 Responses API 对话或在下一次请求中包含先前的推理项目来保留对话。对于无状态的 `store=False` 调用，请在响应中请求 `reasoning.encrypted_content`，然后在下一次请求中将这些推理项目作为输入包含在内。
 
 #### ComputerTool 模型选择 {#computertool-model-selection}
 
-如果智能体包含 [`ComputerTool`][agents.tool.ComputerTool]，实际 Responses 请求所使用的有效模型将决定 SDK 发送哪种计算机工具载荷。当智能体未设置 `model` 时，将采用正常的 SDK 模型选择优先级。当前内置的 SDK 默认模型 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna) 支持正式发布的内置 `computer` 工具。如果 `OPENAI_DEFAULT_MODEL` 或 `RunConfig.model` 覆盖了该默认值，请选择支持计算机操作的模型。如果希望为计算机操作工作负载选择不同的能力和成本配置，请在智能体上设置 `model`；例如，`model="gpt-6.2-sol"` 会选择 GPT-6.2 Sol。显式的 `computer-use-preview` 请求会继续使用较旧的 `computer_use_preview` 载荷。
+如果智能体包含 [`ComputerTool`][agents.tool.ComputerTool]，则实际 Responses 请求上的有效模型决定 SDK 发送哪种计算机工具载荷。当智能体未设置 `model` 时，会应用常规 SDK 模型选择优先级。SDK 当前的内置默认模型 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna) 支持正式发布的内置 `computer` 工具。如果 `OPENAI_DEFAULT_MODEL` 或 `RunConfig.model` 覆盖了该默认值，请选择支持计算机操作的模型。如果您希望为计算机操作工作负载选择不同的能力和成本配置，请在智能体上设置 `model`；例如，`model="gpt-6.2-sol"` 会选择 GPT-6.2 Sol。显式的 `computer-use-preview` 请求会继续使用较旧的 `computer_use_preview` 载荷。
 
 注册 [`ComputerTool`][agents.tool.ComputerTool] 后，`tool_choice="computer"`、`"computer_use"` 和 `"computer_use_preview"` 会被规范化为与有效请求模型匹配的内置选择器。如果未注册 `ComputerTool`，这些字符串仍会像普通函数名称一样工作。
 
@@ -16226,9 +16244,9 @@ agent = Agent(
 
 #### 非 GPT-5 模型 {#non-gpt-5-models}
 
-对于 GPT-6.2 Sol，SDK 默认使用较低的文本详细程度，并让 API 选择推理工作量。传入 `ModelSettings(reasoning=Reasoning(effort="low"))` 可显式设置工作量。对于不属于 GPT-5 及更新推理模型系列的模型，SDK 使用通用的 `ModelSettings`。
+对于 GPT-6.2 Sol，SDK 默认使用较低的文本详略程度，并让 API 选择推理强度。传入 `ModelSettings(reasoning=Reasoning(effort="low"))` 可显式设置强度。对于 GPT-5 及更新推理系列之外的模型，SDK 使用通用的 `ModelSettings`。
 
-### Responses 专属工具功能 {#responses-only-tool-features}
+### Responses 专用工具功能 {#responses-only-tool-features}
 
 以下工具功能仅受 OpenAI Responses 模型支持：
 
@@ -16237,13 +16255,13 @@ agent = Agent(
 -   `@function_tool(defer_loading=True)` 和其他延迟加载的 Responses 工具接口
 -   [`ProgrammaticToolCallingTool`][agents.tool.ProgrammaticToolCallingTool]、`allowed_callers` 和 `tool_choice="programmatic_tool_calling"`
 
-Chat Completions 模型和非 Responses 后端会拒绝这些功能。使用延迟加载工具时，请向智能体添加 `ToolSearchTool()`，并让模型通过 `auto` 或 `required` 工具选择来加载工具，而不是强制指定单独的命名空间名称或仅支持延迟加载的函数名称。有关设置详情和当前限制，请参阅[托管工具搜索](../tools.md#hosted-tool-search)和[程序化工具调用](../tools.md#programmatic-tool-calling)。
+Chat Completions 模型和非 Responses 后端会拒绝这些功能。使用延迟加载工具时，请向智能体添加 `ToolSearchTool()`，并让模型通过 `auto` 或 `required` 工具选择来加载工具，而不是强制使用裸命名空间名称或仅支持延迟加载的函数名称。有关配置详情和当前限制，请参阅[托管工具搜索](../tools.md#hosted-tool-search)和[程序化工具调用](../tools.md#programmatic-tool-calling)。
 
 ### Responses WebSocket 传输 {#responses-websocket-transport}
 
-默认情况下，OpenAI Responses API 请求使用 HTTP 传输。使用 OpenAI Responses 提供商路径时，可以选择启用 websocket 传输。
+默认情况下，OpenAI Responses API 请求使用 HTTP 传输。使用 OpenAI Responses 提供商路径时，可以选择启用 WebSocket 传输。
 
-#### 基本设置 {#basic-setup}
+#### 基础配置 {#basic-setup}
 
 ```python
 from agents import set_default_openai_responses_transport
@@ -16251,13 +16269,13 @@ from agents import set_default_openai_responses_transport
 set_default_openai_responses_transport("websocket")
 ```
 
-这会影响默认 OpenAI 提供商解析模型名称时得到的 OpenAI Responses 模型，包括 `"gpt-6.2-sol"` 等字符串模型名称。
+这会影响默认OpenAI提供商解析模型名称时生成的 OpenAI Responses 模型，包括 `"gpt-6.2-sol"` 等字符串模型名称。
 
-传输方式的选择发生在 SDK 将模型名称解析为模型实例时。如果传入具体的 [`Model`][agents.models.interface.Model] 对象，其传输方式已经固定：[`OpenAIResponsesWSModel`][agents.models.openai_responses.OpenAIResponsesWSModel] 使用 websocket，[`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 使用 HTTP，而 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 仍使用 Chat Completions。如果传入 `RunConfig(model_provider=...)`，则由该提供商控制传输选择，而不是使用全局默认值。
+传输方式的选择发生在 SDK 将模型名称解析为模型实例时。如果传入具体的 [`Model`][agents.models.interface.Model] 对象，其传输方式已经固定：[ `OpenAIResponsesWSModel`][agents.models.openai_responses.OpenAIResponsesWSModel] 使用 WebSocket，[`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 使用 HTTP，而 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 仍使用 Chat Completions。如果传入 `RunConfig(model_provider=...)`，则由该提供商控制传输方式，而不是使用全局默认值。
 
-#### 提供商或运行级设置 {#provider-or-run-level-setup}
+#### 提供商或运行级配置 {#provider-or-run-level-setup}
 
-也可以按提供商或按运行配置 websocket 传输：
+也可以按提供商或按运行配置 WebSocket 传输：
 
 ```python
 from agents import Agent, OpenAIProvider, RunConfig, Runner
@@ -16278,7 +16296,7 @@ result = await Runner.run(
 )
 ```
 
-通过 SDK 的 OpenAI 集成进行路由的提供商还接受可选的智能体注册配置。这是一个高级选项，适用于 OpenAI 设置需要提供商级注册元数据（例如 harness ID）的情况。
+通过 SDK 的OpenAI集成进行路由的提供商还接受可选的智能体注册配置。这是一个高级选项，适用于OpenAI配置需要提供商级注册元数据（例如框架 ID）的情况。
 
 ```python
 from agents import (
@@ -16304,14 +16322,14 @@ result = await Runner.run(
 
 #### 使用 `MultiProvider` 的高级路由 {#advanced-routing-with-multiprovider}
 
-如果需要基于前缀进行模型路由，例如在一次运行中混用 `openai/...` 和 `any-llm/...` 模型名称，请使用 [`MultiProvider`][agents.MultiProvider]，并在其中设置 `openai_use_responses_websocket=True`。
+如果需要基于前缀的模型路由，例如在一次运行中混用 `openai/...` 和 `any-llm/...` 模型名称，请使用 [`MultiProvider`][agents.MultiProvider]，并在其中设置 `openai_use_responses_websocket=True`。
 
 `MultiProvider` 保留了两个历史默认行为：
 
--   `openai/...` 被视为 OpenAI 提供商的别名，因此 `openai/gpt-4.1` 会作为模型 `gpt-4.1` 进行路由。
--   未知前缀会引发 `UserError`，而不是直接传递。
+-   `openai/...` 被视为OpenAI提供商的别名，因此 `openai/gpt-4.1` 会以模型 `gpt-4.1` 进行路由。
+-   未知前缀会引发 `UserError`，而不是直接透传。
 
-当您将 OpenAI 提供商指向需要字面量命名空间模型 ID 的 OpenAI 兼容端点时，请显式启用直通行为。在启用 websocket 的设置中，也请在 `MultiProvider` 上保留 `openai_use_responses_websocket=True`：
+如果您将OpenAI提供商指向需要字面命名空间模型 ID 的 OpenAI 兼容端点，请显式启用透传行为。在启用 WebSocket 的配置中，也请在 `MultiProvider` 上保留 `openai_use_responses_websocket=True`：
 
 ```python
 from agents import Agent, MultiProvider, RunConfig, Runner
@@ -16337,27 +16355,27 @@ result = await Runner.run(
 )
 ```
 
-当后端需要字面量 `openai/...` 字符串时，请使用 `openai_prefix_mode="model_id"`。当后端需要 `openrouter/openai/gpt-4.1-mini` 等其他命名空间模型 ID 时，请使用 `unknown_prefix_mode="model_id"`。这些选项也适用于 websocket 传输之外的 `MultiProvider`；此示例保持 websocket 启用，因为它属于本节所述的传输设置。相同选项也可用于 [`responses_websocket_session()`][agents.responses_websocket_session]。
+当后端需要字面量 `openai/...` 字符串时，使用 `openai_prefix_mode="model_id"`。当后端需要其他命名空间模型 ID（例如 `openrouter/openai/gpt-4.1-mini`）时，使用 `unknown_prefix_mode="model_id"`。这些选项也可用于 WebSocket 传输之外的 `MultiProvider`；此代码示例保持启用 WebSocket，因为它是本节所述传输配置的一部分。[`responses_websocket_session()`][agents.responses_websocket_session] 也提供相同选项。
 
-如果通过 `MultiProvider` 进行路由时需要相同的提供商级注册元数据，请传入 `openai_agent_registration=OpenAIAgentRegistrationConfig(...)`，它将被转发给底层 OpenAI 提供商。
+如果通过 `MultiProvider` 路由时需要相同的提供商级注册元数据，请传入 `openai_agent_registration=OpenAIAgentRegistrationConfig(...)`，它会被转发给底层OpenAI提供商。
 
-如果使用自定义 OpenAI 兼容端点或代理，websocket 传输还需要兼容的 websocket `/responses` 端点。在这些设置中，可能需要显式设置 `websocket_base_url`。
+如果使用自定义 OpenAI 兼容端点或代理，WebSocket 传输还需要兼容的 WebSocket `/responses` 端点。在这些配置中，您可能需要显式设置 `websocket_base_url`。
 
 #### 注意事项 {#notes}
 
--   这是通过 websocket 传输的 Responses API，而不是 [Realtime API](../realtime/guide.md)。它不适用于 Chat Completions。对于非 OpenAI 提供商，仅当其支持 Responses websocket `/responses` 端点时才适用。
--   如果您的环境中尚未提供 `websockets` 包，请安装该包。
--   启用 websocket 传输后，可以直接使用 [`Runner.run_streamed()`][agents.run.Runner.run_streamed]。对于希望跨轮次以及嵌套的智能体工具调用复用同一 websocket 连接的多轮工作流，建议使用 [`responses_websocket_session()`][agents.responses_websocket_session] 辅助工具。请参阅[运行智能体](../running_agents.md)指南和 [`examples/basic/stream_ws.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/stream_ws.py)。
--   对于较长的推理轮次或存在延迟突增的网络，请使用 `responses_websocket_options` 自定义 websocket 保活行为。增大 `ping_timeout` 可容忍延迟到达的 pong 帧，或者将 `ping_timeout=None` 设置为禁用心跳超时，同时保持 ping 启用。当可靠性比 websocket 延迟更重要时，请优先使用 HTTP/SSE 传输。
--   默认情况下，SDK 会禁用传入消息的大小限制（`max_size=None`）。对于在代理后运行或位于内存受限容器中的长生命周期智能体进程，请设置 `responses_websocket_options={"max_size": 8 * 1024 * 1024}` 以限制每条消息的内存用量。
+-   这是通过 WebSocket 传输使用的 Responses API，而不是 [Realtime API](../realtime/guide.md)。它不适用于 Chat Completions。它仅适用于支持 Responses WebSocket `/responses` 端点的非OpenAI提供商。
+-   如果您的环境中尚未提供 `websockets` 软件包，请安装它。
+-   启用 WebSocket 传输后，可以直接使用 [`Runner.run_streamed()`][agents.run.Runner.run_streamed]。对于希望跨轮次以及嵌套的 Agents-as-tools 调用复用同一 WebSocket 连接的多轮工作流，建议使用 [`responses_websocket_session()`][agents.responses_websocket_session] 辅助程序。请参阅[运行智能体](../running_agents.md)指南和 [`examples/basic/stream_ws.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/stream_ws.py)。
+-   对于耗时较长的推理轮次或存在延迟峰值的网络，请使用 `responses_websocket_options` 自定义 WebSocket 保活行为。增大 `ping_timeout` 以容忍延迟的 pong 帧，或将 `ping_timeout=None` 设置为禁用心跳超时，同时保持启用 ping。如果可靠性比 WebSocket 延迟更重要，请优先使用 HTTP/SSE 传输。
+-   默认情况下，SDK 会禁用传入消息大小限制（`max_size=None`）。对于在代理之后运行或位于内存受限容器中的长期智能体进程，请设置 `responses_websocket_options={"max_size": 8 * 1024 * 1024}` 以限制每条消息的内存使用量。
 -   [Responses API WebSocket 服务](https://developers.openai.com/api/docs/guides/websocket-mode)在每个连接上一次处理一个响应，并将每个连接限制为 60 分钟。达到该限制后，请打开新连接；需要并行运行时，请使用多个连接。
--   该服务在连接本地内存中仅保留最近一次响应。失败的 `4xx` 或 `5xx` 轮次会从该内存中逐出 `previous_response_id` 引用的响应。重新连接后，如果存储的响应仍然可用，则仍可继续处理，但 `store=False` 和 ZDR 流程没有持久化回退方案。请使用 `previous_response_id=None` 启动新链并发送完整输入上下文，或从本地管理的会话状态重新构建该上下文。
+-   该服务只在连接本地内存中保留最近的响应。失败的 `4xx` 或 `5xx` 轮次会从该内存中逐出 `previous_response_id` 引用的响应。重新连接后，如果已存储的响应仍可用，仍可继续处理；但 `store=False` 和 ZDR 流程没有持久化后备方案。请使用 `previous_response_id=None` 启动新链并发送完整输入上下文，或者从本地管理的会话状态中重建该上下文。
 
 ### 托管多智能体（实验性） {#hosted-multi-agent-experimental}
 
-OpenAI Responses API 托管多智能体测试版允许 GPT-5.6 根模型创建和协调服务器托管的子智能体。Agents SDK可以继续使用常规的 `Runner`：托管编排在服务端进行，而开发者定义的函数工具在应用程序中执行。
+OpenAI Responses API 托管多智能体 Beta 版允许 GPT-5.6 根模型创建并协调服务器托管的子智能体。Agents SDK 可以继续使用其常规 `Runner`：托管编排在服务端进行，而开发者定义的函数工具在您的应用程序中执行。
 
-此集成为实验性功能，并使用 Responses WebSocket 传输，以便通过 `response.inject` 将本地函数输出返回给活跃的托管智能体。它要求 `openai[realtime]` 的版本为 2.45.0 或更高，并且该构建版本公开了 `client.beta.responses.connect`。接口和测试版条目架构在正式发布前可能会发生变化。
+此集成属于实验性功能，并使用 Responses WebSocket 传输，以便通过 `response.inject` 将本地函数输出返回给活跃的托管智能体。它要求使用 `openai[realtime]` 2.45.0 或更高版本，并且该版本须公开 `client.beta.responses.connect`。接口和 Beta 项目架构可能会在正式发布前发生变化。
 
 #### 模型配置 {#configure-the-model}
 
@@ -16374,11 +16392,11 @@ agent = Agent(
 )
 ```
 
-构造 `OpenAIHostedMultiAgentModel` 会启用 `multi_agent.enabled` 并发送 `OpenAI-Beta: responses_multi_agent=v1` WebSocket 标头。除非提供 `openai_client`，否则该模型使用默认 OpenAI 客户端。如果省略 `max_concurrent_subagents`，则使用服务默认值。
+构造 `OpenAIHostedMultiAgentModel` 会启用 `multi_agent.enabled` 并发送 `OpenAI-Beta: responses_multi_agent=v1` WebSocket 标头。除非提供 `openai_client`，否则模型会使用默认OpenAI客户端。如果省略 `max_concurrent_subagents`，则使用服务默认值。
 
 #### 本地函数工具 {#local-function-tools}
 
-所有托管智能体共享为请求配置的模型和工具。Responses API 决定由哪个托管智能体调用函数。常规 SDK Runner 会在本地执行函数，并将具有相同调用 ID 的 `function_call_output` 注入活跃的 WebSocket 响应，使服务能够恢复原始托管调用方。函数执行仍会经过 Runner 的常规安全防护措施、钩子和失败转换。SDK 工具审批中断不受支持：任何 `needs_approval` 设置不为 `False` 的函数工具都会在发送请求前被拒绝。
+所有托管智能体共享为请求配置的模型和工具。Responses API 决定由哪个托管智能体调用函数。常规 SDK Runner 会在本地执行函数，并将具有相同调用 ID 的 `function_call_output` 注入活跃的 WebSocket 响应，从而允许服务恢复原始托管调用方。函数执行仍会经过 Runner 的常规安全防护措施、钩子和失败转换。不支持 SDK 工具审批中断：请求发送前，会拒绝任何 `needs_approval` 设置不为 `False` 的函数工具。
 
 当工具需要感知调用方的日志记录或授权时，请使用 `get_hosted_agent_metadata()`：
 
@@ -16398,48 +16416,48 @@ def lookup_document(ctx: ToolContext[Any], section: str) -> str:
     return f"Contents for {section}"
 ```
 
-托管智能体名称是观测性元数据，而不是本地路由机制。请使用 SDK 提供的调用 ID 路由输出。对于具有副作用的工具，请将该调用 ID 用作幂等键，并在执行工具之前或期间通过应用程序代码实施任何必要的授权；不要对此模型使用 `needs_approval`。工具参数和输出会跨越 Responses API 边界。
+托管智能体名称是观测元数据，而不是本地路由机制。请使用 SDK 提供的调用 ID 路由输出。对于具有副作用的工具，请将该调用 ID 用作幂等键，并在工具执行之前或期间通过应用程序代码强制执行所有必要授权；不要对该模型使用 `needs_approval`。工具参数和输出会跨越 Responses API 边界。
 
-#### 输出与流式传输行为 {#output-and-streaming-behavior}
+#### 输出和流式传输行为 {#output-and-streaming-behavior}
 
 只有归属于 `/root` 且阶段为 `final_answer` 的消息才会成为常规最终消息。实验性适配器会从高级 `RunResult` 中过滤掉子智能体消息和托管编排记录；SDK 绝不会将这些记录作为本地函数执行。
 
-原始流式传输会继续公开测试版 Responses 事件，包括托管输出条目和 `response.inject.created` 确认。函数调用准备就绪时，适配器会将一个活跃的提供商响应拆分为 SDK 可见的逻辑模型轮次，然后在 Runner 生成输出后恢复同一个提供商响应。请对原始托管条目或 `ToolContext` 使用 `get_hosted_agent_metadata()`，以识别条目或工具调用归属的托管智能体。
+原始流式传输仍会公开 Beta Responses 事件，包括托管输出项目和 `response.inject.created` 确认。函数调用就绪时，适配器会将一个活跃的提供商响应拆分为 SDK 可见的逻辑模型轮次；Runner 生成输出后，再恢复同一个提供商响应。将 `get_hosted_agent_metadata()` 与原始托管项目或 `ToolContext` 配合使用，可识别该项目或工具调用归属的托管智能体。
 
 #### 与 SDK 编排的关系 {#relationship-to-sdk-orchestration}
 
-托管多智能体与 SDK 任务转移和 agents-as-tools 相互独立：
+托管多智能体与 SDK 任务转移及 Agents-as-tools 相互独立：
 
--   托管多智能体在 OpenAI 服务上创建子智能体。应用程序不会创建或调度这些子智能体。
--   SDK 任务转移会更改活跃的本地 SDK `Agent`。使用此实验性模型时，任务转移会被拒绝，因为每个托管智能体都会收到相同的任务转移工具，从而造成所有权冲突。
--   agents-as-tools 仍然可用，但使用它们会形成嵌套的客户端和服务器端编排。请审慎评估额外的延迟、成本和工具暴露。
+-   托管多智能体在OpenAI服务上创建子智能体。您的应用程序不会创建或调度这些子智能体。
+-   SDK 任务转移会更改活跃的本地 SDK `Agent`。使用此实验性模型时会拒绝任务转移，因为每个托管智能体都会收到相同的任务转移工具，从而导致所有权冲突。
+-   Agents-as-tools 仍然可用，但使用它们会创建嵌套的客户端和服务器端编排。请审慎评估额外的延迟、成本和工具暴露。
 
 #### 当前限制 {#current-limitations}
 
-实验性模型会拒绝 `reasoning.summary`、`max_tool_calls`，以及调用方提供的 `multi_agent` 或 `betas` 覆盖值。测试版不支持 Responses `/compact` 端点，但可以使用显式的 `context_management.compact_threshold`，因为服务会自动独立压缩每个托管智能体的上下文。
+实验性模型会拒绝 `reasoning.summary`、`max_tool_calls`，以及调用方提供的 `multi_agent` 或 `betas` 覆盖项。Beta 版不支持 Responses `/compact` 端点，但可以使用显式的 `context_management.compact_threshold`，因为服务会自动独立压缩每个托管智能体的上下文。
 
-一个 `OpenAIHostedMultiAgentModel` 实例一次最多拥有一个活跃的托管响应。如果运行在等待本地函数输出时被放弃，请调用 `await model.close()` 以释放其 WebSocket。目前不支持在不同进程或事件循环中恢复进行中的托管响应。
+一个 `OpenAIHostedMultiAgentModel` 实例一次最多拥有一个活跃的托管响应。如果在等待本地函数输出期间放弃运行，请调用 `await model.close()` 释放其 WebSocket。目前不支持在不同进程或事件循环中恢复正在进行的托管响应。
 
-有关底层 Responses API 测试版行为，请参阅 [OpenAI 多智能体指南](https://developers.openai.com/api/docs/guides/tools-multi-agent)。有关非流式传输和流式传输的 SDK 用法，请参阅 [`examples/agent_patterns/hosted_multi_agent_beta.py`](https://github.com/openai/openai-agents-python/tree/main/examples/agent_patterns/hosted_multi_agent_beta.py)。
+有关底层 Responses API Beta 行为，请参阅 [OpenAI 多智能体指南](https://developers.openai.com/api/docs/guides/tools-multi-agent)。有关非流式和流式 SDK 用法，请参阅 [`examples/agent_patterns/hosted_multi_agent_beta.py`](https://github.com/openai/openai-agents-python/tree/main/examples/agent_patterns/hosted_multi_agent_beta.py)。
 
-## 非 OpenAI 模型 {#non-openai-models}
+## 非OpenAI模型 {#non-openai-models}
 
-如果需要非 OpenAI 提供商，请从 SDK 的内置提供商集成点开始。在许多设置中，无需添加第三方适配器即可满足需求。每种模式的代码示例均位于 [examples/model_providers](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/)。
+如果需要非OpenAI提供商，请从 SDK 的内置提供商集成点开始。在许多配置中，无需添加第三方适配器即可满足需求。每种模式的代码示例位于 [examples/model_providers](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/)。
 
-### 非 OpenAI 提供商的集成方式 {#ways-to-integrate-non-openai-providers}
+### 非OpenAI提供商集成方式 {#ways-to-integrate-non-openai-providers}
 
-| 方式 | 适用场景 | 作用域 |
+| 方法 | 适用场景 | 作用域 |
 | --- | --- | --- |
-| [`set_default_openai_client`][agents.set_default_openai_client] | 一个 OpenAI 兼容端点应成为大多数或所有智能体的默认端点 | 全局默认 |
-| [`ModelProvider`][agents.models.interface.ModelProvider] | 一个自定义提供商应应用于单次运行 | 每次运行 |
-| [`Agent.model`][agents.agent.Agent.model] | 不同智能体需要不同提供商或具体模型对象 | 每个智能体 |
-| 第三方适配器 | 由于内置路径未提供所需能力，您需要适配器提供的提供商覆盖范围或路由 | 请参阅[第三方适配器](#third-party-adapters) |
+| [`set_default_openai_client`][agents.set_default_openai_client] | 一个 OpenAI 兼容端点应作为大多数或所有智能体的默认端点 | 全局默认 |
+| [`ModelProvider`][agents.models.interface.ModelProvider] | 一个自定义提供商应应用于单次运行 | 按运行 |
+| [`Agent.model`][agents.agent.Agent.model] | 不同智能体需要不同提供商或具体模型对象 | 按智能体 |
+| 第三方适配器 | 由于内置路径无法提供所需功能，您需要适配器提供提供商覆盖或路由 | 请参阅[第三方适配器](#third-party-adapters) |
 
-您可以通过以下内置路径集成其他 LLM 提供商：
+可以通过以下内置路径集成其他 LLM 提供商：
 
-1. [`set_default_openai_client`][agents.set_default_openai_client] 适用于希望在全局范围内使用 `AsyncOpenAI` 实例作为 LLM 客户端的情况。这适用于 LLM 提供商具有 OpenAI 兼容 API 端点，并且您可以设置 `base_url` 和 `api_key` 的场景。可配置的代码示例请参阅 [examples/model_providers/custom_example_global.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_global.py)。
-2. [`ModelProvider`][agents.models.interface.ModelProvider] 位于 `Runner.run` 级别。这让您可以指定“为此次运行中的所有智能体使用自定义模型提供商”。可配置的代码示例请参阅 [examples/model_providers/custom_example_provider.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_provider.py)。
-3. [`Agent.model`][agents.agent.Agent.model] 允许您在特定 Agent 实例上指定模型。这样便可为不同智能体混用不同提供商。可配置的代码示例请参阅 [examples/model_providers/custom_example_agent.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_agent.py)。
+1. 如果希望在全局范围内使用 `AsyncOpenAI` 实例作为 LLM 客户端，[`set_default_openai_client`][agents.set_default_openai_client] 会很有用。它适用于 LLM 提供商拥有 OpenAI 兼容 API 端点，并且您可以设置 `base_url` 和 `api_key` 的情况。可配置的代码示例请参阅 [examples/model_providers/custom_example_global.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_global.py)。
+2. [`ModelProvider`][agents.models.interface.ModelProvider] 位于 `Runner.run` 级别。它允许您指定“为本次运行中的所有智能体使用自定义模型提供商”。可配置的代码示例请参阅 [examples/model_providers/custom_example_provider.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_provider.py)。
+3. [`Agent.model`][agents.agent.Agent.model] 允许您在特定 Agent 实例上指定模型。这样便可为不同智能体混合搭配不同提供商。可配置的代码示例请参阅 [examples/model_providers/custom_example_agent.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_agent.py)。
 
 如果您没有 `platform.openai.com` 的 API 密钥，建议通过 `set_tracing_disabled()` 禁用追踪，或设置[其他追踪处理器](../tracing.md)。
 
@@ -16456,19 +16474,19 @@ agent = Agent(name="Helping Agent", instructions="You are a Helping Agent", mode
 
 !!! note
 
-    在这些代码示例中，我们使用 Chat Completions API/模型，因为许多 LLM 提供商仍不支持 Responses API。如果您的 LLM 提供商支持该 API，建议使用 Responses。
+    在这些代码示例中，我们使用 Chat Completions API/模型，因为许多 LLM 提供商仍不支持 Responses API。如果您的 LLM 提供商支持 Responses API，我们建议使用 Responses。
 
-## 单个工作流中的模型混用 {#mixing-models-in-one-workflow}
+## 在一个工作流中混用模型 {#mixing-models-in-one-workflow}
 
 在单个工作流中，您可能希望为每个智能体使用不同的模型。例如，可以使用更小、更快的模型进行分流，同时使用更大、能力更强的模型处理复杂任务。配置 [`Agent`][agents.Agent] 时，可以通过以下任一方式选择特定模型：
 
 1. 传入模型名称。
-2. 传入任意模型名称和能够将该名称映射到 Model 实例的 [`ModelProvider`][agents.models.interface.ModelProvider]。
+2. 传入任意模型名称以及可将该名称映射到 Model 实例的 [`ModelProvider`][agents.models.interface.ModelProvider]。
 3. 直接提供 [`Model`][agents.models.interface.Model] 实现。
 
 !!! note
 
-    虽然 SDK 同时支持 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 和 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 形式，但建议每个工作流仅使用一种模型形式，因为这两种形式支持的功能和工具集合不同。如果工作流需要混用模型形式，请确保所使用的所有功能在两者中都可用。
+    虽然我们的 SDK 同时支持 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 和 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 形式，但我们建议每个工作流仅使用一种模型形式，因为这两种形式支持的功能和工具集合不同。如果工作流需要混用模型形式，请确保您使用的所有功能都同时可用于两者。
 
 ```python
 import asyncio
@@ -16506,7 +16524,7 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-1.  直接设置 OpenAI 模型的名称。
+1.  直接设置OpenAI模型的名称。
 2.  提供 [`Model`][agents.models.interface.Model] 实现。
 
 如果希望进一步配置智能体使用的模型，可以传入 [`ModelSettings`][agents.model_settings.ModelSettings]，它提供 temperature 等可选模型配置参数。
@@ -16524,21 +16542,22 @@ english_agent = Agent(
 
 ## 高级 OpenAI Responses 设置 {#advanced-openai-responses-settings}
 
-使用 OpenAI Responses 路径且需要更多控制时，请从 `ModelSettings` 开始。
+使用 OpenAI Responses 路径并需要更多控制时，请从 `ModelSettings` 开始。
 
 ### 常用高级 `ModelSettings` 选项 {#common-advanced-modelsettings-options}
 
-使用 OpenAI Responses API 时，多个请求字段已经具有直接对应的 `ModelSettings` 字段，因此无需通过 `extra_args` 设置它们。
+使用 OpenAI Responses API 时，多个请求字段已有对应的直接 `ModelSettings` 字段，因此无需为它们使用 `extra_args`。
 
-- `parallel_tool_calls`：允许或禁止在同一轮次中进行多个工具调用。
-- `truncation`：设置 `"auto"`，以允许 Responses API 在上下文即将溢出时丢弃最早的对话条目，而不是使请求失败。
-- `store`：控制是否在服务器端存储生成的响应，以供后续检索。这对于依赖响应 ID 的后续工作流以及在 `store=False` 时可能需要回退到本地输入的会话压缩流程非常重要。
+- `parallel_tool_calls`：允许或禁止同一轮次中的多个工具调用。
+- `truncation`：设置 `"auto"`，让 Responses API 在上下文即将溢出时丢弃最早的对话项目，而不是使请求失败。
+- `store`：控制是否在服务器端存储生成的响应以供稍后检索。这对于依赖响应 ID 的后续工作流以及当 `store=False` 时可能需要回退到本地输入的会话压缩流程十分重要。
 - `context_management`：配置服务器端上下文处理，例如使用 `compact_threshold` 进行 Responses 压缩。
-- `prompt_cache_retention`：为早期模型系列配置延长保留，例如使用 `"24h"`。
+- `prompt_cache_retention`：为较早的模型系列配置延长保留，例如
+  使用 `"24h"`。
 - `prompt_cache_options`：选择隐式或显式提示词缓存，并为 GPT-5.6 配置 `"30m"` 缓存 TTL。
 - `response_include`：请求更丰富的响应载荷，例如 `web_search_call.action.sources`、`file_search_call.results` 或 `reasoning.encrypted_content`。
-- `top_logprobs`：请求输出文本的最高概率 token logprobs。SDK 还会自动添加 `message.output_text.logprobs`。
-- `retry`：选择启用由 Runner 管理的模型调用重试设置。请参阅[由 Runner 管理的重试](#runner-managed-retries)。
+- `top_logprobs`：请求输出文本中概率最高的 token 的 logprobs。SDK 还会自动添加 `message.output_text.logprobs`。
+- `retry`：选择启用由 Runner 管理的模型调用重试设置。请参阅 [Runner 管理的重试](#runner-managed-retries)。
 
 ```python
 from agents import Agent, ModelSettings
@@ -16558,7 +16577,7 @@ research_agent = Agent(
 )
 ```
 
-使用显式提示词缓存时，请在可复用前缀末尾的内容部分添加断点。相同的 `ModelSettings.prompt_cache_options` 字段会透传到 Responses 和 Chat Completions 请求，而 Chat Completions 转换器会保留文本、图像、音频和文件内容部分中的断点。
+使用显式提示词缓存时，请在可复用前缀结束的内容部分添加断点。同一个 `ModelSettings.prompt_cache_options` 字段会透传到 Responses 和 Chat Completions 请求，Chat Completions 转换器会保留文本、图像、音频和文件内容部分中的断点。
 
 ```python
 from agents import Runner
@@ -16584,17 +16603,17 @@ result = await Runner.run(
 )
 ```
 
-对于使用旧版保留控制的早期模型系列，`prompt_cache_retention` 仍然可用。不要将直接的 `ModelSettings` 字段与 `extra_args` 中的同名键结合使用。
+对于使用旧版保留控制的较早模型系列，`prompt_cache_retention` 仍然可用。不要同时使用直接的 `ModelSettings` 字段和 `extra_args` 中的同名键。
 
-设置 `store=False` 时，Responses API 不会保留该响应以供之后在服务器端检索。这对于无状态或零数据保留风格的流程很有用，但也意味着原本会复用响应 ID 的功能必须改为依赖本地管理的状态。例如，当最后一个响应未被存储时，[`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession] 会将其默认的 `"auto"` 压缩路径切换为基于输入的压缩。请参阅[会话指南](../sessions/index.md#openai-responses-compaction-sessions)。
+设置 `store=False` 后，Responses API 不会保留该响应以供稍后在服务器端检索。这对于无状态或零数据保留式流程很有用，但也意味着原本会复用响应 ID 的功能必须改用本地管理的状态。例如，当最后一个响应未存储时，[`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession] 会将其默认的 `"auto"` 压缩路径切换为基于输入的压缩。请参阅[会话指南](../sessions/index.md#openai-responses-compaction-sessions)。
 
-服务器端压缩不同于 [`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession]。`context_management=[{"type": "compaction", "compact_threshold": ...}]` 会随每个 Responses API 请求一起发送，当渲染后的上下文超过阈值时，API 可以将压缩条目作为响应的一部分发出。`OpenAIResponsesCompactionSession` 会在轮次之间调用独立的 `responses.compact` 端点，并重写本地会话历史记录。
+服务器端压缩不同于 [`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession]。`context_management=[{"type": "compaction", "compact_threshold": ...}]` 随每个 Responses API 请求发送，当渲染后的上下文超过阈值时，API 可以在响应中发出压缩项目。`OpenAIResponsesCompactionSession` 会在轮次之间调用独立的 `responses.compact` 端点，并重写本地会话历史记录。
 
 ### `extra_args` 的传递 {#passing-extra_args}
 
-如果需要 SDK 尚未直接在顶层公开的提供商特定字段或较新请求字段，请使用 `extra_args`。
+当您需要 SDK 尚未直接在顶层公开的提供商专属或较新的请求字段时，请使用 `extra_args`。
 
-使用 OpenAI 模型时，`extra_args` 可以将可选参数传递给 Responses API 和 Chat Completions API，例如 `user` 和 `service_tier`。对于受支持的模型，请设置 `extra_args={"service_tier": "fast"}` 以使用[快速模式](https://developers.openai.com/api/docs/guides/fast-mode)；`"priority"` 仍然具有同等效果。不要再通过直接的 `ModelSettings` 字段设置同一请求字段。
+使用OpenAI模型时，`extra_args` 可以将可选参数传递给 Responses API 和 Chat Completions API，例如 `user` 和 `service_tier`。对于受支持的模型，请设置 `extra_args={"service_tier": "fast"}` 以使用[快速模式](https://developers.openai.com/api/docs/guides/fast-mode)；`"priority"` 仍与其等效。不要同时通过直接的 `ModelSettings` 字段设置同一个请求字段。
 
 ```python
 from agents import Agent, ModelSettings
@@ -16612,7 +16631,7 @@ english_agent = Agent(
 
 ## 模型调用超时 {#model-call-timeouts}
 
-将 [`ModelSettings.timeout`][agents.model_settings.ModelSettings.timeout] 设置为正数秒值，以限制每次模型调用尝试的时长。该超时适用于流式和非流式调用，并涵盖完整的尝试过程，包括传输等待。它不会限制完整的智能体运行、函数工具执行或重试退避。
+将 [`ModelSettings.timeout`][agents.model_settings.ModelSettings.timeout] 设置为正数秒值，可限制每次模型调用尝试的时长。该超时适用于流式和非流式调用，并涵盖完整的单次尝试，包括等待传输。它不会限制完整的智能体运行、函数工具执行或重试退避。
 
 ```python
 from agents import Agent, ModelSettings
@@ -16623,13 +16642,13 @@ agent = Agent(
 )
 ```
 
-如果一次尝试超出限制，SDK 会取消该尝试，并等待清理完成后再引发 [`ModelTimeoutError`][agents.exceptions.ModelTimeoutError]。启用由 Runner 管理的重试后，SDK 会将超时失败传递给重试策略，并将 `context.normalized.is_timeout` 设置为 `True`；例如，`retry_policies.network_error()` 会匹配此分类。每次获准的重试都会获得新的单次尝试超时。SDK 在重试前仍会应用常规的[重放安全规则](#safety-boundaries)。
+如果某次尝试超出限制，SDK 会取消该尝试，等待其清理完成，然后引发 [`ModelTimeoutError`][agents.exceptions.ModelTimeoutError]。启用 Runner 管理的重试后，SDK 会将超时失败传递给重试策略，并将 `context.normalized.is_timeout` 设置为 `True`；例如，`retry_policies.network_error()` 会匹配该分类。每次允许的重试都会获得新的单次尝试超时。SDK 在重试前仍会应用常规的[重放安全规则](#safety-boundaries)。
 
-## 由 Runner 管理的重试 {#runner-managed-retries}
+## Runner 管理的重试 {#runner-managed-retries}
 
 重试仅在运行时生效，并且需要选择启用。除非设置 `ModelSettings(retry=...)` 且重试策略选择重试，否则 SDK 不会重试常规模型请求。
 
-在 Responses websocket 传输中，`retry_policies.provider_suggested()` 会将响应前的过载帧以及无代码的 `server_error` 帧识别为重试建议。这本身不会启用重试：仍需设置 `ModelRetrySettings`，并且常规重放安全检查仍然适用。如果已经收到任何响应事件，SDK 不会重放请求。
+在 Responses WebSocket 传输中，`retry_policies.provider_suggested()` 会将响应前的过载帧和无代码的 `server_error` 帧识别为重试建议。这本身不会启用重试：您仍需设置 `ModelRetrySettings`，并且常规重放安全检查仍然适用。如果已经收到任何响应事件，SDK 不会重放请求。
 
 ```python
 from agents import Agent, ModelRetrySettings, ModelSettings, retry_policies
@@ -16657,92 +16676,92 @@ agent = Agent(
 )
 ```
 
-`ModelRetrySettings` 包含三个字段：
+`ModelRetrySettings` 有三个字段：
 
 <div class="field-table" markdown="1">
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `max_retries` | `int | None` | 初始请求之后允许的重试次数。 |
-| `backoff` | `ModelRetryBackoffSettings | dict | None` | 策略重试但未返回显式延迟时使用的默认延迟策略。`backoff.max_delay` 仅限制由此计算出的退避延迟。它不会限制策略返回的显式延迟或 retry-after 提示。 |
+| `max_retries` | `int | None` | 初始请求后允许的重试次数。 |
+| `backoff` | `ModelRetryBackoffSettings | dict | None` | 策略重试但未返回显式延迟时使用的默认延迟策略。`backoff.max_delay` 仅限制计算得出的退避延迟，不限制策略返回的显式延迟或 retry-after 提示。 |
 | `policy` | `RetryPolicy | None` | 决定是否重试的回调。此字段仅在运行时生效，不会被序列化。 |
 
 </div>
 
-重试策略接收一个 [`RetryPolicyContext`][agents.retry.RetryPolicyContext]，其中包含：
+重试策略会收到一个 [`RetryPolicyContext`][agents.retry.RetryPolicyContext]，其中包含：
 
-- `attempt` 和 `max_retries`，以便根据尝试次数作出决策。
-- `stream`，以便区分流式和非流式行为。
+- `attempt` 和 `max_retries`，以便您根据尝试次数作出决策。
+- `stream`，以便在流式和非流式行为之间进行分支。
 - `error`，用于原始检查。
 - `normalized` 事实，例如 `status_code`、`retry_after`、`error_code`、`is_network_error`、`is_timeout` 和 `is_abort`。
-- 当底层模型适配器能够提供重试指导时的 `provider_advice`。
-- `response_started`、`replay_safety` 和 `stateful_request`，它们是在策略运行前捕获的稳定重放安全事实。`replay_safety` 为 `"safe"`、`"unsafe"` 或 `"unknown"`；当请求使用 `previous_response_id` 或 `conversation_id` 时，`stateful_request` 为 true。
+- 当底层模型适配器可以提供重试指导时的 `provider_advice`。
+- `response_started`、`replay_safety` 和 `stateful_request`，作为策略运行前捕获的稳定重放安全事实。`replay_safety` 为 `"safe"`、`"unsafe"` 或 `"unknown"`；当请求使用 `previous_response_id` 或 `conversation_id` 时，`stateful_request` 为 true。
 
-策略可以返回以下任一内容：
+策略可以返回：
 
 - `True` / `False`，用于简单的重试决策。
-- 当需要覆盖延迟、附加诊断原因或显式批准范围受限的不安全重放时，返回 [`RetryDecision`][agents.retry.RetryDecision]。
+- [`RetryDecision`][agents.retry.RetryDecision]，用于覆盖延迟、附加诊断原因，或显式批准范围严格限定的不安全重放。
 
-SDK 在 `retry_policies` 上导出了现成的辅助工具：
+SDK 在 `retry_policies` 上导出了现成的辅助程序：
 
-| 辅助工具 | 行为 |
+| 辅助程序 | 行为 |
 | --- | --- |
-| `retry_policies.never()` | 始终选择不重试。 |
+| `retry_policies.never()` | 始终不启用重试。 |
 | `retry_policies.provider_suggested()` | 在提供商提供重试建议时遵循该建议。 |
-| `retry_policies.network_error()` | 匹配瞬时传输和超时失败。 |
+| `retry_policies.network_error()` | 匹配暂时性传输和超时失败。 |
 | `retry_policies.http_status([...])` | 匹配选定的 HTTP 状态码。 |
-| `retry_policies.retry_after()` | 仅在存在 retry-after 提示时重试，并使用该延迟。此辅助工具将 retry-after 值视为显式策略延迟，因此 `backoff.max_delay` 不会对其进行限制。 |
-| `retry_policies.any(...)` | 当任一嵌套策略选择重试时进行重试。 |
-| `retry_policies.all(...)` | 仅当所有嵌套策略都选择重试时才进行重试。 |
+| `retry_policies.retry_after()` | 仅在存在 retry-after 提示时重试，并使用该延迟。此辅助程序将 retry-after 值视为显式策略延迟，因此 `backoff.max_delay` 不会限制它。 |
+| `retry_policies.any(...)` | 任意嵌套策略选择重试时进行重试。 |
+| `retry_policies.all(...)` | 仅当所有嵌套策略都选择重试时进行重试。 |
 
-组合策略时，`provider_suggested()` 是最安全的首选构建块，因为当提供商能够区分否决和重放安全审批时，它会保留这些信息。
+组合策略时，`provider_suggested()` 是最安全的首选基础组件，因为当提供商能够区分否决和重放安全批准时，它会保留这些信息。
 
 ##### 安全边界 {#safety-boundaries}
 
-某些失败绝不会重试：
+某些失败永远不会重试：
 
 - 中止错误。
-- 输出已经以会导致重放不安全的方式开始后的流式运行。
-- 具有独立本地副作用重放否决的请求，包括程序化工具调用请求；除非提供商已独立将重放标记为安全。
+- 流式运行已开始输出，且重放会导致不安全时。
+- 存在单独的本地副作用重放否决的请求，包括程序化工具调用请求，除非提供商已独立将重放标记为安全。
 
-默认情况下，也会阻止提供商标记为不安全的失败。对于没有独立本地副作用否决的非流式请求，应用程序可以通过返回 `RetryDecision(retry=True, approve_unsafe_replay=True)` 接受提供商侧的重放风险。在授予此审批前，请检查 `context.response_started`、`context.replay_safety` 和 `context.stateful_request`，并且仅在可以接受重复执行提供商侧工作时授予审批。普通的 `RetryDecision(retry=True)` 绝不会绕过重放保护，而 `approve_unsafe_replay=True` 无法授权流式重试或本地副作用。
+默认情况下，由提供商标记为不安全的失败也会被阻止。对于不存在单独本地副作用否决的非流式请求，应用程序可以返回 `RetryDecision(retry=True, approve_unsafe_replay=True)`，接受提供商端的重放风险。授予此批准前，请检查 `context.response_started`、`context.replay_safety` 和 `context.stateful_request`，并且仅在可以接受重复提供商端工作时授予批准。普通的 `RetryDecision(retry=True)` 永远不会绕过重放保护，而 `approve_unsafe_replay=True` 无法授权流式重试或本地副作用。
 
-使用 `previous_response_id` 或 `conversation_id` 的有状态后续请求会在重放安全性未知时以关闭方式失败。对于这些请求，仅使用 `network_error()` 或 `http_status([500])` 等非提供商谓词并不足够。请包含来自提供商的重放安全审批（通常通过 `retry_policies.provider_suggested()`），或按上述方式显式批准提供商标记为不安全的非流式失败。
+当重放安全性未知时，使用 `previous_response_id` 或 `conversation_id` 的有状态后续请求会采用失败关闭策略。对于这些请求，仅使用 `network_error()` 或 `http_status([500])` 等非提供商谓词并不足够。请包含来自提供商的重放安全批准，通常通过 `retry_policies.provider_suggested()` 实现；或者按照上述方式显式批准提供商标记为不安全的非流式失败。
 
 ##### Runner 与智能体的合并行为 {#runner-and-agent-merge-behavior}
 
-`retry` 会在 Runner 级和智能体级 `ModelSettings` 之间进行深度合并：
+Runner 级与智能体级 `ModelSettings` 之间会深度合并 `retry`：
 
-- 智能体可以仅覆盖 `retry.max_retries`，同时仍继承 Runner 的 `policy`。
-- 智能体可以仅覆盖 `retry.backoff` 的一部分，并保留 Runner 中的同级退避字段。
+- 智能体可以仅覆盖 `retry.max_retries`，并继续继承 Runner 的 `policy`。
+- 智能体可以仅覆盖 `retry.backoff` 的一部分，并保留 Runner 中同级的其他退避字段。
 - `policy` 仅在运行时生效，因此序列化后的 `ModelSettings` 会保留 `max_retries` 和 `backoff`，但省略回调本身。
 
-更完整的代码示例请参阅 [`examples/basic/retry.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry.py)和[基于适配器的重试示例](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry_litellm.py)。
+有关更完整的代码示例，请参阅 [`examples/basic/retry.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry.py) 和[基于适配器的重试代码示例](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry_litellm.py)。
 
-## 非 OpenAI 提供商故障排除 {#troubleshooting-non-openai-providers}
+## 非OpenAI提供商故障排除 {#troubleshooting-non-openai-providers}
 
 ### 追踪客户端错误 401 {#tracing-client-error-401}
 
-如果收到与追踪相关的错误，这是因为追踪数据会上传到 OpenAI 服务器，而您没有 OpenAI API 密钥。可通过以下三种方式解决：
+如果遇到与追踪相关的错误，是因为追踪数据会上传到OpenAI服务器，而您没有OpenAI API 密钥。可通过以下三种方式解决：
 
 1. 完全禁用追踪：[`set_tracing_disabled(True)`][agents.set_tracing_disabled]。
-2. 为追踪设置 OpenAI 密钥：[`set_tracing_export_api_key(...)`][agents.set_tracing_export_api_key]。此 API 密钥仅用于上传追踪数据，并且必须来自 [platform.openai.com](https://platform.openai.com/)。
-3. 使用非 OpenAI 追踪处理器。请参阅[追踪文档](../tracing.md#custom-tracing-processors)。
+2. 为追踪设置OpenAI密钥：[`set_tracing_export_api_key(...)`][agents.set_tracing_export_api_key]。此 API 密钥仅用于上传追踪数据，并且必须来自 [platform.openai.com](https://platform.openai.com/)。
+3. 使用非OpenAI追踪处理器。请参阅[追踪文档](../tracing.md#custom-tracing-processors)。
 
 ### Responses API 支持 {#responses-api-support}
 
-SDK 默认使用 Responses API，但许多其他 LLM 提供商仍不支持该 API。因此，您可能会遇到 404 或类似问题。可通过以下两种方式解决：
+SDK 默认使用 Responses API，但许多其他 LLM 提供商仍不支持它。因此，您可能会看到 404 或类似问题。可通过以下两种方式解决：
 
-1. 调用 [`set_default_openai_api("chat_completions")`][agents.set_default_openai_api]。如果通过环境变量设置 `OPENAI_API_KEY` 和 `OPENAI_BASE_URL`，此方法适用。
-2. 使用 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]。代码示例位于[此处](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/)。
+1. 调用 [`set_default_openai_api("chat_completions")`][agents.set_default_openai_api]。如果通过环境变量设置 `OPENAI_API_KEY` 和 `OPENAI_BASE_URL`，则此方法有效。
+2. 使用 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]。相关代码示例请参阅[此处](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/)。
 
 ### Chat Completions 兼容性选项 {#chat-completions-compatibility-options}
 
-启动 Chat Completions 运行时，请省略 `conversation_id` 和 `previous_response_id`，并保留 `auto_previous_response_id=False`。否则，Runner 可能发送没有匹配调用的工具结果。恢复运行时，这些默认值会使保存在 `RunState` 中的设置保持不变。
+启动 Chat Completions 运行时，请省略 `conversation_id` 和 `previous_response_id`，并保留 `auto_previous_response_id=False`。否则，Runner 可能发送没有匹配调用的工具结果。恢复时，这些默认值会保持 `RunState` 中保存的设置不变。
 
-若要[跨运行保留历史记录](../running_agents.md#choose-a-memory-strategy)，请使用会话，或将 `result.to_input_list()` 与下一条用户消息一起传入。如果在 `call_model_input_filter` 中编辑敏感数据，请在 Runner 每次包含较早条目时进行检查。
+若要[跨运行保留历史记录](../running_agents.md#choose-a-memory-strategy)，请使用会话，或将 `result.to_input_list()` 与下一条用户消息一起传入。如果您在 `call_model_input_filter` 中编辑数据，请在 Runner 每次包含较早项目时检查它们。
 
-当 OpenAI Chat Completions 适配器忽略显式对话 ID、响应 ID 或旧版 `prompt` 配置时，会发出警告。当它替换没有文本的工具结果时，也会发出警告。设置 `strict_feature_validation=True` 可在这些情况下引发错误。仅设置 `auto_previous_response_id=True` 时，全新运行没有可供验证的响应 ID。
+当 OpenAI Chat Completions 适配器忽略显式对话 ID、响应 ID 或旧版 `prompt` 配置时，会发出警告。当它替换没有文本的工具结果时，也会发出警告。设置 `strict_feature_validation=True` 可在这些情况下引发错误。仅使用 `auto_previous_response_id=True` 时，新运行没有可供验证的响应 ID。
 
 ```python
 from agents import Agent, OpenAIProvider, RunConfig, Runner
@@ -16762,11 +16781,13 @@ result = await Runner.run(
 
 如果使用 [`MultiProvider`][agents.MultiProvider]，请改为传入 `openai_strict_feature_validation=True`。
 
-OpenAI Chat Completions API 可以返回音频输出，但 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 目前不会将音频输出转换为 Agents SDK运行条目。如果非流式消息或流式增量包含音频输出，适配器会引发 `AgentsException("Audio is not currently supported")`，而不是返回部分结果或空结果。对于由 SDK 管理的音频工作流，请使用[实时智能体](../realtime/guide.md)或[语音智能体](../voice/quickstart.md)。
+OpenAI Chat Completions API 可以返回音频输出，但 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 当前不会将音频输出转换为 Agents SDK 运行项目。如果非流式消息或流式增量包含音频输出，适配器会引发 `AgentsException("Audio is not currently supported")`，而不是返回部分或空结果。对于由 SDK 管理的音频工作流，请使用 [Realtime 智能体](../realtime/guide.md)或[语音智能体](../voice/quickstart.md)。
 
-如果流式或非流式 Chat Completions 响应以 `finish_reason="length"` 结束，且此前未生成助手文本、工具调用或拒绝，适配器会引发 [`ModelBehaviorError`][agents.exceptions.ModelBehaviorError]。SDK 将此空结果视为 token 或推理预算耗尽，而不是内容策略拒绝，因此模型拒绝处理程序不会为其运行。
+如果流式或非流式 Chat Completions 响应在生成助手文本、工具调用或拒绝之前以 `finish_reason="length"` 结束，适配器会引发 [`ModelBehaviorError`][agents.exceptions.ModelBehaviorError]。SDK 将此空结果视为 token 或推理预算耗尽，而不是内容策略拒绝，因此不会为其运行模型拒绝处理程序。
 
-若要等待完整参数到达后再让 SDK 发出任何函数调用，请设置 `buffer_streamed_tool_calls=True`。之后，SDK 会在 Chat Completions 流结束时发出这些调用。
+某些提供商会返回 `finish_reason="content_filter:<reason>"`，但不包含文本、拒绝或工具调用。若要将这些响应识别为拒绝，请在 `OpenAIChatCompletionsModel` 上设置 `recognize_extended_content_filter=True`。这也会处理缺少消息的裸 `content_filter`，并适用于流式传输，包括缓冲流。默认情况下，适配器仅针对消息为空或流为空的裸 `content_filter` 合成拒绝。
+
+若要等到完整参数到达后再让 SDK 发出任何函数调用，请设置 `buffer_streamed_tool_calls=True`。随后，SDK 会在 Chat Completions 流结束时发出这些调用。
 
 ```python
 from agents import OpenAIProvider
@@ -16779,17 +16800,17 @@ provider = OpenAIProvider(
 
 对于 [`MultiProvider`][agents.MultiProvider]，请使用 `openai_buffer_streamed_tool_calls=True`。
 
-SDK 使用每个工具调用的 `index`，将参数片段匹配到正确的调用。如果提供商省略索引，SDK 可能会合并不同调用的参数。启用缓冲后，SDK 可以改为拒绝响应。如果提供商以非流式方式返回完整调用，请对同一模型使用 `await Runner.run(agent, prompt)`。
+SDK 使用每个工具调用的 `index` 将参数片段匹配到正确的调用。如果提供商省略索引，SDK 可能会合并来自不同调用的参数。启用缓冲后，它可以改为拒绝该响应。如果提供商在不进行流式传输的情况下返回完整调用，请对同一模型使用 `await Runner.run(agent, prompt)`。
 
 ### 后续轮次中缺失的工具结果 {#missing-tool-results-on-later-turns}
 
-如果 Chat Completions 请求遗漏了已保存的工具结果，请使用 `await session.get_items()` 比较 `function_call` 条目上的 `call_id` 值。当不同轮次中的调用共享同一 ID 时，Runner 可能会遗漏较早的结果，并将最新调用放在错误的用户消息下发送。
+如果 Chat Completions 请求省略了已保存的工具结果，请使用 `await session.get_items()` 比较 `function_call` 项目上的 `call_id` 值。当不同调用跨轮次共享同一 ID 时，Runner 可能会省略较早的结果，并在错误的用户消息下发送最新调用。
 
-提供商或网关应为对话中的每个新调用分配唯一 ID，并在重放同一调用时保留原始 ID。更新提供商或网关不会更改现有会话历史记录。
+提供商或网关应为对话中的每个新调用分配唯一 ID，并在重放同一调用时保留原始 ID。更新提供商或网关不会改变现有会话历史记录。
 
 ### structured outputs 支持 {#structured-outputs-support}
 
-某些模型提供商不支持 [structured outputs](https://platform.openai.com/docs/guides/structured-outputs)。这有时会导致类似以下内容的错误：
+某些模型提供商不支持 [structured outputs](https://platform.openai.com/docs/guides/structured-outputs)。这有时会导致如下错误：
 
 ```
 
@@ -16797,47 +16818,47 @@ BadRequestError: Error code: 400 - {'error': {'message': "'response_format.type'
 
 ```
 
-这是某些模型提供商的缺陷：它们支持 JSON 输出，但不允许您指定输出使用的 `json_schema`。我们正在着手修复此问题，但建议依赖支持 JSON 架构输出的提供商，否则应用程序经常会因格式错误的 JSON 而发生故障。
+这是某些模型提供商的不足：它们支持 JSON 输出，但不允许您指定输出使用的 `json_schema`。我们正在修复此问题，但建议依赖支持 JSON Schema 输出的提供商，否则应用程序通常会因格式错误的 JSON 而中断。
 
 ## 跨提供商混用模型 {#mixing-models-across-providers}
 
-您需要了解模型提供商之间的功能差异，否则可能会遇到错误。例如，OpenAI 支持 structured outputs、多模态输入以及托管的文件检索和网络检索，但许多其他提供商不支持这些功能。请注意以下限制：
+您需要了解模型提供商之间的功能差异，否则可能会遇到错误。例如，OpenAI支持 structured outputs、多模态输入以及托管的文件检索和网络检索，但许多其他提供商不支持这些功能。请注意以下限制：
 
--   不要向无法识别不受支持 `tools` 的提供商发送这些内容
--   在调用纯文本模型前过滤掉多模态输入
+-   不要向无法理解不受支持 `tools` 的提供商发送这些内容
+-   调用纯文本模型前，请过滤掉多模态输入
 -   请注意，不支持结构化 JSON 输出的提供商偶尔会生成无效 JSON。
 
 ## 第三方适配器 {#third-party-adapters}
 
-仅当 SDK 的内置提供商集成点无法满足需求时，才应使用第三方适配器。如果此 SDK 仅使用 OpenAI 模型，请优先采用内置 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 路径，而不是 Any-LLM 或 LiteLLM。第三方适配器适用于需要将 OpenAI 模型与非 OpenAI 提供商结合使用，或需要仅由适配器提供的提供商覆盖范围或路由的场景。适配器会在 SDK 与上游模型提供商之间增加一层兼容层，因此功能支持和请求语义可能因提供商而异。SDK 目前以尽力支持的测试版集成形式包含 Any-LLM 和 LiteLLM。
+仅当 SDK 的内置提供商集成点不足以满足需求时，才应使用第三方适配器。如果此 SDK 仅使用OpenAI模型，请优先使用内置 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 路径，而不是 Any-LLM 或 LiteLLM。第三方适配器适用于需要将OpenAI模型与非OpenAI提供商组合使用，或需要只有适配器才能提供的提供商覆盖或路由的情况。适配器会在 SDK 与上游模型提供商之间增加一个兼容层，因此功能支持和请求语义可能因提供商而异。SDK 当前以尽力支持的 Beta 适配器集成形式包含 Any-LLM 和 LiteLLM。
 
 ### Any-LLM {#any-llm}
 
-对于需要由 Any-LLM 管理的提供商覆盖范围或路由的场景，Any-LLM 支持以尽力支持的测试版形式提供。
+对于需要 Any-LLM 管理的提供商覆盖或路由的情况，以尽力支持的 Beta 形式提供 Any-LLM 支持。
 
-根据上游提供商路径，Any-LLM 可能使用 Responses API、Chat Completions 兼容 API 或提供商特定的兼容层。
+根据上游提供商路径，Any-LLM 可能使用 Responses API、Chat Completions 兼容 API 或提供商专属兼容层。
 
-如果需要 Any-LLM，请安装 `openai-agents[any-llm]`，然后从 [`examples/model_providers/any_llm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_auto.py)或 [`examples/model_providers/any_llm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_provider.py) 开始。您可以将 `any-llm/...` 模型名称与 [`MultiProvider`][agents.MultiProvider] 一起使用、直接实例化 `AnyLLMModel`，或在运行作用域使用 `AnyLLMProvider`。如果需要显式固定模型接口，请在构造 `AnyLLMModel` 时传入 `api="responses"` 或 `api="chat_completions"`。
+如果需要 Any-LLM，请安装 `openai-agents[any-llm]`，然后从 [`examples/model_providers/any_llm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_auto.py) 或 [`examples/model_providers/any_llm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_provider.py) 开始。您可以将 `any-llm/...` 模型名称与 [`MultiProvider`][agents.MultiProvider] 配合使用、直接实例化 `AnyLLMModel`，或在运行作用域使用 `AnyLLMProvider`。如果需要显式固定模型接口，请在构造 `AnyLLMModel` 时传入 `api="responses"` 或 `api="chat_completions"`。
 
-在 Any-LLM Chat Completions 路径中，[`ModelSettings.extra_body`][agents.model_settings.ModelSettings.extra_body] 仍是嵌套的 `extra_body` 参数。Agents SDK不会将该映射合并到 Any-LLM 的顶层调用参数中，因此请将提供商特定的请求正文字段保留在 `extra_body` 映射内。
+在 Any-LLM Chat Completions 路径上，[`ModelSettings.extra_body`][agents.model_settings.ModelSettings.extra_body] 仍然是嵌套的 `extra_body` 参数。Agents SDK 不会将该映射合并到 Any-LLM 的顶层调用参数中，因此请将提供商专属请求体字段保留在 `extra_body` 映射内。
 
-Any-LLM 仍是第三方适配器层，因此提供商依赖项和能力缺口由上游 Any-LLM 而非 SDK 定义。当上游提供商返回用量指标时，这些指标会自动传播，但流式 Chat Completions 后端可能需要设置 `ModelSettings(include_usage=True)` 才会发出用量数据块。如果您依赖 structured outputs、工具调用、用量报告或 Responses 特定行为，请验证计划部署的确切提供商后端。
+Any-LLM 仍属于第三方适配器层，因此提供商依赖项和能力缺口由上游 Any-LLM 而不是 SDK 定义。当上游提供商返回用量指标时，这些指标会自动传播，但流式 Chat Completions 后端可能需要 `ModelSettings(include_usage=True)` 才会发出用量数据块。如果您依赖 structured outputs、工具调用、用量报告或 Responses 专属行为，请验证计划部署的确切提供商后端。
 
 ### LiteLLM {#litellm}
 
-对于需要 LiteLLM 特定提供商覆盖范围或路由的场景，LiteLLM 支持以尽力支持的测试版形式提供。
+对于需要 LiteLLM 专属提供商覆盖或路由的情况，以尽力支持的 Beta 形式提供 LiteLLM 支持。
 
-如果需要 LiteLLM，请安装 `openai-agents[litellm]`，然后从 [`examples/model_providers/litellm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_auto.py)或 [`examples/model_providers/litellm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_provider.py) 开始。您可以使用 `litellm/...` 模型名称，或直接实例化 [`LitellmModel`][agents.extensions.models.litellm_model.LitellmModel]。
+如果需要 LiteLLM，请安装 `openai-agents[litellm]`，然后从 [`examples/model_providers/litellm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_auto.py) 或 [`examples/model_providers/litellm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_provider.py) 开始。您可以使用 `litellm/...` 模型名称，也可以直接实例化 [`LitellmModel`][agents.extensions.models.litellm_model.LitellmModel]。
 
-通过 LiteLLM 适配器访问的某些提供商默认不会填充 SDK 用量指标。如果需要用量报告，请传入 `ModelSettings(include_usage=True)`；如果您依赖 structured outputs、工具调用、用量报告或适配器特定的路由行为，请验证计划部署的确切提供商后端。
+通过 LiteLLM 适配器访问的某些提供商默认不会填充 SDK 用量指标。如果需要用量报告，请传入 `ModelSettings(include_usage=True)`；如果您依赖 structured outputs、工具调用、用量报告或适配器专属路由行为，请验证计划部署的确切提供商后端。
 
-如果 LiteLLM 针对响应对象发出 Pydantic 序列化器警告，可以在导入 LiteLLM 适配器之前选择启用 SDK 的兼容性补丁：
+如果 LiteLLM 针对响应对象发出 Pydantic 序列化程序警告，可以在导入 LiteLLM 适配器前选择启用 SDK 的兼容性补丁：
 
 ```bash
 export OPENAI_AGENTS_ENABLE_LITELLM_SERIALIZER_PATCH=true
 ```
 
-该补丁默认禁用，并且仅对 `1` 或 `true` 值启用。它通过包装 LiteLLM 的一个私有日志辅助工具来抑制特定类型的 LiteLLM 响应序列化警告，因此应将其视为针对性规避措施，而不是通用序列化设置。由于该补丁依赖 LiteLLM 的私有 API，升级 LiteLLM 时请重新验证；当上游不再出现该警告时，请移除相应环境变量。
+该补丁默认禁用，仅对 `1` 或 `true` 值启用。它通过包装 LiteLLM 的私有日志辅助程序，抑制一类特定的 LiteLLM 响应序列化警告，因此应将其视为针对性解决方案，而不是通用序列化设置。由于它依赖 LiteLLM 的私有 API，升级 LiteLLM 时请重新验证；当上游不再出现该警告时，请移除该环境变量。
 
 ================
 File: docs/zh/models/litellm.md
@@ -20028,24 +20049,24 @@ search:
 ---
 # 智能体
 
-智能体是应用中的核心构建块。智能体是一个配置了指令、工具以及可选运行时行为（例如任务转移、安全防护措施和 structured outputs）的大语言模型（LLM）。
+智能体是应用中的核心构建模块。智能体是一个大语言模型（LLM），配置有指令、工具，以及任务转移、安全防护措施和structured outputs等可选的运行时行为。
 
-当你需要定义或自定义单个基础 `Agent`，而不是 `SandboxAgent` 时，请使用本页面。如果你正在决定多个智能体应如何协作，请阅读[智能体编排](multi_agent.md)。如果智能体应在具有清单所定义文件和沙箱原生功能的隔离工作区中运行，请阅读[沙箱智能体概念](sandbox/guide.md)。
+如果你想定义或自定义单个基础 `Agent`，而不是 `SandboxAgent`，请使用本页面。如果你正在考虑多个智能体应如何协作，请阅读[智能体编排](multi_agent.md)。如果智能体应在隔离的工作区中运行，并使用清单定义的文件和沙箱原生功能，请阅读[沙箱智能体概念](sandbox/guide.md)。
 
-对于 OpenAI 模型，SDK 默认使用 Responses API，但此处的区别在于编排：`Agent` 与 `Runner` 让 SDK 为你管理轮次、工具、安全防护措施、任务转移和会话。如果你希望自行控制该循环，请改为直接使用 Responses API。
+对于OpenAI模型，SDK 默认使用 Responses API，但这里的区别在于编排：通过 `Agent` 和 `Runner`，SDK 可以为你管理轮次、工具、安全防护措施、任务转移和会话。如果你想自行管理该循环，请改为直接使用 Responses API。
 
 ## 后续指南选择 {#choose-the-next-guide}
 
-请将本页面用作智能体定义的入口。根据你接下来需要做出的决策，跳转至相应的指南。
+请将本页面用作智能体定义的中心页面。根据接下来需要做出的决策，跳转至相应的相邻指南。
 
-| 如果你想要…… | 接下来阅读 |
+| 如果你想…… | 接下来阅读 |
 | --- | --- |
 | 选择模型或提供商配置 | [模型](models/index.md) |
 | 为智能体添加功能 | [工具](tools.md) |
-| 让智能体针对真实代码仓库、文档包或隔离工作区运行 | [沙箱智能体快速入门](sandbox_agents.md) |
+| 让智能体针对真实代码仓库、文档集或隔离工作区运行 | [沙箱智能体快速入门](sandbox_agents.md) |
 | 在管理器式编排和任务转移之间做出选择 | [智能体编排](multi_agent.md) |
 | 配置任务转移行为 | [任务转移](handoffs.md) |
-| 运行轮次、流式传输事件或管理对话状态 | [运行智能体](running_agents.md) |
+| 运行轮次、流式传输事件或管理对话状态 | [智能体运行](running_agents.md) |
 | 检查最终输出、运行项或可恢复状态 | [结果](results.md) |
 | 共享本地依赖项和运行时状态 | [上下文管理](context.md) |
 
@@ -20055,20 +20076,20 @@ search:
 
 | 属性 | 必需 | 说明 |
 | --- | --- | --- |
-| `name` | 是 | 便于人类阅读的智能体名称。 |
+| `name` | 是 | 人类可读的智能体名称。 |
 | `instructions` | 否 | 系统提示词或动态指令回调。强烈建议设置。请参阅[动态指令](#dynamic-instructions)。 |
-| `handoff_description` | 否 | 将此智能体作为任务转移目标提供时显示的简短说明。 |
-| `handoffs` | 否 | 将对话委派给专业智能体。请参阅[任务转移](handoffs.md)。 |
+| `handoff_description` | 否 | 当此智能体作为任务转移目标提供时显示的简短说明。 |
+| `handoffs` | 否 | 将对话委托给专业智能体。请参阅[任务转移](handoffs.md)。 |
 | `model` | 否 | 要使用的 LLM。请参阅[模型](models/index.md)。 |
 | `model_settings` | 否 | 模型调优参数，例如 `temperature`、`top_p` 和 `tool_choice`。 |
-| `tools` | 否 | 智能体可以调用的工具。请参阅[工具](tools.md)。 |
-| `mcp_servers` | 否 | 向智能体提供基于 MCP 的工具的 MCP 服务器。请参阅 [MCP 指南](mcp.md)。 |
-| `mcp_config` | 否 | 精细调整 MCP 工具的准备方式，例如将其模式转换为严格模式，以及设置 MCP 故障的格式。请参阅 [MCP 指南](mcp.md#agent-level-mcp-configuration)。 |
-| `input_guardrails` | 否 | 针对此智能体链中第一条用户输入运行的安全防护措施。请参阅[安全防护措施](guardrails.md)。 |
-| `output_guardrails` | 否 | 针对此智能体最终输出运行的安全防护措施。请参阅[安全防护措施](guardrails.md)。 |
-| `output_type` | 否 | 代替纯文本的 structured outputs 类型。请参阅[输出类型](#output-types)。 |
+| `tools` | 否 | 智能体可调用的工具。请参阅[工具](tools.md)。 |
+| `mcp_servers` | 否 | 为智能体提供由 MCP 支持的工具的 MCP 服务器。请参阅 [MCP 指南](mcp.md)。 |
+| `mcp_config` | 否 | 微调 MCP 工具的准备方式，例如将其架构转换为严格模式，以及设置 MCP 故障的格式。请参阅 [MCP 指南](mcp.md#agent-level-mcp-configuration)。 |
+| `input_guardrails` | 否 | 此智能体开始运行时检查输入。如需在另一个智能体将任务转移给此智能体时也检查输入，请启用[任务转移后的输入安全防护措施](guardrails.md#input-guardrails-after-a-handoff)。 |
+| `output_guardrails` | 否 | 针对此智能体的最终输出运行的安全防护措施。请参阅[安全防护措施](guardrails.md)。 |
+| `output_type` | 否 | 使用structured outputs类型，而非纯文本。请参阅[输出类型](#output-types)。 |
 | `hooks` | 否 | 智能体作用域内的生命周期回调。请参阅[生命周期事件（钩子）](#lifecycle-events-hooks)。 |
-| `tool_use_behavior` | 否 | 控制工具结果是返回模型继续循环，还是结束运行。请参阅[工具使用行为](#tool-use-behavior)。 |
+| `tool_use_behavior` | 否 | 控制工具结果是回传给模型，还是结束运行。请参阅[工具使用行为](#tool-use-behavior)。 |
 | `reset_tool_choice` | 否 | 在工具调用后重置 `tool_choice`（默认值：`True`），以避免工具使用循环。请参阅[强制使用工具](#forcing-tool-use)。 |
 
 ```python
@@ -20090,23 +20111,23 @@ agent = Agent(
 )
 ```
 
-本节中的所有内容都适用于 `Agent`。`SandboxAgent` 建立在相同理念之上，并为限定于工作区的运行添加了 `default_manifest`、`base_instructions`、`capabilities` 和 `run_as`。请参阅[沙箱智能体概念](sandbox/guide.md)。
+本节中的所有内容都适用于 `Agent`。`SandboxAgent` 以相同理念为基础，并进一步添加 `default_manifest`、`base_instructions`、`capabilities` 和 `run_as`，以支持工作区作用域内的运行。请参阅[沙箱智能体概念](sandbox/guide.md)。
 
-## 已保存提示词的迁移 {#prompt-templates}
+## 已保存提示词迁移 {#prompt-templates}
 
-OpenAI 已于 2026 年 11 月 30 日停止支持已保存提示词对象。请从智能体配置中移除 `prompt`，并在应用程序代码中构建指令和输入。
+OpenAI 已于 2026 年 11 月 30 日停止支持已保存的提示词对象。请从智能体配置中移除 `prompt`，并在应用程序代码中构建指令和输入。
 
-- 使用 `Agent.instructions` 提供可信指令。可提供字符串或[返回指令的函数](#dynamic-instructions)。
-- 将输入传递给 `Runner.run()`。将用户提供的值保留在用户消息中。如果已保存的提示词包含多条消息，请在输入列表中保留它们的角色和顺序。
-- 如果已保存的提示词指定了模型、模型设置或工具，请分别使用 `Agent.model`、`Agent.model_settings` 和 `Agent.tools` 在智能体上配置它们。
+- 对可信指令使用 `Agent.instructions`。提供字符串或[返回指令的函数](#dynamic-instructions)。
+- 将输入传递给 `Runner.run()`。将用户提供的值保留在用户消息中。如果已保存的提示词包含多条消息，请在输入列表中保留其角色和顺序。
+- 如果已保存的提示词指定了模型、模型设置或工具，请分别使用 `Agent.model`、`Agent.model_settings` 和 `Agent.tools` 在智能体上进行配置。
 
-有关重新创建和测试各提示词版本的步骤，请参阅 [OpenAI 迁移指南](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object)。
+有关重新创建和测试每个提示词版本的步骤，请参阅 [OpenAI 迁移指南](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object)。
 
 ## 上下文 {#context}
 
-智能体在其 `context` 类型上是泛型的。上下文是一种依赖注入工具：它是由你创建并传递给 `Runner.run()` 的对象，该对象会传递给每个智能体、工具和任务转移等，并作为智能体运行所需依赖项和状态的集合。你可以使用任何 Python 对象作为上下文。
+智能体以其 `context` 类型作为泛型参数。上下文是一种依赖注入工具：它是由你创建并传递给 `Runner.run()` 的对象，该对象会传递给每个智能体、工具和任务转移等，并作为智能体运行所需依赖项和状态的集合。你可以提供任何 Python 对象作为上下文。
 
-请阅读[上下文指南](context.md)，了解完整的 `RunContextWrapper` 接口、共享使用量追踪、嵌套 `tool_input` 以及序列化注意事项。
+有关完整的 `RunContextWrapper` 接口、共享用量追踪、嵌套的 `tool_input` 和序列化注意事项，请阅读[上下文指南](context.md)。
 
 ```python
 from dataclasses import dataclass
@@ -20135,7 +20156,7 @@ agent = Agent[UserContext](
 
 ## 输出类型 {#output-types}
 
-默认情况下，智能体生成纯文本输出（即 `str`）。如果你希望智能体生成特定类型的输出，可以使用 `output_type` 参数。常见选择是使用 [Pydantic](https://docs.pydantic.dev/) 对象，但我们支持任何可封装在 Pydantic [TypeAdapter](https://docs.pydantic.dev/latest/api/type_adapter/) 中的类型，包括数据类、列表和 TypedDict 等。
+默认情况下，智能体生成纯文本（即 `str`）输出。如果你希望智能体生成特定类型的输出，可以使用 `output_type` 参数。常见选择是使用 [Pydantic](https://docs.pydantic.dev/) 对象，但我们支持任何可封装在 Pydantic [TypeAdapter](https://docs.pydantic.dev/latest/api/type_adapter/) 中的类型，例如数据类、列表和 TypedDict 等。
 
 ```python
 from pydantic import BaseModel
@@ -20157,20 +20178,20 @@ agent = Agent(
 
 !!! note
 
-    传入 `output_type` 时，即表示让模型使用 [structured outputs](https://platform.openai.com/docs/guides/structured-outputs)，而不是常规的纯文本响应。
+    当你传入 `output_type` 时，即表示要求模型使用 [structured outputs](https://platform.openai.com/docs/guides/structured-outputs)，而非常规的纯文本响应。
 
 ## 多智能体系统设计模式 {#multi-agent-system-design-patterns}
 
-多智能体系统有许多设计方式，但我们经常看到两种广泛适用的模式：
+多智能体系统有多种设计方式，但我们通常会看到两种广泛适用的模式：
 
 1. 管理器（agents as tools）：由中央管理器/编排器将专业子智能体作为工具调用，并保留对对话的控制权。
 2. 任务转移：对等智能体将控制权转移给专业智能体，由后者接管对话。这是一种去中心化模式。
 
-有关更多详细信息，请参阅[智能体构建实用指南](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf)。
+有关更多详细信息，请参阅[构建智能体的实用指南](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf)。
 
 ### 管理器（agents as tools） {#manager-agents-as-tools}
 
-`customer_facing_agent` 负责处理所有用户交互，并调用作为工具公开的专业子智能体。请在[工具](tools.md#agents-as-tools)文档中了解更多信息。
+`customer_facing_agent` 负责处理所有用户交互，并调用以工具形式提供的专业子智能体。请在[工具](tools.md#agents-as-tools)文档中了解更多信息。
 
 ```python
 from agents import Agent
@@ -20199,7 +20220,7 @@ customer_facing_agent = Agent(
 
 ### 任务转移 {#handoffs}
 
-配置的任务转移目标是智能体可以委派任务的子智能体。发生任务转移时，被委派的智能体会接收对话历史记录并接管对话。此模式支持模块化的专业智能体，使其能够擅长单一任务。请在[任务转移](handoffs.md)文档中了解更多信息。
+配置的任务转移目标是智能体可将任务委托给的子智能体。发生任务转移时，受委托的智能体会接收对话历史记录并接管对话。此模式支持模块化的专业智能体，使其能够出色地完成单一任务。请在[任务转移](handoffs.md)文档中了解更多信息。
 
 ```python
 from agents import Agent
@@ -20220,9 +20241,9 @@ triage_agent = Agent(
 
 ## 动态指令 {#dynamic-instructions}
 
-若要让指令随每次运行变化，请将 `Agent.instructions` 设置为普通函数或 `async` 函数。SDK 会依次将运行上下文包装器和智能体传递给该函数。该函数返回指令文本。
+要根据每次运行调整指令，请将 `Agent.instructions` 设置为普通函数或 `async` 函数。SDK 会依次将运行上下文包装器和智能体传递给该函数。该函数返回指令文本。
 
-[动态指令代码示例](https://github.com/openai/openai-agents-python/blob/main/examples/basic/dynamic_system_prompt.py)使用运行上下文选择响应风格，并将用户的消息单独传递给 `Runner.run()`。
+[动态指令代码示例](https://github.com/openai/openai-agents-python/blob/main/examples/basic/dynamic_system_prompt.py)使用运行上下文选择响应风格，并将用户消息单独传递给 `Runner.run()`。
 
 ```python
 from agents import Agent, RunContextWrapper
@@ -20240,26 +20261,26 @@ agent = Agent[UserContext](
 
 ## 生命周期事件（钩子） {#lifecycle-events-hooks}
 
-有时，你需要观察智能体的生命周期。例如，你可能希望在发生特定事件时记录事件日志、预取数据或记录使用量。
+有时，你需要观察智能体的生命周期。例如，你可能希望在特定事件发生时记录事件日志、预取数据或记录用量。
 
 钩子有两个作用域：
 
--   [`RunHooks`][agents.lifecycle.RunHooks] 观察整个 `Runner.run(...)` 调用，包括向其他智能体进行的任务转移。
--   [`AgentHooks`][agents.lifecycle.AgentHooks] 通过 `agent.hooks` 附加到特定智能体实例。
+-   [`RunHooks`][agents.lifecycle.RunHooks] 观察整个 `Runner.run(...)` 调用，包括向其他智能体的任务转移。
+-   [`AgentHooks`][agents.lifecycle.AgentHooks] 通过 `agent.hooks` 附加到特定的智能体实例。
 
-回调上下文也会因事件而异：
+回调上下文也会根据事件而变化：
 
--   智能体开始/结束钩子接收 [`AgentHookContext`][agents.run_context.AgentHookContext]，它会包装原始上下文并携带共享的运行使用量状态。
+-   智能体开始/结束钩子接收 [`AgentHookContext`][agents.run_context.AgentHookContext]，它封装你的原始上下文，并携带共享的运行用量状态。
 -   LLM、工具和任务转移钩子接收 [`RunContextWrapper`][agents.run_context.RunContextWrapper]。
 
 典型的钩子触发时机：
 
--   `on_agent_start`：特定智能体开始运行时；`on_agent_end`：该智能体完成最终输出生成时。
--   `on_llm_start` / `on_llm_end`：分别在每次模型调用前后立即触发。
-- `on_tool_start` / `on_tool_end`：分别在每次本地工具调用前后触发。对于函数工具，钩子 `context` 通常是 `ToolContext`，因此你可以检查工具调用元数据，例如 `tool_call_id`。
+-   `on_agent_start`：特定智能体开始运行时；`on_agent_end`：该智能体完成最终输出时。
+-   `on_llm_start` / `on_llm_end`：每次模型调用前后。
+- `on_tool_start` / `on_tool_end`：每次本地工具调用前后。对于函数工具，钩子 `context` 通常是 `ToolContext`，因此你可以检查 `tool_call_id` 等工具调用元数据。
 -   `on_handoff`：控制权从一个智能体转移到另一个智能体时。
 
-如果希望为整个工作流使用单个观察器，请使用 `RunHooks`；如果希望将生命周期回调限定于特定智能体，请使用 `AgentHooks`。
+如果你希望使用单个观察器监控整个工作流，请使用 `RunHooks`；如果你希望生命周期回调的作用域限定于特定智能体，请使用 `AgentHooks`。
 
 ```python
 from agents import Agent, RunHooks, Runner
@@ -20285,11 +20306,11 @@ print(result.final_output)
 
 ## 安全防护措施 {#guardrails}
 
-安全防护措施允许你在智能体运行的同时，对用户输入并行执行检查/验证，并在智能体生成输出后对其执行检查/验证。例如，你可以筛查用户输入和智能体输出的相关性。请在[安全防护措施](guardrails.md)文档中了解更多信息。
+安全防护措施允许你在智能体运行的同时并行检查/验证用户输入，并在智能体生成输出后检查其输出。例如，你可以筛查用户输入和智能体输出的相关性。请在[安全防护措施](guardrails.md)文档中了解更多信息。
 
-## 智能体的克隆/复制 {#cloningcopying-agents}
+## 智能体克隆/复制 {#cloningcopying-agents}
 
-通过对智能体使用 `clone()` 方法，你可以复制一个智能体，并选择性地更改任意属性。
+通过对智能体使用 `clone()` 方法，你可以复制智能体，并可选择更改任意属性。
 
 ```python
 pirate_agent = Agent(
@@ -20304,20 +20325,20 @@ robot_agent = pirate_agent.clone(
 )
 ```
 
-`clone()` 使用 `dataclasses.replace`，因此执行的是浅复制。对于未被覆盖的列表属性，例如 `tools`、`handoffs`、`mcp_servers`、`input_guardrails` 或 `output_guardrails`，其仍与原始智能体持有的列表完全相同。因此，通过任一智能体修改该列表都会影响两个智能体。若要让克隆体拥有独立的列表容器，请传入一个新列表，例如 `pirate_agent.clone(tools=[*pirate_agent.tools, extra_tool])`。复制到该新列表中的条目仍是相同的工具或任务转移对象，除非你也替换这些条目。
+`clone()` 使用 `dataclasses.replace`，因此执行的是浅复制。任何未被覆盖的列表属性（例如 `tools`、`handoffs`、`mcp_servers`、`input_guardrails` 或 `output_guardrails`）仍然是原始智能体所持有的同一个列表。因此，通过任一智能体修改该列表都会影响两个智能体。若要让克隆体拥有独立的列表容器，请传入一个新列表，例如 `pirate_agent.clone(tools=[*pirate_agent.tools, extra_tool])`。除非你同时替换其中的条目，否则复制到该新列表中的条目仍然是相同的工具或任务转移对象。
 
 ## 强制使用工具 {#forcing-tool-use}
 
-提供工具列表并不总是意味着 LLM 会使用工具。你可以通过设置 [`ModelSettings.tool_choice`][agents.model_settings.ModelSettings.tool_choice] 强制使用工具。有效值如下：
+提供工具列表并不总意味着 LLM 会使用工具。你可以通过设置 [`ModelSettings.tool_choice`][agents.model_settings.ModelSettings.tool_choice] 强制使用工具。有效值如下：
 
 1. `auto`，允许 LLM 自行决定是否使用工具。
 2. `required`，要求 LLM 使用工具，并允许其从可用工具中进行选择。
-3. `none`，要求 LLM _不_ 使用工具。
+3. `none`，要求 LLM _不_使用工具。
 4. 设置特定字符串，例如 `my_tool`，要求 LLM 使用该特定工具。
 
-对于只读请求，仅公开只读工具。例如，如果用户询问工单状态，而仅有的可用工具会添加评论或关闭工单，`required` 可能导致首次工具调用更改工单。`Agent.reset_tool_choice` 仅在智能体使用工具后生效。如果模型也应能够在不调用工具的情况下作答，请使用 `auto`。
+对于只读请求，仅提供只读工具。例如，如果用户询问工单状态，而唯一可用的工具只能添加评论或关闭工单，`required` 可能导致首次工具调用就修改工单。`Agent.reset_tool_choice` 仅在智能体使用过工具后生效。如果模型也应能够在不调用工具的情况下作答，请使用 `auto`。
 
-使用 OpenAI Responses 工具搜索时，具名工具选项受到更多限制：不能通过 `tool_choice` 指定单独的命名空间名称或仅延迟加载的工具，且 `tool_choice="tool_search"` 无法指定 [`ToolSearchTool`][agents.tool.ToolSearchTool]。在这些情况下，优先使用 `auto` 或 `required`。有关 Responses 特有的限制，请参阅[托管工具搜索](tools.md#hosted-tool-search)。
+使用 OpenAI Responses 工具搜索时，具名工具选择受到更多限制：不能通过 `tool_choice` 指定单独的命名空间名称或仅延迟加载的工具，并且 `tool_choice="tool_search"` 无法指定 [`ToolSearchTool`][agents.tool.ToolSearchTool]。在这些情况下，优先使用 `auto` 或 `required`。有关 Responses 特有的限制，请参阅[托管工具搜索](tools.md#hosted-tool-search)。
 
 ```python
 from agents import Agent, ModelSettings
@@ -20364,7 +20385,7 @@ agent = Agent(
 )
 ```
 
-- `StopAtTools(stop_at_tool_names=[...])`：调用任何指定工具时停止，并将其输出用作最终响应。
+- `StopAtTools(stop_at_tool_names=[...])`：如果调用了任何指定工具，则停止运行，并将其输出用作最终响应。
 
 ```python
 from agents import Agent
@@ -20392,7 +20413,7 @@ agent = Agent(
 )
 ```
 
-- `ToolsToFinalOutputFunction`：处理工具结果的自定义函数，用于决定是以最终输出结束运行，还是由 LLM 继续处理。
+- `ToolsToFinalOutputFunction`：自定义函数，用于处理工具结果，并决定是以最终输出结束运行，还是继续由 LLM 处理。
 
 ```python
 from agents import Agent, FunctionToolResult, RunContextWrapper
@@ -20429,7 +20450,7 @@ agent = Agent(
 
 !!! note
 
-    为防止无限循环，框架会在工具调用后自动将 `tool_choice` 重置为“auto”。此行为可通过 [`agent.reset_tool_choice`][agents.agent.Agent.reset_tool_choice] 配置。发生无限循环是因为工具结果会发送给 LLM，而后者又会由于 `tool_choice` 生成另一次工具调用，如此无限重复。
+    为防止无限循环，框架会在工具调用后自动将 `tool_choice` 重置为“auto”。可以通过 [`agent.reset_tool_choice`][agents.agent.Agent.reset_tool_choice] 配置此行为。之所以会出现无限循环，是因为工具结果会发送给 LLM，而 LLM 随后会因 `tool_choice` 再次生成工具调用，如此无限重复。
 
 ================
 File: docs/zh/config.md
@@ -20887,66 +20908,74 @@ search:
 ---
 # 安全防护措施
 
-安全防护措施可用于检查和验证用户输入及智能体输出。例如，假设你有一个使用非常智能（因而较慢且成本较高）的模型来协助处理客户请求的智能体。你不会希望恶意用户要求该模型帮助他们完成数学作业。因此，你可以使用快速且低成本的模型运行安全防护措施。如果安全防护措施检测到恶意使用，便可立即引发错误，从而节省时间和成本。阻塞执行可确保高成本模型不会启动；并行执行时，高成本模型可能在安全防护措施完成前便已启动。有关详细信息，请参阅下文的“执行模式”。
+安全防护措施可用于检查和验证用户输入及智能体输出。例如，假设你有一个使用非常智能（因而速度较慢、成本较高）的模型来处理客户请求的智能体。你不会希望恶意用户要求该模型帮助他们完成数学作业。因此，你可以使用快速、低成本的模型运行安全防护措施。如果安全防护措施检测到恶意使用，就可以立即引发错误，从而节省时间和成本。阻塞执行可保证高成本模型不会启动；使用并行执行时，高成本模型可能在安全防护措施完成前就已启动。有关详细信息，请参阅下文的“执行模式”。
 
 安全防护措施分为两类：
 
-1. 输入安全防护措施针对初始用户输入运行
-2. 输出安全防护措施针对智能体的最终输出运行
+1. 输入安全防护措施检查初始用户输入，也可以检查任务转移后的输入。
+2. 输出安全防护措施对智能体的最终输出运行检查。
 
 ## 工作流边界 {#workflow-boundaries}
 
-安全防护措施会附加到智能体和工具上，但并非都会在工作流中的相同节点运行：
+安全防护措施会附加到智能体和工具，但它们并非都在工作流中的相同节点运行：
 
--   **输入安全防护措施**仅针对链中的第一个智能体运行。
+-   **输入安全防护措施**默认仅针对第一个智能体运行。你也可以在[每次任务转移后检查目标智能体的输入](#input-guardrails-after-a-handoff)。
 -   **输出安全防护措施**仅针对生成最终输出的智能体运行。
--   **工具安全防护措施**针对每次受保护的函数工具调用运行，包括服务器配置了安全防护措施的本地MCP工具；输入安全防护措施在执行前运行，输出安全防护措施在执行后运行。
+-   **工具安全防护措施**会在每次受保护的函数工具调用时运行，包括服务器已配置安全防护措施的本地MCP工具；输入安全防护措施在执行前运行，输出安全防护措施在执行后运行。
 
-如果工作流包含管理器、任务转移或受委派的专家，并且你需要在每次自定义函数工具调用之前和/或之后执行检查，请使用工具安全防护措施，而不要仅依赖智能体级别的输入/输出安全防护措施。
+如果需要在包含管理器、任务转移或委派专家的工作流中，于每次自定义函数工具调用之前和/或之后执行检查，请使用工具安全防护措施，而不要仅依赖智能体级的输入/输出安全防护措施。
 
 ## 输入安全防护措施 {#input-guardrails}
 
-安全防护措施可以直接调用外部分类器，而不需要运行另一个智能体。有关原生OpenAI Decisions客户端的示例，请参阅[Decisions API](models/index.md#decisions-api)。
+安全防护措施可以直接调用外部分​​类器，而不需要运行另一个智能体。有关原生OpenAI Decisions客户端的代码示例，请参阅[Decisions API](models/index.md#decisions-api)。
 
-输入安全防护措施分为 3 个步骤运行：
+输入安全防护措施分 3 个步骤运行：
 
 1. 首先，安全防护措施接收传递给智能体的相同输入。
-2. 接下来，安全防护措施函数运行并生成[`GuardrailFunctionOutput`][agents.guardrail.GuardrailFunctionOutput]，然后将其封装在[`InputGuardrailResult`][agents.guardrail.InputGuardrailResult]中
-3. 最后，我们检查[`.tripwire_triggered`][agents.guardrail.GuardrailFunctionOutput.tripwire_triggered]是否为 true。如果为 true，则引发[`InputGuardrailTripwireTriggered`][agents.exceptions.InputGuardrailTripwireTriggered]异常，以便你妥善响应用户或处理该异常。
-
-!!! 注意
-
-    输入安全防护措施旨在针对用户输入运行，因此仅当某个智能体是*第一个*智能体时，该智能体的安全防护措施才会运行。你可能会疑惑，为什么 `guardrails` 属性位于智能体上，而不是传递给 `Runner.run`？这是因为安全防护措施往往与实际的智能体相关——你会为不同的智能体运行不同的安全防护措施，因此将相关代码放在一起有助于提高可读性。
+2. 接下来，安全防护措施函数运行并生成一个 [`GuardrailFunctionOutput`][agents.guardrail.GuardrailFunctionOutput]，随后将其封装到 [`InputGuardrailResult`][agents.guardrail.InputGuardrailResult] 中。
+3. 最后，我们检查 [`.tripwire_triggered`][agents.guardrail.GuardrailFunctionOutput.tripwire_triggered] 是否为 true。如果为 true，则会引发 [`InputGuardrailTripwireTriggered`][agents.exceptions.InputGuardrailTripwireTriggered] 异常，以便你适当地响应用户或处理异常。
 
 ### 执行模式 {#execution-modes}
 
-输入安全防护措施支持两种执行模式：
+对于初始输入，安全防护措施支持两种执行模式：
 
-- **并行执行**（默认，`run_in_parallel=True`）：安全防护措施与智能体并发执行。由于两者同时启动，因此这种模式可实现最低延迟。不过，如果安全防护措施的触发器被触发，智能体在取消前可能已经消耗了 token 并执行了工具。
+- **并行执行**（默认，`run_in_parallel=True`）：安全防护措施与智能体并发执行。由于二者同时启动，因此这种模式可提供最低延迟。不过，如果安全防护措施的触发器被触发，智能体在被取消之前可能已经消耗了 token 并执行了工具。
 
-- **阻塞执行**（`run_in_parallel=False`）：安全防护措施会在智能体启动*之前*运行并完成。如果安全防护措施触发器被触发，智能体将完全不会执行，从而避免消耗 token 和执行工具。这非常适合成本优化，以及希望避免工具调用可能产生的副作用的场景。
+- **阻塞执行**（`run_in_parallel=False`）：安全防护措施在智能体启动*之前*运行并完成。如果安全防护措施的触发器被触发，智能体将永远不会执行，从而避免消耗 token 和执行工具。这种模式非常适合成本优化，以及需要避免工具调用产生潜在副作用的场景。
 
-如果将[会话](sessions/index.md)传递给运行器，即使输入安全防护措施拒绝了用户输入，默认情况下也会保存该输入。这适用于两种模式，无论是否使用流式传输。之后使用同一会话运行时，可能会将被拒绝的输入发送给模型。若要避免该输入进入会话历史记录，请先在应用中检查输入，并且仅在检查通过后调用运行器。
+如果你将[会话](sessions/index.md)传递给运行器，即使输入安全防护措施拒绝了用户输入，该输入默认仍会被保存。这适用于两种模式，无论是否使用流式传输。之后使用同一会话的运行可能会将被拒绝的输入发送给模型。若要避免将该输入写入会话历史记录，请先在应用中检查，并且仅在检查通过时调用运行器。
+
+### 任务转移后的输入安全防护措施 {#input-guardrails-after-a-handoff}
+
+若要检查每个目标智能体接收的内容，请将 `input_guardrails` 附加到这些智能体，并将 `RunConfig(run_handoff_input_guardrails=True)` 传递给运行器。每次任务转移后，运行器都会等待目标智能体的检查通过，然后才会发起该智能体的第一次模型调用，即使安全防护措施配置了 `run_in_parallel=True` 也是如此。运行器不会重复运行 `RunConfig.input_guardrails`。
+
+触发器会阻止目标模型调用。源智能体上的工具、任务转移回调以及目标智能体的设置可能已经运行。
+
+使用本地历史记录时，检查接收的是经过任务转移和模型输入过滤器处理后的输入项。使用新的 `auto_previous_response_id=True` 链时，检查还会包含同一次运行中的早期项目，例如已经发送到服务器的工具结果。运行器无法检查自定义模型提供的额外上下文。
+
+运行器不会获取服务器历史记录。如果你使用 `conversation_id`、提供初始 `previous_response_id`，或恢复由服务器管理的历史记录，受保护的任务转移会引发 `UserError`。将此选项与由服务器管理的历史记录及 `call_model_input_filter` 结合使用，会在运行开始前引发 `UserError`。有关输入和历史记录的其他限制，请参阅 [`RunConfig.run_handoff_input_guardrails`][agents.run.RunConfig.run_handoff_input_guardrails]。
+
+对于暂停以等待批准的运行，请使用本地历史记录，并从一开始以及每次恢复时都启用此选项。如果恢复时省略该选项，运行器会引发 `UserError`。请启用该选项并使用同一个 `RunState` 重试。在受保护的任务转移期间，如果检查点是在目标智能体首次成功返回模型响应之前创建的，则无法恢复该检查点。
 
 ## 输出安全防护措施 {#output-guardrails}
 
-输出安全防护措施分为 3 个步骤运行：
+输出安全防护措施分 3 个步骤运行：
 
 1. 首先，安全防护措施接收智能体生成的输出。
-2. 接下来，安全防护措施函数运行并生成[`GuardrailFunctionOutput`][agents.guardrail.GuardrailFunctionOutput]，然后将其封装在[`OutputGuardrailResult`][agents.guardrail.OutputGuardrailResult]中
-3. 最后，我们检查[`.tripwire_triggered`][agents.guardrail.GuardrailFunctionOutput.tripwire_triggered]是否为 true。如果为 true，则引发[`OutputGuardrailTripwireTriggered`][agents.exceptions.OutputGuardrailTripwireTriggered]异常，以便你妥善响应用户或处理该异常。
+2. 接下来，安全防护措施函数运行并生成一个 [`GuardrailFunctionOutput`][agents.guardrail.GuardrailFunctionOutput]，随后将其封装到 [`OutputGuardrailResult`][agents.guardrail.OutputGuardrailResult] 中。
+3. 最后，我们检查 [`.tripwire_triggered`][agents.guardrail.GuardrailFunctionOutput.tripwire_triggered] 是否为 true。如果为 true，则会引发 [`OutputGuardrailTripwireTriggered`][agents.exceptions.OutputGuardrailTripwireTriggered] 异常，以便你适当地响应用户或处理异常。
 
 !!! 注意
 
-    输出安全防护措施旨在针对智能体的最终输出运行，因此仅当某个智能体是*最后一个*智能体时，该智能体的安全防护措施才会运行。与输入安全防护措施类似，我们这样做是因为安全防护措施往往与实际的智能体相关——你会为不同的智能体运行不同的安全防护措施，因此将相关代码放在一起有助于提高可读性。
+    输出安全防护措施旨在针对智能体的最终输出运行，因此，只有当某个智能体是*最后一个*智能体时，它的安全防护措施才会运行。与输入安全防护措施类似，这样设计是因为安全防护措施通常与实际智能体相关——不同的智能体会使用不同的安全防护措施，因此将相关代码放在一起有助于提高可读性。
 
-    输出安全防护措施总是在智能体完成后运行，因此不支持 `run_in_parallel` 参数。
+    输出安全防护措施始终在智能体完成后运行，因此不支持 `run_in_parallel` 参数。
 
-输出触发器与安全防护措施函数引发的异常具有不同的会话行为。触发器会拒绝候选最终输出。触发器触发时，运行器会要求已配置的会话持久化已完成的工具调用和工具输出条目，以及重放这些调用所需的任何推理上下文，同时排除被拒绝的候选最终输出。运行器会将此触发器规则同时应用于流式和非流式运行。当安全防护措施函数引发异常而不是返回触发器结果时，运行器会将判定视为未知，并要求已配置的会话持久化已完成的最终轮次条目，然后再向外抛出安全防护措施异常。如果该会话写入也失败，则优先处理会话写入错误。流式运行使用与非流式运行相同的持久化顺序，并从 `stream_events()` 引发终止异常。如果在输出安全防护措施运行期间立即调用[`RunResultStreaming.cancel()`][agents.result.RunResultStreaming.cancel]，则会取消正在运行的安全防护措施，并且不会启动最终轮次的会话写入。
+输出触发器与安全防护措施函数引发的异常具有不同的会话行为。触发器会拒绝候选最终输出。当触发器触发时，运行器会要求已配置的会话持久化已完成的工具调用和工具输出项目，以及重放这些调用所需的任何推理上下文，同时排除被拒绝的候选最终输出。运行器会将此触发器规则同时应用于流式传输和非流式传输运行。当安全防护措施函数引发异常而不是返回触发器结果时，运行器会将判定视为未知，并要求已配置的会话持久化已完成的最终轮次项目，然后再向外抛出安全防护措施异常。如果该会话写入也失败，则会优先处理会话写入错误。流式传输运行采用与非流式传输运行相同的持久化顺序，并从 `stream_events()` 引发终止异常。当输出安全防护措施正在运行时，如果立即调用 [`RunResultStreaming.cancel()`][agents.result.RunResultStreaming.cancel]，则会取消正在执行的安全防护措施，并且不会启动最终轮次的会话写入。
 
-终止型函数工具的输出需要额外处理，因为在智能体级输出安全防护措施检查该值之前，工具已经运行。当[`Agent.tool_use_behavior`][agents.agent.Agent.tool_use_behavior]将该工具结果作为最终输出，而输出触发器拒绝该结果时，只有在 SDK 能够根据已验证字段重新构建函数调用/输出对的情况下，SDK 才会保留可有效重放的函数调用/输出对。保留的 `function_call_output` 载荷会替换为默认文本 `"Output withheld by an output guardrail."`；原始工具输出载荷不会保留在会话、`RunState`、流式结果状态或沙箱内存输入中。SDK 会保留重放所需的已验证函数调用元数据，包括函数参数，因此这些元数据可能包含也曾出现在被拒绝输出中的数据。当前响应中的[`OutputGuardrailResult`][agents.guardrail.OutputGuardrailResult]对象也会将 `agent_output` 替换为解析后的占位文本，并清除 `output_info`。当前响应中的[`ToolOutputGuardrailResult`][agents.tool_guardrails.ToolOutputGuardrailResult]对象会保留允许/拒绝行为类型，但会将包含载荷的 `output_info` 和拒绝消息替换为相同的占位文本。之前已接受的轮次和安全防护措施结果保持不变。如果响应包含推理内容或 SDK 无法安全清理的其他结构，SDK 将丢弃当前响应的完整后缀，而不会保留被拒绝的输出载荷。引发异常的安全防护措施函数尚未返回拒绝判定，因此已完成的终止型工具轮次会遵循上述异常持久化行为。
+终止型函数工具输出需要额外处理，因为工具在智能体级输出安全防护措施检查其值之前就已运行。当 [`Agent.tool_use_behavior`][agents.agent.Agent.tool_use_behavior] 将该工具结果作为最终输出，而输出触发器拒绝该结果时，SDK 仅在能够根据已验证字段重建函数调用/输出对的情况下，才会保留可有效重放的函数调用/输出对。保留的 `function_call_output` 载荷会被替换为默认文本 `"Output withheld by an output guardrail."`；原始工具输出载荷不会保留在会话、`RunState`、流式传输结果状态或沙箱内存输入中。SDK 会保留重放所需且经过验证的函数调用元数据，包括函数参数，因此这些元数据可能包含也曾出现在被拒绝输出中的数据。当前响应的 [`OutputGuardrailResult`][agents.guardrail.OutputGuardrailResult] 对象也会将 `agent_output` 替换为最终确定的占位文本，并清除 `output_info`。当前响应的 [`ToolOutputGuardrailResult`][agents.tool_guardrails.ToolOutputGuardrailResult] 对象会保留允许/拒绝行为类型，但会将包含载荷的 `output_info` 和拒绝消息替换为相同的占位文本。此前已接受的轮次和安全防护措施结果保持不变。如果响应包含推理内容或其他 SDK 无法安全清理的结构，SDK 会丢弃当前响应的完整后缀，而不是保留被拒绝的输出载荷。引发异常的安全防护措施函数并未返回拒绝判定，因此已完成的终止型工具轮次会遵循上述异常持久化行为。
 
-当应用需要使用其他不含数据的占位文本时，请将[`RunConfig.output_guardrail_blocked_message`][agents.run.RunConfig.output_guardrail_blocked_message]设置为非空字符串或同步格式化器。该格式化器接收[`OutputGuardrailBlockedMessageArgs`][agents.run.OutputGuardrailBlockedMessageArgs]，其中包含 SDK 默认值、安全防护措施名称、智能体和当前运行上下文。它绝不会接收被拒绝的工具输出或安全防护措施 `output_info`。返回的文本会在 SDK 保留经过清理的终止型工具轮次的所有位置持久化并重放，因此请确保其中不包含敏感数据，也不要从运行上下文中复制机密信息。如果格式化器引发异常、返回 `None`、返回空值或非字符串值，或者生成可等待对象，SDK 将使用默认占位文本。构造 `RunConfig` 时会拒绝异步格式化器函数。
+当应用需要使用不同的不含数据占位文本时，请将 [`RunConfig.output_guardrail_blocked_message`][agents.run.RunConfig.output_guardrail_blocked_message] 设置为非空字符串或同步格式化函数。格式化函数会接收 [`OutputGuardrailBlockedMessageArgs`][agents.run.OutputGuardrailBlockedMessageArgs]，其中包含 SDK 默认值、安全防护措施名称、智能体和当前运行上下文。它永远不会接收到被拒绝的工具输出或安全防护措施的 `output_info`。返回的文本会在 SDK 保留经过清理的终止型工具轮次的所有位置被持久化并重放，因此请确保其中不含敏感数据，也不要从运行上下文中复制密钥。如果格式化函数引发异常、返回 `None`、返回空值或非字符串值，或者生成可等待对象，SDK 将使用默认占位文本。构造 `RunConfig` 时，异步格式化函数会被拒绝。
 
 ```python
 from agents import OutputGuardrailBlockedMessageArgs, RunConfig
@@ -20961,26 +20990,26 @@ run_config = RunConfig(output_guardrail_blocked_message=blocked_message)
 
 ## 工具安全防护措施 {#tool-guardrails}
 
-工具安全防护措施封装**`FunctionTool`实例**，允许你在这些工具执行前后验证或阻止对它们的调用。它们在工具本身上配置，并在每次调用该工具时运行。
+工具安全防护措施会封装 **`FunctionTool`实例**，以便在执行前后验证或阻止对这些工具的调用。它们在工具本身上配置，并在每次调用该工具时运行。
 
-- 工具输入安全防护措施在工具执行前运行，可以跳过调用、使用消息替换输出或引发触发器。
+- 工具输入安全防护措施在工具执行前运行，可以跳过调用、将输出替换为消息或引发触发器。
 - 工具输出安全防护措施在工具执行后运行，可以替换输出或引发触发器。
-- 如果函数工具需要审批，工具输入安全防护措施通常会在审批后、执行前立即运行。如果希望这些输入检查在发出等待审批的中断之前运行，请将[`RunConfig.tool_execution`][agents.run.RunConfig.tool_execution]设置为[`ToolExecutionConfig(pre_approval_tool_input_guardrails=True)`][agents.run.ToolExecutionConfig]。通过此审批前检查的调用仍会在审批后、工具执行前再次接受检查。
-- 工具安全防护措施使用 `FunctionTool` 执行管线。你可以将它们直接附加到使用 `tool` 或[`function_tool`][agents.tool.function_tool]创建的自定义工具。你还可以在本地MCP服务器上设置 `tool_input_guardrails` 和 `tool_output_guardrails`；SDK 会将这些列表附加到该服务器公开的每个工具。任务转移使用 SDK 的任务转移管线，而不是函数工具管线，因此工具安全防护措施不适用于任务转移调用本身。托管工具（`WebSearchTool`、`FileSearchTool`、`HostedMCPTool`、`CodeInterpreterTool`、`ImageGenerationTool`）和内置执行工具（`ComputerTool`、`ShellTool`、`ApplyPatchTool`、`LocalShellTool`）不使用此安全防护措施管线，并且[`Agent.as_tool()`][agents.agent.Agent.as_tool]目前不直接提供工具安全防护措施选项。有关本地MCP配置，请参阅[MCP服务器工具安全防护措施](mcp.md#tool-guardrails)。
+- 如果函数工具需要批准，工具输入安全防护措施通常会在批准后、执行前立即运行。如果希望这些输入检查在发出等待批准的中断之前运行，请将 [`RunConfig.tool_execution`][agents.run.RunConfig.tool_execution] 设置为 [`ToolExecutionConfig(pre_approval_tool_input_guardrails=True)`][agents.run.ToolExecutionConfig]。通过此批准前检查的调用，在获得批准后、工具执行前仍会再次接受检查。
+- 工具安全防护措施使用 `FunctionTool` 执行管线。你可以将它们直接附加到使用 `tool` 或 [`function_tool`][agents.tool.function_tool] 创建的自定义工具。你还可以在本地MCP服务器上设置 `tool_input_guardrails` 和 `tool_output_guardrails`；SDK 会将这些列表附加到该服务器公开的每个工具。任务转移使用 SDK 的任务转移管线，而不是函数工具管线，因此工具安全防护措施不适用于任务转移调用本身。托管工具（`WebSearchTool`、`FileSearchTool`、`HostedMCPTool`、`CodeInterpreterTool`、`ImageGenerationTool`）和内置执行工具（`ComputerTool`、`ShellTool`、`ApplyPatchTool`、`LocalShellTool`）不使用此安全防护措施管线，并且 [`Agent.as_tool()`][agents.agent.Agent.as_tool] 目前不直接公开工具安全防护措施选项。有关本地MCP配置，请参阅[MCP服务器工具安全防护措施](mcp.md#tool-guardrails)。
 
-有关详细信息，请参阅下面的代码片段。
+详情请参阅以下代码片段。
 
 ## 触发器 {#tripwires}
 
 如果智能体输入或输出未通过安全防护措施，安全防护措施可以通过触发器发出信号。运行器会立即引发 `InputGuardrailTripwireTriggered` 或 `OutputGuardrailTripwireTriggered` 异常，并停止智能体执行。工具安全防护措施使用相应的 `ToolInputGuardrailTripwireTriggered` 和 `ToolOutputGuardrailTripwireTriggered` 异常。
 
-对于智能体级触发器，异常的 `guardrail_result` 用于标识触发该触发器的安全防护措施。对于由运行器引发的输入触发器，`exception.run_data.input_guardrail_results` 包含运行停止前已完成的所有输入安全防护措施结果，包括触发该触发器的结果。输出触发器通过 `exception.run_data.output_guardrail_results` 提供对应的累积结果。
+对于智能体级触发器，异常的 `guardrail_result` 用于标识触发该触发器的安全防护措施。对于运行器引发的输入触发器，`exception.run_data.input_guardrail_results` 包含运行停止前已完成的每个输入安全防护措施结果，包括触发该触发器的结果。输出触发器通过 `exception.run_data.output_guardrail_results` 提供相应的累积结果。
 
-工具触发器异常则直接公开触发异常的 `guardrail` 和 `output`。其 `run_data.tool_input_guardrail_results` 和 `run_data.tool_output_guardrail_results` 列表会保留失败前已完成轮次中累积的结果；触发该异常的结果可通过异常的 `output` 获取。其他由运行器管理的故障（例如 `MaxTurnsExceeded`）也会在这些列表中保留已完成的工具安全防护措施结果。`stream_events()` 引发异常后，流式结果会公开相同的智能体和工具安全防护措施累积结果列表。当异常在运行器管理的执行路径之外引发时，`run_data` 可以是 `None`。
+工具触发器异常则直接公开触发异常的 `guardrail` 和 `output`。其中的 `run_data.tool_input_guardrail_results` 和 `run_data.tool_output_guardrail_results` 列表会保留故障发生前已完成轮次中累积的结果；触发异常的结果可通过异常的 `output` 获取。其他由运行器管理的故障（例如 `MaxTurnsExceeded`）也会在这些列表中保留已完成的工具安全防护措施结果。`stream_events()` 引发异常后，流式传输结果会公开相同的智能体和工具安全防护措施累积结果列表。如果异常在运行器管理的执行路径之外引发，`run_data` 可以是 `None`。
 
 ## 安全防护措施的实现 {#implementing-a-guardrail}
 
-你需要提供一个接收输入并返回[`GuardrailFunctionOutput`][agents.guardrail.GuardrailFunctionOutput]的函数。在本示例中，我们将通过在底层运行智能体来实现这一点。
+你需要提供一个接收输入并返回 [`GuardrailFunctionOutput`][agents.guardrail.GuardrailFunctionOutput] 的函数。在此代码示例中，我们会通过在底层运行智能体来实现这一点。
 
 ```python
 from pydantic import BaseModel
@@ -21159,17 +21188,17 @@ search:
 ---
 # 任务转移
 
-任务转移允许一个智能体将任务委派给另一个智能体。这在不同智能体分别专注于不同领域的场景中特别有用。例如，客户支持应用可能有多个智能体，分别专门处理订单状态、退款、常见问题等任务。
+任务转移允许一个智能体将任务委派给另一个智能体。这在不同智能体各自专注于不同领域的场景中特别有用。例如，一个客户支持应用可以包含多个智能体，分别专门处理订单状态、退款、常见问题等任务。
 
-任务转移在LLM中表示为工具。因此，如果任务转移的目标是名为 `Refund Agent` 的智能体，那么该工具将命名为 `transfer_to_refund_agent`。
+任务转移以工具的形式呈现给LLM。因此，如果任务要转移给名为 `Refund Agent` 的智能体，该工具将命名为 `transfer_to_refund_agent`。
 
 ## 任务转移的创建 {#creating-a-handoff}
 
-所有智能体都有一个 [`handoffs`][agents.agent.Agent.handoffs] 参数，它既可以直接接受 `Agent`，也可以接受用于自定义任务转移的 `Handoff` 对象。
+所有智能体都有一个 [`handoffs`][agents.agent.Agent.handoffs] 参数，它既可以直接接收 `Agent`，也可以接收用于自定义任务转移的 `Handoff` 对象。
 
-如果传入普通的 `Agent` 实例，其 [`handoff_description`][agents.agent.Agent.handoff_description]（如已设置）会追加到默认工具描述中。可以使用它来提示模型何时应选择该任务转移，而无需编写完整的 `handoff()` 对象。
+如果传入普通的 `Agent` 实例，其 [`handoff_description`][agents.agent.Agent.handoff_description]（如已设置）会附加到默认工具描述中。可以使用它来提示模型何时应选择该任务转移，而无需编写完整的 `handoff()` 对象。
 
-你可以使用Agents SDK提供的 [`handoff()`][agents.handoffs.handoff] 函数创建任务转移。此函数允许你指定任务转移的目标智能体，以及可选的覆盖配置和输入过滤器。
+可以使用Agents SDK提供的 [`handoff()`][agents.handoffs.handoff] 函数创建任务转移。此函数允许指定任务要转移到的智能体，以及可选的覆盖项和输入过滤器。
 
 ### 基本用法 {#basic-usage}
 
@@ -21185,22 +21214,22 @@ refund_agent = Agent(name="Refund agent")
 triage_agent = Agent(name="Triage agent", handoffs=[billing_agent, handoff(refund_agent)])
 ```
 
-1. 你可以直接使用智能体（如 `billing_agent`），也可以使用 `handoff()` 函数。
+1. 可以直接使用智能体（如 `billing_agent` 所示），也可以使用 `handoff()` 函数。
 
 ### 通过 `handoff()` 函数自定义任务转移 {#customizing-handoffs-via-the-handoff-function}
 
-[`handoff()`][agents.handoffs.handoff] 函数允许你进行自定义。
+[`handoff()`][agents.handoffs.handoff] 函数允许自定义以下内容。
 
 -   `agent`：任务将转移到的智能体。
--   `tool_name_override`：默认使用 `Handoff.default_tool_name()` 函数，其解析结果为 `transfer_to_<agent_name>`。你可以覆盖此设置。
+-   `tool_name_override`：默认使用 `Handoff.default_tool_name()` 函数，其解析结果为 `transfer_to_<agent_name>`。可以覆盖此设置。
 -   `tool_description_override`：覆盖来自 `Handoff.default_tool_description()` 的默认工具描述。
--   `on_handoff`：调用任务转移时执行的回调函数。它适用于在确定要调用任务转移后立即开始获取数据等场景。此函数接收智能体上下文，还可以选择接收LLM生成的输入。输入数据由 `input_type` 参数控制。
--   `input_type`：任务转移工具调用参数的模式。设置后，解析出的有效载荷将传递给 `on_handoff`。
--   `input_filter`：允许你过滤下一个智能体接收的输入。更多信息见下文。
--   `is_enabled`：是否启用任务转移。它可以是布尔值，也可以是返回布尔值的函数，从而允许你在运行时动态启用或禁用任务转移。
--   `nest_handoff_history`：针对每次任务转移对RunConfig级别 `nest_handoff_history` 设置的可选覆盖。如果为 `None`，则改用当前运行配置中定义的值。
+-   `on_handoff`：调用任务转移时执行的回调函数。这适用于在确定将调用任务转移后立即开始获取数据等场景。此函数接收智能体上下文，也可以选择接收由LLM生成的输入。输入数据由 `input_type` 参数控制。
+-   `input_type`：任务转移工具调用参数的 schema。设置后，解析出的有效载荷将传递给 `on_handoff`。
+-   `input_filter`：用于过滤下一个智能体接收的输入。更多信息见下文。
+-   `is_enabled`：是否启用任务转移。它可以是布尔值，也可以是返回布尔值的函数，从而支持在运行时动态启用或禁用任务转移。
+-   `nest_handoff_history`：针对单次任务转移的可选覆盖项，用于覆盖 RunConfig 级别的 `nest_handoff_history` 设置。如果为 `None`，则使用当前运行配置中定义的值。
 
-[`handoff()`][agents.handoffs.handoff] 辅助函数始终将控制权转移给你传入的特定 `agent`。如果有多个可能的目标，请为每个目标注册一个任务转移，并让模型从中选择。只有当你自己的任务转移代码必须在调用时决定返回哪个智能体时，才应使用自定义 [`Handoff`][agents.handoffs.Handoff]。
+[`handoff()`][agents.handoffs.handoff] 辅助函数始终将控制权转移给所传入的特定 `agent`。如果存在多个可能的目标，请为每个目标注册一次任务转移，并让模型从中选择。仅当自定义任务转移代码必须在调用时决定返回哪个智能体时，才应使用自定义 [`Handoff`][agents.handoffs.Handoff]。
 
 ```python
 from agents import Agent, handoff, RunContextWrapper
@@ -21222,7 +21251,7 @@ handoff_obj = handoff(
 
 ## 任务转移输入 {#handoff-inputs}
 
-在某些情况下，你希望LLM在调用任务转移时提供一些数据。例如，假设任务要转移给“升级处理智能体”。你可能希望模型提供原因，以便记录日志。
+在某些情况下，调用任务转移时需要LLM提供一些数据。例如，假设要将任务转移给“升级处理智能体”。你可能希望模型提供原因，以便记录该原因。
 
 ```python
 from pydantic import BaseModel
@@ -21247,54 +21276,54 @@ handoff_obj = handoff(
 )
 ```
 
-`input_type` 描述任务转移工具调用本身的参数。SDK将该模式作为任务转移工具的 `parameters` 提供给模型，在本地验证返回的JSON，并将解析后的值传递给 `on_handoff`。
+`input_type` 描述任务转移工具调用本身的参数。SDK会将该 schema 作为任务转移工具的 `parameters` 提供给模型，在本地验证返回的 JSON，并将解析出的值传递给 `on_handoff`。
 
-SDK在准备可用任务转移时评估 `is_enabled`，此时模型尚未返回任务转移参数，因此它无法对带参数任务转移中的值进行授权。当授权取决于解析出的字段时，应在 `on_handoff` 开始处、发生任何应用程序副作用之前执行检查。如果授权失败，请抛出异常而不是返回；`on_handoff` 成功返回后，SDK会继续执行转移。工具输入安全防护措施适用于函数工具，而不适用于任务转移。
+SDK在准备可用的任务转移时、模型返回任务转移参数之前对 `is_enabled` 求值，因此它无法对带参数的任务转移中的值进行授权。当授权取决于解析后的字段时，请在 `on_handoff` 开始处、发生任何应用副作用之前执行检查。如果授权失败，请抛出异常而不是返回；`on_handoff` 成功返回后，SDK会继续执行任务转移。工具输入安全防护措施适用于函数工具，而不适用于任务转移。
 
-它不会替换下一个智能体的主要输入，也不会选择其他目标。[`handoff()`][agents.handoffs.handoff] 辅助函数仍会将任务转移给你封装的特定智能体，并且接收智能体仍会看到对话历史记录，除非你使用 [`input_filter`][agents.handoffs.Handoff.input_filter] 或嵌套任务转移历史记录设置对其进行更改。
+它不会替换下一个智能体的主要输入，也不会选择其他目标。[`handoff()`][agents.handoffs.handoff] 辅助函数仍会将任务转移给所封装的特定智能体，并且接收方智能体仍能看到对话历史记录，除非使用 [`input_filter`][agents.handoffs.Handoff.input_filter] 或嵌套任务转移历史记录设置更改这些内容。
 
-`input_type` 也与 [`RunContextWrapper.context`][agents.run_context.RunContextWrapper.context] 相互独立。应将 `input_type` 用于模型在任务转移时决定的元数据，而不是用于你本地已有的应用程序状态或依赖项。
+`input_type` 也不同于 [`RunContextWrapper.context`][agents.run_context.RunContextWrapper.context]。`input_type` 应用于模型在任务转移时决定的元数据，而不应存放本地已有的应用状态或依赖项。
 
-### `input_type` 的使用时机 {#when-to-use-input_type}
+### `input_type` 的适用场景 {#when-to-use-input_type}
 
-当任务转移需要一小段由模型生成的元数据（例如 `reason`、`language`、`priority` 或 `summary`）时，应使用 `input_type`。例如，分诊智能体可以通过 `{ "reason": "duplicate_charge", "priority": "high" }` 将任务转移给退款智能体，而 `on_handoff` 可以在退款智能体接手前记录或持久化该元数据。
+当任务转移需要一小段由模型生成的元数据（例如 `reason`、`language`、`priority` 或 `summary`）时，请使用 `input_type`。例如，分流智能体可以使用 `{ "reason": "duplicate_charge", "priority": "high" }` 将任务转移给退款智能体，而 `on_handoff` 可以在退款智能体接管之前记录或持久化该元数据。
 
 如果目标不同，请选择其他机制：
 
--   将现有应用程序状态和依赖项放入 [`RunContextWrapper.context`][agents.run_context.RunContextWrapper.context]。请参阅[上下文指南](context.md)。
--   如果要更改接收智能体看到的历史记录，请使用 [`input_filter`][agents.handoffs.Handoff.input_filter]、[`RunConfig.nest_handoff_history`][agents.run.RunConfig.nest_handoff_history] 或 [`RunConfig.handoff_history_mapper`][agents.run.RunConfig.handoff_history_mapper]。
--   如果存在多个可能的专家智能体，请为每个目标注册一个任务转移。`input_type` 可以向选定的任务转移添加元数据，但不会在多个目标之间进行分派。
--   如果你希望为嵌套专家智能体提供结构化输入，但不转移对话，请优先使用 [`Agent.as_tool(parameters=...)`][agents.agent.Agent.as_tool]。请参阅[工具](tools.md#structured-input-for-tool-agents)。
+-   将现有应用状态和依赖项放入 [`RunContextWrapper.context`][agents.run_context.RunContextWrapper.context]。请参阅[上下文指南](context.md)。
+-   如果要更改接收方智能体看到的历史记录，请使用 [`input_filter`][agents.handoffs.Handoff.input_filter]、[`RunConfig.nest_handoff_history`][agents.run.RunConfig.nest_handoff_history] 或 [`RunConfig.handoff_history_mapper`][agents.run.RunConfig.handoff_history_mapper]。
+-   如果存在多个可能的专业智能体，请为每个目标注册一次任务转移。`input_type` 可以向选定的任务转移添加元数据，但不会在不同目标之间进行分派。
+-   如果希望为嵌套的专业智能体提供结构化输入，但不转移对话，请优先使用 [`Agent.as_tool(parameters=...)`][agents.agent.Agent.as_tool]。请参阅[工具](tools.md#structured-input-for-tool-agents)。
 
 ## 输入过滤器 {#input-filters}
 
-发生任务转移时，就像新智能体接管了对话，并且可以看到此前的完整对话历史记录。如果你想更改这一行为，可以设置 [`input_filter`][agents.handoffs.Handoff.input_filter]。输入过滤器是一个函数，它通过 [`HandoffInputData`][agents.handoffs.HandoffInputData] 接收现有输入，并且必须返回新的 `HandoffInputData`。
+发生任务转移时，就像由新智能体接管对话一样，它可以看到之前的完整对话历史记录。如果要更改这一行为，可以设置 [`input_filter`][agents.handoffs.Handoff.input_filter]。输入过滤器是一个函数，它通过 [`HandoffInputData`][agents.handoffs.HandoffInputData] 接收现有输入，并且必须返回新的 `HandoffInputData`。
 
-[`HandoffInputData`][agents.handoffs.HandoffInputData] 包括：
+[`HandoffInputData`][agents.handoffs.HandoffInputData] 包含：
 
 -   `input_history`：`Runner.run(...)` 开始之前的输入历史记录。
--   `pre_handoff_items`：在调用任务转移的智能体轮次之前生成的项目。
--   `new_items`：当前轮次中生成的项目，包括任务转移调用和任务转移输出项目。
--   `input_items`：可选项目，用于代替 `new_items` 转发给下一个智能体，使你可以过滤模型输入，同时保持 `new_items` 完整，以用于流式传输和会话历史记录。
+-   `pre_handoff_items`：调用任务转移的智能体轮次之前生成的项。
+-   `new_items`：当前轮次中生成的项，包括任务转移调用和任务转移输出项。
+-   `input_items`：可选项，用于代替 `new_items` 转发给下一个智能体，从而可以过滤模型输入，同时保持 `new_items` 不变，以用于流式传输和会话历史记录。
 -   `run_context`：调用任务转移时处于活动状态的 [`RunContextWrapper`][agents.run_context.RunContextWrapper]。
 
-嵌套任务转移历史记录是一项可选择启用的测试版功能，在我们对其进行稳定化期间默认禁用。启用 [`RunConfig.nest_handoff_history`][agents.run.RunConfig.nest_handoff_history] 后，运行器会将可总结的历史记录压缩成有序的助手摘要片段，同时将无损消息项目保留在其原始位置。每个生成的摘要片段都使用 `<CONVERSATION HISTORY>` 包装器，后续任务转移会先展平此前生成的片段，然后再重新构建有序记录。会话、`RunState` 和 `RunResult.to_input_list()` 会追踪移动到此SDK默认历史记录中的确切消息实例，以免重复追加这些实例；彼此独立但内容相同的消息仍会保留。你可以通过 [`RunConfig.handoff_history_mapper`][agents.run.RunConfig.handoff_history_mapper] 提供自己的映射函数，返回下一个智能体所需的确切输入项目列表，而不使用内置分段机制。仅当任务转移的 `input_filter` 和当前运行的 `RunConfig.handoff_input_filter` 均未设置时，此可选功能才会生效，因此已经自定义有效载荷的现有代码（包括此代码库中的代码示例）无需更改即可保持当前行为。你可以向 [`handoff(...)`][agents.handoffs.handoff] 传入 `nest_handoff_history=True` 或 `False`，为单次任务转移覆盖嵌套行为，这会设置 [`Handoff.nest_handoff_history`][agents.handoffs.Handoff.nest_handoff_history]。如果只需更改生成的摘要片段所用的包装文本，请在运行智能体之前调用 [`set_conversation_history_wrappers`][agents.handoffs.set_conversation_history_wrappers]。如果需要在后续运行前恢复默认包装器，请调用 [`reset_conversation_history_wrappers`][agents.handoffs.reset_conversation_history_wrappers]。
+嵌套任务转移历史记录是一项可选择启用的 Beta 功能，在我们对其进行稳定化期间默认禁用。启用 [`RunConfig.nest_handoff_history`][agents.run.RunConfig.nest_handoff_history] 后，运行器会将可摘要的历史记录压缩为有序的助手摘要片段，同时将无损消息项保留在原始位置。生成的每个摘要片段都使用 `<CONVERSATION HISTORY>` 包装器，后续任务转移会先展平之前生成的片段，再重新构建有序记录。会话、`RunState` 和 `RunResult.to_input_list()` 会追踪已移入此 SDK 默认历史记录中的确切消息实例，避免再次追加这些实例；但内容相同的不同消息仍会保留。可以通过 [`RunConfig.handoff_history_mapper`][agents.run.RunConfig.handoff_history_mapper] 提供自定义映射函数，返回下一个智能体所需的确切输入项列表，而不使用内置分段。仅当任务转移的 `input_filter` 和当前运行的 `RunConfig.handoff_input_filter` 均未设置时，才会应用此选择启用功能，因此已自定义有效载荷的现有代码（包括此代码仓库中的代码示例）无需更改即可保持当前行为。可以向 [`handoff(...)`][agents.handoffs.handoff] 传入 `nest_handoff_history=True` 或 `False`，为单次任务转移覆盖嵌套行为，这会设置 [`Handoff.nest_handoff_history`][agents.handoffs.Handoff.nest_handoff_history]。如果只需更改生成摘要片段的包装文本，请在运行智能体之前调用 [`set_conversation_history_wrappers`][agents.handoffs.set_conversation_history_wrappers]。如果后续运行需要恢复默认包装器，请在运行前调用 [`reset_conversation_history_wrappers`][agents.handoffs.reset_conversation_history_wrappers]。
 
-嵌套任务转移历史记录会改变对话记录的表示方式，但不会隐去敏感数据。即使相应的结构化工具项目不再单独转发，工具调用参数和工具输出仍可能保留在生成的助手摘要中。应将接收智能体及其模型提供商视为转发历史记录的接收方。
+嵌套任务转移历史记录会改变对话记录的表示方式，但不会隐去敏感数据。即使不再单独转发相应的结构化工具项，工具调用参数和工具输出仍可能保留在生成的助手摘要中。应将接收方智能体及其模型提供商视为所转发历史记录的接收方。
 
-对于由客户端管理的历史记录，请使用显式的 [`input_filter`][agents.handoffs.Handoff.input_filter] 或 [`RunConfig.handoff_input_filter`][agents.run.RunConfig.handoff_input_filter]，选择或隐去接收智能体可以看到的内容。如果自定义过滤器还调用 `nest_handoff_history`，请在该调用之前清理 `input_history`、`pre_handoff_items` 和 `new_items`。该辅助函数会根据这三个字段构建嵌套历史记录，并忽略任何现有的 `input_items` 覆盖。因此，仅过滤 `input_items` 仍可能使已排除的工具内容保留在生成的摘要中。
+对于由客户端管理的历史记录，请使用显式的 [`input_filter`][agents.handoffs.Handoff.input_filter] 或 [`RunConfig.handoff_input_filter`][agents.run.RunConfig.handoff_input_filter]，选择或隐去接收方智能体可以看到的内容。如果自定义过滤器还会调用 `nest_handoff_history`，请在调用前清理 `input_history`、`pre_handoff_items` 和 `new_items`。该辅助函数会根据这三个字段构建嵌套历史记录，并忽略任何现有的 `input_items` 覆盖项。因此，仅过滤 `input_items` 仍可能导致被排除的工具内容出现在生成的摘要中。
 
-如果过滤器必须为会话历史记录保留原始 `new_items`，则过滤器可以改为调用 `nest_handoff_history`，并在返回嵌套结果前清理返回的 `input_history`。嵌套完成后，仅清除或替换 `input_items` 并不会移除已经包含在 `input_history` 中的内容。
+如果过滤器必须为会话历史记录保留原始 `new_items`，则可以改为调用 `nest_handoff_history`，并在返回嵌套结果之前清理返回的 `input_history`。完成嵌套后，仅清除或替换 `input_items` 并不会移除已经包含在 `input_history` 中的内容。
 
-由服务器管理的对话（`conversation_id`、`previous_response_id` 或 `auto_previous_response_id`）不支持任务转移输入过滤器；如果接收智能体不得继承该服务器管理的历史记录，请使用显式选择输入的独立运行。请勿在该独立运行中重复使用原始的 `conversation_id` 或 `previous_response_id`。
+由服务器管理的对话（`conversation_id`、`previous_response_id` 或 `auto_previous_response_id`）不支持任务转移输入过滤器；如果接收方智能体不得继承由服务器管理的历史记录，请使用显式选择输入的独立运行。在该独立运行中，请勿复用原始的 `conversation_id` 或 `previous_response_id`。
 
-如果任务转移和当前活动的 [`RunConfig.handoff_input_filter`][agents.run.RunConfig.handoff_input_filter] 都定义了过滤器，则对于该特定任务转移，按任务转移设置的 [`input_filter`][agents.handoffs.Handoff.input_filter] 优先。
+如果任务转移和当前 [`RunConfig.handoff_input_filter`][agents.run.RunConfig.handoff_input_filter] 都定义了过滤器，则对于该次特定任务转移，任务转移自身的 [`input_filter`][agents.handoffs.Handoff.input_filter] 优先。
 
 !!! note
 
-    任务转移始终在单次运行内完成。输入安全防护措施仍然仅适用于链中的第一个智能体，输出安全防护措施则仅适用于生成最终输出的智能体。如果需要检查工作流中的每次自定义函数工具调用，请使用工具安全防护措施。
+    任务转移始终发生在单次运行之内。默认情况下，输入安全防护措施仅适用于第一个智能体。请设置 `RunConfig(run_handoff_input_guardrails=True)`，以便在每个目标智能体首次调用模型之前[检查其输入](guardrails.md#input-guardrails-after-a-handoff)。输出安全防护措施仅适用于生成最终输出的智能体。如果需要围绕工作流中的每次自定义函数工具调用执行检查，请使用工具安全防护措施。
 
-有一些常见模式（例如从历史记录中移除所有工具调用）已在 [`agents.extensions.handoff_filters`][] 中为你实现。
+有一些常见模式（例如从历史记录中移除所有工具调用）已在 [`agents.extensions.handoff_filters`][] 中实现。
 
 ```python
 from agents import Agent, handoff
@@ -21308,19 +21337,19 @@ handoff_obj = handoff(
 )
 ```
 
-1. 调用 `FAQ agent` 时，这将自动从历史记录中移除所有与工具相关的项目。
+1. 调用 `FAQ agent` 时，这将自动从历史记录中移除所有与工具相关的项。
 
-`remove_all_tools` 会移除结构化工具项目，但不会隐去已复制到普通消息或嵌套历史记录摘要中的工具参数或结果。需要时，请使用自定义输入过滤器移除或隐去这些消息内容。
+`remove_all_tools` 会移除结构化工具项。它不会隐去已复制到普通消息或嵌套历史摘要中的工具参数或结果。需要时，请使用自定义输入过滤器移除或隐去这些消息内容。
 
-如果模型在同一响应中调用函数并转移任务，`remove_all_tools` 可能会丢弃已完成的调用及其结果。如果运行随后暂停以等待批准，`RunState.from_json()` 可能无法恢复这些内容。
+如果模型在同一响应中调用函数并执行任务转移，`remove_all_tools` 可能会丢弃已完成的调用及其结果。如果运行随后暂停以等待批准，`RunState.from_json()` 可能无法恢复该调用及其结果。
 
-如果你的应用管理历史记录并且可以存储这两个项目，请不要过滤任务转移，并保持嵌套历史记录关闭。对于向接收智能体发送的每个请求（包括后续运行），请使用 [`call_model_input_filter`](running_agents.md#call-model-input-filter)。省略具有匹配 `call_id` 的调用及其结果，以及与该调用相关的所有推理项目。已保存的运行、会话历史记录和流事件仍可能包含这些项目。
+如果应用负责管理历史记录并且能够存储这两个项，请不要过滤任务转移，并保持关闭嵌套历史记录。对接收方智能体的每次请求（包括后续运行）使用 [`call_model_input_filter`](running_agents.md#call-model-input-filter)。省略具有匹配 `call_id` 的调用及结果，以及与该调用关联的所有推理项。已保存的运行、会话历史记录和流事件仍可能包含这些项。
 
-使用 `Runner.run_streamed` 时，运行器可以在 `remove_all_tools` 运行之前发出 `tool_called` 和 `handoff_requested`。过滤器会从 `new_items` 中移除输出项目，因此你可以看到这些调用，但看不到相应的 `tool_output` 和 `handoff_occured` 事件。要追踪当前活动的智能体，请读取 `agent_updated_stream_event` 上的 `new_agent`。
+使用 `Runner.run_streamed` 时，运行器可以在 `remove_all_tools` 运行之前发出 `tool_called` 和 `handoff_requested`。过滤器会从 `new_items` 中移除输出项，因此可以看到这些调用，但看不到相应的 `tool_output` 和 `handoff_occured` 事件。要追踪当前活动的智能体，请读取 `agent_updated_stream_event` 上的 `new_agent`。
 
 ## 推荐提示词 {#recommended-prompts}
 
-为确保LLM正确理解任务转移，我们建议在智能体中加入有关任务转移的信息。我们在 [`agents.extensions.handoff_prompt.RECOMMENDED_PROMPT_PREFIX`][] 中提供了建议的前缀，你也可以调用 [`agents.extensions.handoff_prompt.prompt_with_handoff_instructions`][]，自动将推荐信息添加到提示词中。
+为了确保LLM正确理解任务转移，建议在智能体中加入有关任务转移的信息。我们在 [`agents.extensions.handoff_prompt.RECOMMENDED_PROMPT_PREFIX`][] 中提供了建议的前缀，也可以调用 [`agents.extensions.handoff_prompt.prompt_with_handoff_instructions`][]，自动将推荐数据添加到提示词中。
 
 ```python
 from agents import Agent
@@ -21342,19 +21371,19 @@ search:
 ---
 # 人在回路
 
-使用人在回路（HITL）流程暂停智能体执行，直到有人批准或拒绝敏感的工具调用。工具会声明何时需要批准，运行结果会以中断形式呈现待处理的批准请求，而 `RunState` 可让你序列化已暂停的运行，并在作出决定后恢复运行。
+使用人在回路（HITL）流程暂停智能体执行，直到有人批准或拒绝敏感的工具调用。工具会声明何时需要批准，运行结果会将待处理的批准呈现为中断，而 `RunState` 可让你序列化已暂停的运行，并在作出决定后恢复运行。
 
-该批准机制适用于整个运行，并不限于当前的顶层智能体。无论工具属于当前智能体、通过任务转移到达的智能体，还是嵌套的 [`Agent.as_tool()`][agents.agent.Agent.as_tool] 执行，都使用相同的模式。在嵌套 `Agent.as_tool()` 的情况下，中断仍会呈现在外层运行上，因此你需要在外层 `RunState` 上批准或拒绝，并恢复原始的顶层运行。
+该批准机制适用于整个运行，并不限于当前的顶层智能体。无论工具属于当前智能体、通过任务转移到达的智能体，还是嵌套的 [`Agent.as_tool()`][agents.agent.Agent.as_tool] 执行，都使用相同的模式。在嵌套的 `Agent.as_tool()` 场景中，中断仍会呈现在外层运行上，因此你需要在外层 `RunState` 上批准或拒绝，并恢复原始顶层运行。
 
-使用 `Agent.as_tool()` 时，批准可能发生在两个不同层级：智能体工具本身可以通过 `Agent.as_tool(..., needs_approval=...)` 要求批准，而嵌套智能体内部的工具可以在嵌套运行开始后再提出自己的批准请求。两者都通过相同的外层运行中断流程处理。
+使用 `Agent.as_tool()` 时，批准可能发生在两个不同层级：智能体工具本身可以通过 `Agent.as_tool(..., needs_approval=...)` 要求批准，而嵌套智能体中的工具可以在嵌套运行开始后提出自己的批准请求。两者都通过相同的外层运行中断流程处理。
 
-本页重点介绍通过 `interruptions` 进行的手动批准流程。如果你的应用可以在代码中作出决定，某些工具类型也支持编程式批准回调，使运行无需暂停即可继续。
+本页重点介绍通过 `interruptions` 进行的手动批准流程。如果你的应用能够通过代码作出决定，某些工具类型也支持程序化批准回调，使运行无需暂停即可继续。
 
 ## 需要批准的工具标记 {#marking-tools-that-need-approval}
 
-将 `needs_approval` 设置为 `True`，即可始终要求批准；也可以提供一个异步函数，针对每次调用作出决定。该可调用对象会接收运行上下文、解析后的工具参数和工具调用 ID。
+将 `needs_approval` 设置为 `True` 可始终要求批准，也可以提供一个异步函数，针对每次调用作出决定。该可调用对象会接收运行上下文、解析后的工具参数和工具调用 ID。
 
-当 SDK 无法安全检查参数时，可调用的批准规则将以默认拒绝的方式失败。如果参数缺失、为空、仅包含空白字符、是格式错误的 JSON、是有效 JSON 但并非对象（例如 `null` 或列表），或包含 `NaN`、`Infinity` 或 `-Infinity` 等非标准常量，则不会调用该可调用对象，且该调用需要手动批准。Runner 和 Realtime 工具调用的行为相同。
+当 SDK 无法安全检查参数时，可调用的批准规则会采用故障关闭策略。如果参数缺失、为空、仅包含空白字符、属于格式错误的 JSON、是有效 JSON 但不是对象（例如 `null` 或列表），或者包含 `NaN`、`Infinity` 或 `-Infinity` 等非标准常量，则不会调用该可调用对象，并且该调用需要手动批准。此行为对 Runner 和 Realtime 工具调用均相同。
 
 ```python
 from agents import Agent
@@ -21382,46 +21411,48 @@ agent = Agent(
 )
 ```
 
-[`function_tool`][agents.tool.function_tool]、[`Agent.as_tool`][agents.agent.Agent.as_tool]、[`ShellTool`][agents.tool.ShellTool] 和 [`ApplyPatchTool`][agents.tool.ApplyPatchTool] 均提供 `needs_approval`。本地 MCP 服务器也支持通过 [`MCPServerStdio`][agents.mcp.server.MCPServerStdio]、[`MCPServerSse`][agents.mcp.server.MCPServerSse] 和 [`MCPServerStreamableHttp`][agents.mcp.server.MCPServerStreamableHttp] 上的 `require_approval` 进行批准。托管 MCP 服务器通过 [`HostedMCPTool`][agents.tool.HostedMCPTool] 支持批准，其中使用 `tool_config={"require_approval": "always"}` 和可选的 `on_approval_request` 回调。如果你希望自动批准或自动拒绝，而不呈现中断，Shell 和 apply_patch 工具可接受 `on_approval` 回调。
+`needs_approval` 可用于 [`function_tool`][agents.tool.function_tool]、[`Agent.as_tool`][agents.agent.Agent.as_tool]、[`ShellTool`][agents.tool.ShellTool] 和 [`ApplyPatchTool`][agents.tool.ApplyPatchTool]。本地 MCP服务器还通过 [`MCPServerStdio`][agents.mcp.server.MCPServerStdio]、[`MCPServerSse`][agents.mcp.server.MCPServerSse] 和 [`MCPServerStreamableHttp`][agents.mcp.server.MCPServerStreamableHttp] 上的 `require_approval` 支持批准。托管式 MCP服务器通过 [`HostedMCPTool`][agents.tool.HostedMCPTool] 支持批准，其中使用 `tool_config={"require_approval": "always"}`，还可选择提供 `on_approval_request` 回调。如果你希望自动批准或自动拒绝，而不呈现中断，Shell 和 apply_patch 工具可接受 `on_approval` 回调。
 
-对于本地 `ShellTool` 和 `ApplyPatchTool`，批准功能需要主动启用：`needs_approval` 默认为 `False`。仅设置 `on_approval` 回调并不会启用批准功能。还应设置 `needs_approval=True` 或可调用的批准策略；SDK 仅会对需要批准且尚无现有批准决定的调用触发该回调。有关执行职责和配置示例，请参阅[本地 Shell 和文件编辑的批准机制](tools.md#approval-for-local-shell-and-file-edits)。
+对于本地 `ShellTool` 和 `ApplyPatchTool`，批准是选择性启用的：`needs_approval` 默认为 `False`。仅提供 `on_approval` 回调并不会启用批准。还需设置 `needs_approval=True` 或可调用的批准策略；SDK 只会针对需要批准且尚无既有批准决定的调用来调用该回调。有关执行责任和配置示例，请参阅[本地 Shell 和文件编辑的批准](tools.md#approval-for-local-shell-and-file-edits)。
 
-对于 `ComputerTool`，使用 `on_safety_check` 接受或拒绝 Responses API 返回的安全检查。该回调仅针对具有待处理检查的计算机调用运行，不使用本页所述的暂停与恢复批准流程。有关详情和示例，请参阅[计算机安全检查](tools.md#pending-computer-safety-checks)。
+对于 `ComputerTool`，使用 `on_safety_check` 接受或拒绝 Responses API 返回的安全检查。该回调仅针对存在待处理检查的计算机调用运行，并且不使用本页所述的暂停与恢复批准流程。有关详细信息和示例，请参阅[计算机安全检查](tools.md#pending-computer-safety-checks)。
 
-## 批准流程 {#how-the-approval-flow-works}
+## 批准流程机制 {#how-the-approval-flow-works}
 
-1. 当模型发出工具调用时，Runner 会评估其批准规则（`needs_approval`、`require_approval` 或托管 MCP 的对应规则）。
-2. 如果该工具调用的批准决定已存储在 [`RunContextWrapper`][agents.run_context.RunContextWrapper] 中，Runner 将直接继续执行，不再提示。单次调用批准仅适用于特定调用 ID；传入 `always_approve=True` 或 `always_reject=True`，可将相同决定持久应用于未来对同一工具标识的调用。
-3. 如果批准规则要求批准，且未存储该工具调用的决定，执行将暂停，而 `RunResult.interruptions`（或 `RunResultStreaming.interruptions`）将包含 [`ToolApprovalItem`][agents.items.ToolApprovalItem] 条目，其中提供 `agent.name`、`tool_name` 和 `arguments` 等详细信息。这也包括任务转移之后或嵌套 `Agent.as_tool()` 执行内部提出的批准请求。
-4. 使用 `result.to_state()` 将结果转换为 `RunState`，调用 `state.approve(...)` 或 `state.reject(...)`，然后通过 `Runner.run(agent, state)` 或 `Runner.run_streamed(agent, state)` 恢复运行，其中 `agent` 是该次运行原始的顶层智能体。
-5. 恢复后的运行将从暂停位置继续；如果需要新的批准，则会重新进入此流程。
+1. 当模型发出工具调用时，运行器会评估其批准规则（`needs_approval`、`require_approval` 或托管式 MCP 的对应规则）。
+2. 如果该工具调用的批准决定已存储在 [`RunContextWrapper`][agents.run_context.RunContextWrapper] 中，运行器会继续执行而不提示。单次调用批准的作用域限定为特定调用 ID；传入 `always_approve=True` 或 `always_reject=True`，可让同一决定对之后调用相同工具标识的操作继续有效。
+3. 如果批准规则要求批准，而该工具调用尚未存储任何决定，执行将暂停，并且 `RunResult.interruptions`（或 `RunResultStreaming.interruptions`）会包含 [`ToolApprovalItem`][agents.items.ToolApprovalItem] 条目，其中具有 `agent.name`、`tool_name` 和 `arguments` 等详细信息。这包括任务转移后或嵌套 `Agent.as_tool()` 执行中提出的批准请求。
+4. 使用 `result.to_state()` 将结果转换为 `RunState`，调用 `state.approve(...)` 或 `state.reject(...)`，然后使用 `Runner.run(agent, state)` 或 `Runner.run_streamed(agent, state)` 恢复运行，其中 `agent` 是该运行的原始顶层智能体。
+5. 恢复后的运行会从暂停处继续，并在需要新的批准时重新进入此流程。
 
-如需使用 `ScriptedModel` 测试批准和拒绝两种决定的可运行示例，请参阅[测试工具调用的批准与拒绝](testing.md#test-tool-approval-and-rejection)。
+有关使用 `ScriptedModel` 测试两种决定的可运行测试，请参阅[测试工具批准与拒绝](testing.md#test-tool-approval-and-rejection)。
 
-通过 `always_approve=True` 或 `always_reject=True` 创建的持久决定，在复用承载批准状态的 `RunContextWrapper` 时会保持有效，包括跨不同的 `Runner.run(...)` 或 `Runner.run_streamed(...)` 调用。将普通应用上下文对象传入新的运行会创建全新的包装器；仅复用该对象并不会保留批准状态。`RunState` 也会存储持久决定，因此稍后恢复已暂停的运行时，这些决定可以在 `state.to_string()` / `RunState.from_string(...)` 和 `state.to_json()` / `RunState.from_json(...)` 之间保留。
+通过 `always_approve=True` 或 `always_reject=True` 创建的持续生效决定，在承载批准信息的 `RunContextWrapper` 被复用期间会保持有效，包括跨不同的 `Runner.run(...)` 或 `Runner.run_streamed(...)` 调用。向新运行传递普通应用上下文对象会创建一个新的包装器；仅复用该对象并不会延续批准决定。`RunState` 也会存储持续生效的决定，因此之后恢复已暂停的运行时，这些决定可在 `state.to_string()` / `RunState.from_string(...)` 和 `state.to_json()` / `RunState.from_json(...)` 之后继续保留。
 
-对于函数工具，持久决定的作用域限定为请求批准的智能体。即使另一个智能体的函数工具名称相同，也不会因此继承该决定。
+针对调用 ID 的显式决定优先于工具的默认决定。例如，如果你拒绝调用 A，然后使用 `always_approve=True` 批准同一工具的调用 B，调用 A 仍会保持被拒绝。再次更改默认决定也会保留这两个决定。
 
-!!! warning "持久的 Shell 和文件编辑决定不限定于智能体"
+对于函数工具，持续生效决定的作用域限定为请求批准的智能体。另一个智能体的函数工具不会仅因为工具同名就继承该决定。
 
-    对于本地 [`ShellTool`][agents.tool.ShellTool] 和 [`ApplyPatchTool`][agents.tool.ApplyPatchTool]，持久决定依据工具类型和名称进行匹配，而不依据所属智能体、执行器或编辑器。当智能体共享批准状态时，即使执行器或编辑器拥有不同权限，在任务转移后，某个 `always_approve=True` 决定也可能应用于另一个智能体中类型和名称相同的工具。两者的默认名称分别为 `shell` 和 `apply_patch`。当该持久批准生效时，SDK 不会再次提示，也不会重新评估目标工具的 `needs_approval` 策略或 `on_approval` 回调。`always_reject=True` 决定也会以相同方式共享。
+!!! warning "持久化的 Shell 和文件编辑决定不限定于智能体"
 
-    当执行器或编辑器拥有不同权限时，请使用单次调用决定：调用 `state.approve(interruption)` 或 `state.reject(interruption)`，并将 `always_approve` 和 `always_reject` 保持为默认值 `False`。若要对每个新的 Shell 或文件编辑调用都要求人工决定，还应设置 `needs_approval=True` 并省略 `on_approval`。单次调用决定不会清除现有的持久决定。
+    对于本地 [`ShellTool`][agents.tool.ShellTool] 和 [`ApplyPatchTool`][agents.tool.ApplyPatchTool]，持续生效的决定根据工具类型和名称匹配，而不是根据所属智能体、执行器或编辑器匹配。当智能体共享批准状态时，任务转移后，`always_approve=True` 决定可能会应用于另一个智能体中类型和名称相同的工具，即使执行器或编辑器具有不同权限。两者的默认名称分别为 `shell` 和 `apply_patch`。应用该持续生效的批准时，SDK 不会再次提示，也不会重新评估目标工具的 `needs_approval` 策略或 `on_approval` 回调。`always_reject=True` 决定也会以相同方式共享。
 
-    使用不同的执行权限开始新运行时，请使用新的 `RunContextWrapper`，而不要复用持有批准状态的包装器。恢复现有的 `RunState` 会保留其批准状态，即使你传入新的上下文对象或包装器也是如此；覆盖上下文不会重置批准状态。
+    当执行器或编辑器具有不同权限时，请使用单次调用决定：调用 `state.approve(interruption)` 或 `state.reject(interruption)`，并让 `always_approve` 和 `always_reject` 保持其默认值 `False`。若要为每次新的 Shell 或文件编辑调用都要求人工决定，还应设置 `needs_approval=True` 并省略 `on_approval`。单次调用决定不会清除已有的持续生效决定。
 
-对于来自 [`HostedMCPTool`][agents.tool.HostedMCPTool] 的批准请求，Agents SDK 使用 `server_label` 与工具名称的组合作为持久工具决定的标识。在一个托管 MCP 服务器上对 `lookup_account` 作出的始终批准决定，不会批准另一个服务器上同名的工具。仅当托管 MCP 批准请求同时包含两个非空标识字段时，Agents SDK 才会持久保存始终批准或始终拒绝决定。
+    使用不同执行权限开始新运行时，请使用新的 `RunContextWrapper`，而不要复用保存有批准决定的包装器。恢复现有 `RunState` 会保留其批准决定，即使你传入新的上下文对象或包装器也是如此；覆盖上下文不会重置批准状态。
 
-你无需在同一次处理中解决所有待处理批准。`interruptions` 可以同时包含常规函数工具、托管 MCP 批准和嵌套 `Agent.as_tool()` 批准。如果仅批准或拒绝部分条目后重新运行，已解决的调用可以继续，而未解决的调用会保留在 `interruptions` 中，并再次暂停运行。
+对于来自 [`HostedMCPTool`][agents.tool.HostedMCPTool] 的批准请求，Agents SDK 通过 `server_label` 与工具名称的组合来标识持续生效的工具决定。在一个托管式 MCP服务器上对 `lookup_account` 作出的始终批准决定，不会批准另一台服务器上的同名工具。只有当托管式 MCP 批准请求同时包含两个非空标识字段时，Agents SDK 才会持久化始终批准或始终拒绝的决定。
+
+你不必在同一次处理中解决所有待处理的批准。`interruptions` 可以混合包含常规函数工具、托管式 MCP 批准和嵌套 `Agent.as_tool()` 批准。如果你仅批准或拒绝部分条目后重新运行，已解决的调用可以继续，而未解决的调用仍会保留在 `interruptions` 中，并再次暂停运行。
 
 ## 自定义拒绝消息 {#custom-rejection-messages}
 
 默认情况下，被拒绝的工具调用会将 SDK 的标准拒绝文本返回到运行中。你可以在两个层级自定义该消息：
 
--   运行级回退：设置 [`RunConfig.tool_error_formatter`][agents.run.RunConfig.tool_error_formatter]，控制整个运行中批准请求遭拒时模型可见的默认消息。
--   单次调用覆盖：如果希望某个特定的已拒绝工具调用呈现不同消息，请向 `state.reject(...)` 传入 `rejection_message=...`。
+-   **运行级后备设置**：设置 [`RunConfig.tool_error_formatter`][agents.run.RunConfig.tool_error_formatter]，以控制整个运行中批准被拒绝时模型可见的默认消息。
+-   **单次调用覆盖设置**：当你希望某个被拒绝的特定工具调用呈现不同消息时，向 `state.reject(...)` 传递 `rejection_message=...`。
 
-如果同时提供两者，单次调用的 `rejection_message` 优先于运行级格式化器。
+如果两者均已提供，单次调用的 `rejection_message` 优先于运行级格式化器。
 
 ```python
 from agents import RunConfig, ToolErrorFormatterArgs
@@ -21446,23 +21477,23 @@ state.reject(
 
 ## 自动批准决定 {#automatic-approval-decisions}
 
-手动 `interruptions` 是最通用的模式，但不是唯一方式：
+手动 `interruptions` 是最通用的模式，但并非唯一模式：
 
 -   本地 [`ShellTool`][agents.tool.ShellTool] 和 [`ApplyPatchTool`][agents.tool.ApplyPatchTool] 可以使用 `on_approval`，在代码中立即批准或拒绝。
--   [`HostedMCPTool`][agents.tool.HostedMCPTool] 可以将 `tool_config={"require_approval": "always"}` 与 `on_approval_request` 结合使用，作出同类编程式决定。
--   普通 [`function_tool`][agents.tool.function_tool] 工具和 [`Agent.as_tool()`][agents.agent.Agent.as_tool] 使用本页所述的手动中断流程。
+-   [`HostedMCPTool`][agents.tool.HostedMCPTool] 可以将 `tool_config={"require_approval": "always"}` 与 `on_approval_request` 配合使用，以作出同类程序化决定。
+-   普通 [`function_tool`][agents.tool.function_tool] 工具和 [`Agent.as_tool()`][agents.agent.Agent.as_tool] 使用本页介绍的手动中断流程。
 
-当这些回调返回决定时，运行会继续，而不会暂停等待人工响应。对于 Realtime 和语音会话 API，请参阅 [Realtime 指南](realtime/guide.md)中的批准流程。
+当这些回调返回决定时，运行会继续，而不暂停等待人工响应。对于 Realtime 和语音会话 API，请参阅 [Realtime 指南](realtime/guide.md)中的批准流程。
 
 ## 流式传输与会话 {#streaming-and-sessions}
 
-相同的中断流程也适用于流式运行。流式运行暂停后，继续使用 [`RunResultStreaming.stream_events()`][agents.result.RunResultStreaming.stream_events]，直到迭代器结束；检查 [`RunResultStreaming.interruptions`][agents.result.RunResultStreaming.interruptions] 并解决中断；如果希望恢复后的输出继续流式传输，请使用 [`Runner.run_streamed(...)`][agents.run.Runner.run_streamed] 恢复。有关此模式的流式版本，请参阅[流式传输](streaming.md)。
+相同的中断流程也适用于流式运行。流式运行暂停后，继续使用 [`RunResultStreaming.stream_events()`][agents.result.RunResultStreaming.stream_events]，直到迭代器结束，然后检查 [`RunResultStreaming.interruptions`][agents.result.RunResultStreaming.interruptions]、解决这些中断；如果希望恢复后的输出继续进行流式传输，请使用 [`Runner.run_streamed(...)`][agents.run.Runner.run_streamed] 恢复。有关此模式的流式版本，请参阅[流式传输](streaming.md)。
 
-如果你同时使用会话，从 `RunState` 恢复时，请继续传入同一个会话实例，或传入为相同会话 ID 和后端存储配置的另一个会话对象。恢复后的轮次随后会追加到同一份已存储对话历史记录中。有关会话生命周期的详细信息，请参阅[会话](sessions/index.md)。
+如果你还在使用会话，从 `RunState` 恢复时，请继续传递同一个会话实例，或者传递为相同会话 ID 和后端存储配置的另一个会话对象。恢复后的轮次随后会追加到相同的已存储对话历史记录中。有关会话生命周期的详细信息，请参阅[会话](sessions/index.md)。
 
 ## 示例：暂停、批准与恢复 {#example-pause-approve-resume}
 
-以下代码片段对应 JavaScript HITL 指南中的流程：当工具需要批准时暂停运行，将状态持久保存到磁盘，重新加载状态，并在收集到决定后恢复运行。
+以下代码片段与 JavaScript HITL 指南中的流程一致：当工具需要批准时暂停，将状态持久化到磁盘，再重新加载状态，并在收集到决定后恢复运行。
 
 ```python
 import asyncio
@@ -21527,65 +21558,67 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-在此示例中，`prompt_approval` 是同步的，因为它使用 `input()`，并通过 `run_in_executor(...)` 执行。如果你的批准来源本身已经是异步的（例如 HTTP 请求或异步数据库查询），则可以使用 `async def` 函数，并直接对其执行 `await`。
+在此示例中，`prompt_approval` 是同步的，因为它使用 `input()`，并通过 `run_in_executor(...)` 执行。如果你的批准来源本身已是异步的（例如 HTTP 请求或异步数据库查询），则可以使用 `async def` 函数，并直接对其执行 `await`。
 
-若要在可能因批准而暂停的运行中使用流式传输，请调用 `Runner.run_streamed`，持续使用 `result.stream_events()` 直到完成，然后执行上文所示的相同 `result.to_state()` 和恢复步骤。
+若要在可能因批准而暂停的运行中使用流式传输，请调用 `Runner.run_streamed`，使用 `result.stream_events()` 直到完成，然后按照上面展示的相同 `result.to_state()` 和恢复步骤操作。
 
-## 仓库模式与代码示例 {#repository-patterns-and-examples}
+## 代码库模式与示例 {#repository-patterns-and-examples}
 
-- **流式批准**：`examples/agent_patterns/human_in_the_loop_stream.py` 展示如何排空 `stream_events()`，然后批准待处理的工具调用，再通过 `Runner.run_streamed(agent, state)` 恢复运行。
-- **自定义拒绝文本**：`examples/agent_patterns/human_in_the_loop_custom_rejection.py` 展示批准请求被拒绝时，如何将运行级 `tool_error_formatter` 与单次调用的 `rejection_message` 覆盖结合使用。
-- **智能体作为工具的批准**：当委派给智能体的任务需要审查时，`Agent.as_tool(..., needs_approval=...)` 会应用相同的中断流程。嵌套中断仍会呈现在外层运行上，因此应恢复原始的顶层智能体，而不是嵌套智能体。
-- **本地 Shell 和 apply_patch 工具**：`ShellTool` 和 `ApplyPatchTool` 也支持 `needs_approval`。使用 `state.approve(interruption)` 或 `state.reject(interruption)` 作出单次调用决定。`always_approve=True` 和 `always_reject=True` 选项会将决定持久保存在 `RunContextWrapper` 和 `RunState` 中；使用这些选项前，请查看[批准作用域警告](#how-the-approval-flow-works)。若要在回调中解决批准请求，请提供 `on_approval`；`examples/tools/shell.py` 展示了一个默认提示 Operator 作出决定的交互式回调。若要自动拒绝尚无批准决定的 Shell 调用，请在 `ShellTool` 上设置 `needs_approval=True` 和 `on_approval=lambda _context, _item: {"approve": False, "reason": "Disabled by policy"}`。若要让应用改为审查已暂停的运行，请处理中断（参阅 `examples/tools/shell_human_in_the_loop.py`）。托管 Shell 环境不支持 `needs_approval` 或 `on_approval`；请参阅[工具指南](tools.md)。
-- **本地 MCP 服务器**：在 `MCPServerStdio` / `MCPServerSse` / `MCPServerStreamableHttp` 上使用 `require_approval`，对 MCP 工具调用设置门控（参阅 `examples/mcp/get_all_mcp_tools_example/main.py` 和 `examples/mcp/tool_filter_example/main.py`）。
-- **托管 MCP 服务器**：在 `HostedMCPTool` 上设置 `tool_config={"require_approval": "always"}` 以强制使用 HITL，也可提供 `on_approval_request` 以自动批准或拒绝（参阅 `examples/hosted_mcp/human_in_the_loop.py` 和 `examples/hosted_mcp/on_approval.py`）。对于受信任的服务器，请使用 `"never"`（`examples/hosted_mcp/simple.py`）。
-- **会话与内存**：向 `Runner.run` 传入会话，以跨轮次保留对话历史记录；恢复已暂停的运行时，使用 `RunState` 保留批准决定。SQLite 和 OpenAI Conversations 会话变体位于 `examples/memory/memory_session_hitl_example.py` 和 `examples/memory/openai_session_hitl_example.py` 中。
-- **Realtime 智能体**：Realtime 演示公开了 WebSocket 消息，可通过 `RealtimeSession` 上的 `approve_tool_call` / `reject_tool_call` 批准或拒绝工具调用（有关服务器端处理程序，请参阅 `examples/realtime/app/server.py`；有关 API 接口，请参阅 [Realtime 指南](realtime/guide.md#tool-approvals)）。
+- **流式批准**：`examples/agent_patterns/human_in_the_loop_stream.py` 展示了如何耗尽 `stream_events()`，然后批准待处理的工具调用，再使用 `Runner.run_streamed(agent, state)` 恢复运行。
+- **自定义拒绝文本**：`examples/agent_patterns/human_in_the_loop_custom_rejection.py` 展示了批准被拒绝时，如何将运行级 `tool_error_formatter` 与单次调用 `rejection_message` 覆盖设置结合使用。
+- **智能体作为工具的批准**：当委派的智能体任务需要审核时，`Agent.as_tool(..., needs_approval=...)` 会应用相同的中断流程。嵌套中断仍会呈现在外层运行上，因此应恢复原始顶层智能体，而不是嵌套智能体。
+- **本地 Shell 和 apply_patch 工具**：`ShellTool` 和 `ApplyPatchTool` 也支持 `needs_approval`。使用 `state.approve(interruption)` 或 `state.reject(interruption)` 作出单次调用决定。`always_approve=True` 和 `always_reject=True` 选项会将决定持久化到 `RunContextWrapper` 和 `RunState` 中；使用这些选项前，请查看[批准作用域警告](#how-the-approval-flow-works)。若要在回调中解决批准，请提供 `on_approval`；`examples/tools/shell.py` 演示了一个默认提示操作员的交互式回调。若要自动拒绝尚无既有批准决定的 Shell 调用，请在 `ShellTool` 上设置 `needs_approval=True` 和 `on_approval=lambda _context, _item: {"approve": False, "reason": "Disabled by policy"}`。若要改由应用审核已暂停的运行，请处理中断（参阅 `examples/tools/shell_human_in_the_loop.py`）。托管式 Shell 环境不支持 `needs_approval` 或 `on_approval`；请参阅[工具指南](tools.md)。
+- **本地 MCP服务器**：在 `MCPServerStdio` / `MCPServerSse` / `MCPServerStreamableHttp` 上使用 `require_approval`，对 MCP 工具调用设置门控（参阅 `examples/mcp/get_all_mcp_tools_example/main.py` 和 `examples/mcp/tool_filter_example/main.py`）。
+- **托管式 MCP服务器**：在 `HostedMCPTool` 上设置 `tool_config={"require_approval": "always"}` 以强制使用 HITL，还可选择提供 `on_approval_request` 进行自动批准或拒绝（参阅 `examples/hosted_mcp/human_in_the_loop.py` 和 `examples/hosted_mcp/on_approval.py`）。对于可信服务器，请使用 `"never"`（`examples/hosted_mcp/simple.py`）。
+- **会话与内存**：向 `Runner.run` 传递会话，以跨轮次保留对话历史记录；恢复已暂停的运行时，使用 `RunState` 保留批准决定。SQLite 和 OpenAI Conversations 会话变体位于 `examples/memory/memory_session_hitl_example.py` 和 `examples/memory/openai_session_hitl_example.py` 中。
+- **Realtime 智能体**：Realtime 演示公开了 WebSocket 消息，这些消息通过 `RealtimeSession` 上的 `approve_tool_call` / `reject_tool_call` 批准或拒绝工具调用（有关服务器端处理程序，请参阅 `examples/realtime/app/server.py`；有关 API 接口，请参阅 [Realtime 指南](realtime/guide.md#tool-approvals)）。
 
-## 长时间运行的批准流程 {#long-running-approvals}
+## 长时间运行的批准 {#long-running-approvals}
 
-`RunState` 采用可持久化设计。使用 `state.to_json()` 或 `state.to_string()` 将待处理工作存储在数据库或队列中，之后再通过 `RunState.from_json(...)` 或 `RunState.from_string(...)` 重新创建。
+`RunState` 采用了持久化设计。使用 `state.to_json()` 或 `state.to_string()` 将待处理工作存储在数据库或队列中，之后再使用 `RunState.from_json(...)` 或 `RunState.from_string(...)` 重新创建。
 
 ### 服务器端批准状态 {#keep-approval-state-on-the-server}
 
-序列化的 `RunState` 包含执行状态，其中包括批准决定、待处理工具调用和工具参数。SDK 会恢复此状态；`RunState.from_json()` 和 `RunState.from_string()` 不会验证快照或提交快照者的身份。仅反序列化来自受信任存储的快照，或应用已完整验证其完整性和所有权的快照。模式检查或工具调用指纹无法验证快照的真实性。
+序列化后的 `RunState` 包含执行状态，其中包括批准决定、待处理的工具调用和工具参数。SDK 会恢复此状态；`RunState.from_json()` 和 `RunState.from_string()` 不会验证快照或提交快照者的身份。只能反序列化来自可信存储的快照，或完整性和所有权均已由应用验证的快照。架构检查或工具调用指纹并不能验证快照的真实性。
 
-对于浏览器或移动端批准界面，应将完整快照保存在由应用控制的服务器存储中。仅向审查者发送其有权查看的工具详情，以及待处理决定的不透明标识符。应将工具名称和参数视为不受信任的显示内容，并在渲染 HTML 时进行转义。
+对于浏览器或移动端批准界面，应将完整快照保存在由应用控制的服务器存储中。仅向审核者发送其有权查看的工具详细信息，以及待处理决定的不透明标识符。将工具名称和参数视为不可信的显示内容，并在渲染 HTML 时对其进行转义。
 
 收到决定后，服务器必须：
 
-1. 使用应用的会话或身份验证中间件验证审查者身份。不要从批准请求正文中获取审查者身份。
-2. 授权该审查者对已存储的运行和选定的待处理调用执行操作。拥有运行 ID 或决定 ID 并不代表已获得授权。
-3. 根据服务器上存储的待处理请求，验证提交的决定标识符和布尔决定。加载服务器拥有的快照，并通过 `state.get_interruptions()` 获取待处理条目；不要接受来自客户端的替代工具调用、参数、批准记录或序列化状态。
-4. 对这些由服务器拥有的条目应用 `state.approve(...)` 或 `state.reject(...)`，然后恢复运行。应协调每个待处理请求的处理与存储，避免并发提交或重放提交导致同一快照被恢复两次。在共享存储中，应在启动恢复执行之前，使用检查所有者的原子状态转换。
+1. 使用应用的会话或身份验证中间件验证审核者的身份。不要从批准请求正文中获取审核者身份。
+2. 授权该审核者对已存储的运行和选定的待处理调用执行操作。拥有运行 ID 或决定 ID 并不等同于获得授权。
+3. 对照服务器上存储的待处理请求，验证提交的决定标识符和布尔决定。加载服务器所有的快照，并使用 `state.get_interruptions()` 获取待处理条目；不要接受客户端提供的替代工具调用、参数、批准记录或序列化状态。
+4. 对这些由服务器所有的条目应用 `state.approve(...)` 或 `state.reject(...)`，然后恢复运行。将每个待处理请求的消费与存储进行协调，确保并发或重放的提交无法使同一快照恢复两次。在共享存储中，应在启动恢复后的执行前，使用检查所有者的原子状态转换。
 
-[服务器端批准示例](https://github.com/openai/openai-agents-python/blob/main/examples/agent_patterns/human_in_the_loop_server.py)通过 CLI 客户端模拟和仅限单个进程中单个事件循环的存储，展示了此模式。它要求对一批待处理调用中的每个调用都作出决定。该示例会在反序列化和恢复执行之前消费请求，因此失败和取消同样会消费请求。生产应用必须提供身份验证、请求保护、存储保留机制和恢复机制，并在重试之前核对工具副作用；此示例并非可部署的 HTTP 服务。
+[服务器端批准示例](https://github.com/openai/openai-agents-python/blob/main/examples/agent_patterns/human_in_the_loop_server.py)通过 CLI 客户端模拟，以及仅限于单一进程中单一事件循环的存储，演示了此模式。它要求对一批待处理调用中的每个调用都作出决定。该示例会在反序列化和恢复执行之前消费请求，因此失败和取消也会消费请求。生产应用必须提供身份验证、请求保护、存储保留和恢复机制，并在重试前核对工具副作用；此示例并非可部署的 HTTP 服务。
 
-将 `context` 替换为 `context_override`、设置 `strict_context=True`，或仅移除序列化的批准记录，都无法使不受信任的快照变得安全。其他字段仍会控制恢复后的执行。如果应用通过客户端传输完整快照，则必须在反序列化之前验证其完整性，将其绑定到已授权的用户和运行，并防止重放。此类验证不会加密快照，也不会向客户端隐藏其内容。
+将 `context` 替换为 `context_override`、设置 `strict_context=True`，或仅移除序列化的批准记录，都无法使不可信快照变得安全。其他字段仍会控制恢复后的执行。如果应用通过客户端传输完整快照，则必须在反序列化之前验证其完整性，将其绑定到已授权的用户和运行，并防止重放。此类验证不会加密快照，也不会对客户端隐藏其内容。
 
 ### 崩溃后的恢复 {#recovering-after-a-crash}
 
-批准表示允许执行某次工具调用，但不能保证该调用只执行一次。如果工具已经执行了外部操作，而进程在应用保存更新后的运行状态之前停止，那么从先前已批准的快照恢复时，工具可能会再次执行。例如，付款可能已经完成，但保存的快照中没有付款结果的记录。
+批准允许执行工具调用，但不能保证恰好执行一次。如果工具执行了外部操作，而进程在应用存储更新后的运行状态前停止，那么从较早的已批准快照恢复可能会再次执行该工具。例如，即使保存的快照中没有付款结果记录，付款也可能已经完成。
 
-对于可能产生重大后果的工具操作，应用应为每个逻辑操作分配一个稳定的幂等键，并将该键传给能以原子方式防止操作重复生效的目标系统。重试时沿用同一个键和相同的操作参数，并遵守目标系统规定的幂等键保留期限和重试规则。仅凭批准决定或本地完成标记，无法将外部操作和运行状态的保存合并为一个原子操作。
+对于具有重大副作用的工具，应用应为每个逻辑操作分配稳定的幂等键，并将该键传递给能够以原子方式防止重复效果的目标系统。重试时应复用相同的键和操作参数，并遵守目标系统的键保留期限和重试规则。仅靠批准决定或本地完成标志，无法使外部操作与保存运行状态成为一个原子操作。
 
-如果目标系统无法保证幂等性，或原有的幂等保证已失效，请先向目标系统核实操作结果，再考虑重试。常规查询未返回结果并不能证明可以安全重试，因为读取到的数据可能有延迟，之前的请求也可能仍在执行并最终完成。重试前，必须通过权威渠道核实此前的尝试都没有执行该操作，而且也不可能再执行该操作。如果结果仍不确定，应用应将其记为未知，并避免自动重放。
+如果目标系统强制实施的幂等机制不可用或已失效，请在重试前与目标系统核对结果。普通查询中缺少结果并不能证明重试是安全的：读取可能存在延迟，较早的请求也可能仍会完成。只有在权威核对确认此前没有任何尝试执行该操作，且此前的尝试也不可能继续执行该操作之后，才能重试。如果结果仍不确定，应用应将其记录为未知，并避免自动重放。
 
 ### 序列化选项 {#serialization-options}
 
 实用的序列化选项：
 
 -   `context_serializer`：自定义非映射上下文对象的序列化方式。
--   `context_deserializer`：通过 `RunState.from_json(...)` 或 `RunState.from_string(...)` 加载状态时，重新构建非映射上下文对象。
-- `strict_context=True`：除非上下文本身已是映射或你提供了 `context_serializer`，否则序列化失败；除非上下文本身已是映射或你提供了 `context_deserializer`，否则反序列化失败。
-- `context_override`：加载状态时替换序列化的上下文。如果你不希望恢复原始上下文对象，此选项很有用，但它不会从已经序列化的载荷中移除该上下文。
-- `include_tracing_api_key=True`：在序列化的追踪载荷中包含追踪 API 密钥，以便恢复后的工作可以继续使用相同凭据导出追踪数据。
+-   `context_deserializer`：使用 `RunState.from_json(...)` 或 `RunState.from_string(...)` 加载状态时，重新构建非映射上下文对象。
+- `strict_context=True`：除非上下文本身已是映射，或你提供了 `context_serializer`，否则序列化失败；除非上下文本身已是映射，或你提供了 `context_deserializer`，否则反序列化失败。
+- `context_override`：加载状态时替换序列化的上下文。当你不希望恢复原始上下文对象时，此选项很有用，但它不会从已经序列化的载荷中移除该上下文。
+- `include_tracing_api_key=True`：在序列化的追踪载荷中包含追踪 API 密钥，以便恢复后的工作继续使用相同凭据导出追踪数据。
 
-序列化的运行状态包括应用上下文，以及由 SDK 管理的运行时元数据，例如批准状态、用量、序列化的 `tool_input`、嵌套的智能体作为工具恢复状态、追踪元数据和服务器管理的对话设置。如果你计划存储或传输序列化状态，请将 `RunContextWrapper.context` 视为持久化数据；除非你有意让机密随状态一起传递，否则不要将机密放入其中。
+序列化的运行状态包括应用上下文，以及由 SDK 管理的运行时元数据，例如批准、用量、序列化的 `tool_input`、嵌套的智能体作为工具的恢复信息、追踪元数据和服务器管理的对话设置。如果你计划存储或传输序列化状态，请将 `RunContextWrapper.context` 视为持久化数据，并避免在其中放置密钥，除非你明确希望这些密钥随状态一起传输。
 
 ## 待处理任务的版本控制 {#versioning-pending-tasks}
 
-如果批准请求可能搁置较长时间，请将智能体定义或 SDK 的版本标记与序列化状态一同存储。随后可以将反序列化路由到匹配的代码路径，避免模型、提示词或工具定义发生变化时出现不兼容问题。
+如果批准可能会搁置一段时间，请将智能体定义或 SDK 的版本标记与序列化状态一同存储。之后可以将反序列化路由到匹配的代码路径，从而避免模型、提示词或工具定义变更时出现不兼容问题。
+
+滚动升级期间，应先更新读取检查点的工作进程，再启用新的写入进程；或者将检查点路由到兼容的工作进程。例如，SDK `0.26.2` 可以从 `0.26.1` 读取架构 `1.22`，但使用 `0.26.2` 的每次保存都会写入架构 `1.26`，即使你加载并保存较旧的检查点，且未更改任何批准决定也是如此。如果回滚到 `0.26.1`，这些工作进程将无法恢复新保存的检查点。
 
 ================
 File: docs/zh/index.md
@@ -23104,8 +23137,8 @@ search:
 你可以通过 [`Runner`][agents.run.Runner] 类运行智能体。你有 3 种选择：
 
 1. [`Runner.run()`][agents.run.Runner.run]：异步运行并返回 [`RunResult`][agents.result.RunResult]。
-2. [`Runner.run_sync()`][agents.run.Runner.run_sync]：同步方法，底层仅运行 `.run()`。
-3. [`Runner.run_streamed()`][agents.run.Runner.run_streamed]：异步运行并返回 [`RunResultStreaming`][agents.result.RunResultStreaming]。它以流式模式调用 LLM，并在收到事件时将其流式传输给你。
+2. [`Runner.run_sync()`][agents.run.Runner.run_sync]：同步方法，底层直接运行 `.run()`。
+3. [`Runner.run_streamed()`][agents.run.Runner.run_streamed]：异步运行并返回 [`RunResultStreaming`][agents.result.RunResultStreaming]。它会以流式传输模式调用 LLM，并在收到事件时将其流式传输给你。
 
 ```python
 from agents import Agent, Runner
@@ -23121,46 +23154,46 @@ async def main():
     # Infinite loop's dance
 ```
 
-请参阅[结果指南](results.md)了解更多信息。
+更多信息请参阅[结果指南](results.md)。
 
-## 运行器生命周期与配置 {#runner-lifecycle-and-configuration}
+## Runner 生命周期与配置 {#runner-lifecycle-and-configuration}
 
 ### 智能体循环 {#the-agent-loop}
 
-调用上述三个 `Runner` 方法中的任何一个时，你需要传入一个起始智能体和输入。输入可以是：
+调用上述三个 `Runner` 方法中的任意一个时，你需要传入一个起始智能体和输入。输入可以是：
 
-- 字符串（视为用户消息）；
-- OpenAI Responses API 格式的输入项列表；或者
-- 在恢复已暂停的运行或因 `cancel(mode="after_turn")` 而停止的运行时使用的 [`RunState`][agents.run_state.RunState]。该状态还可以携带[为下一次恢复后的模型调用暂存的输入](results.md#add-input-before-resuming)。
+- 字符串（作为用户消息处理）；
+- OpenAI Responses API 格式的输入项列表；或
+- 在恢复暂停的运行或因 `cancel(mode="after_turn")` 而停止的运行时，传入 [`RunState`][agents.run_state.RunState]。该状态还可携带[为下一次恢复后的模型调用暂存的输入](results.md#add-input-before-resuming)。
 
-随后，运行器会执行以下循环：
+然后，Runner 会执行一个循环：
 
 1. 使用当前输入调用当前智能体的 LLM。
 2. LLM 生成输出。
-    1. 如果运行器将 LLM 的输出归类为最终输出，循环结束并返回结果。
-    2. 如果 LLM 请求任务转移，我们会更新当前智能体和输入，然后重新运行循环。
-    3. 如果 LLM 生成工具调用，我们会运行这些工具调用、追加结果，然后重新运行循环。
-3. 如果超过传入的 `max_turns`，则会引发 [`MaxTurnsExceeded`][agents.exceptions.MaxTurnsExceeded] 异常。传入 `max_turns=None` 可禁用此轮次限制。
+    1. 如果 Runner 将 LLM 的输出归类为最终输出，则循环结束并返回结果。
+    2. 如果 LLM 请求任务转移，则更新当前智能体和输入，并重新运行循环。
+    3. 如果 LLM 生成工具调用，则运行这些工具调用、追加结果，然后重新运行循环。
+3. 如果超过传入的 `max_turns`，则抛出 [`MaxTurnsExceeded`][agents.exceptions.MaxTurnsExceeded] 异常。传入 `max_turns=None` 可禁用此轮次限制。
 
 !!! note
 
-    判断 LLM 输出是否被视为“最终输出”的规则是：它生成了所需类型的文本输出，并且没有工具调用。
+    判断 LLM 输出是否被视为“最终输出”的规则是：它生成了具有所需类型的文本输出，并且没有工具调用。
 
 ### 流式传输 {#streaming}
 
-流式传输使你能够在 LLM 运行时额外接收流式事件。流结束后，[`RunResultStreaming`][agents.result.RunResultStreaming] 将包含有关本次运行的完整信息，包括生成的所有新输出。你可以调用 `.stream_events()` 获取流式事件。请参阅[流式传输指南](streaming.md)了解更多信息。
+流式传输允许你在 LLM 运行时额外接收流式事件。流结束后，[`RunResultStreaming`][agents.result.RunResultStreaming] 将包含有关此次运行的完整信息，包括生成的所有新输出。你可以调用 `.stream_events()` 获取流式事件。更多信息请参阅[流式传输指南](streaming.md)。
 
 #### Responses WebSocket 传输（可选辅助工具） {#responses-websocket-transport-optional-helper}
 
-如果启用 OpenAI Responses WebSocket 传输，你仍然可以继续使用常规的 `Runner` API。建议使用 WebSocket 会话辅助工具来复用连接，但这不是必需的。
+如果启用 OpenAI Responses WebSocket 传输，你仍可继续使用常规的 `Runner` API。建议使用 WebSocket 会话辅助工具来复用连接，但这不是必需的。
 
-这是通过 WebSocket 传输使用的 Responses API，而不是 [Realtime API](realtime/guide.md)。
+这是通过 WebSocket 传输运行的 Responses API，而不是 [Realtime API](realtime/guide.md)。
 
-有关传输选择规则以及具体模型对象或自定义提供商的注意事项，请参阅[模型](models/index.md#responses-websocket-transport)。
+有关传输方式选择规则，以及使用具体模型对象或自定义提供商时的注意事项，请参阅[模型](models/index.md#responses-websocket-transport)。
 
-##### 模式 1：不使用会话辅助工具（可行） {#pattern-1-no-session-helper-works}
+##### 模式 1：不使用会话辅助工具（可用） {#pattern-1-no-session-helper-works}
 
-如果你只想使用 WebSocket 传输，并且不需要 SDK 为你管理共享的提供商/会话，请使用此模式。
+如果你只需要 WebSocket 传输，而不需要 SDK 为你管理共享的提供商或会话，请使用此模式。
 
 ```python
 import asyncio
@@ -23183,13 +23216,13 @@ async def main():
 asyncio.run(main())
 ```
 
-此模式适合单次运行。如果重复调用 `Runner.run()` / `Runner.run_streamed()`，除非手动复用同一 `RunConfig` / 提供商实例，否则每次运行都可能重新连接。
+此模式适用于单次运行。如果重复调用 `Runner.run()` / `Runner.run_streamed()`，除非手动复用同一个 `RunConfig` / 提供商实例，否则每次运行都可能重新连接。
 
-仅当省略 `run_config`，或基于 `dict` 的配置省略 `model_provider` 时，运行器才拥有模型提供商。非流式运行返回后，或流式运行完成后（包括错误和取消路径），运行器会关闭这个隐式创建的提供商。如果传入 `RunConfig` 实例，或传入包含 `model_provider` 的 `dict`，则该提供商归你的应用程序所有；运行器会将其保持打开，以便你复用，而你的应用程序最终必须调用其 `aclose()` 方法。
+仅当省略 `run_config`，或基于 `dict` 的配置省略 `model_provider` 时，Runner 才拥有模型提供商。非流式运行返回后，或流式运行结束后（包括错误和取消路径），Runner 会关闭这个隐式创建的提供商。如果传入 `RunConfig` 实例，或传入包含 `model_provider` 的 `dict`，则该提供商归你的应用所有；Runner 会保持其打开状态以便复用，而你的应用最终必须调用其 `aclose()` 方法。
 
 ##### 模式 2：使用 `responses_websocket_session()`（建议用于多轮复用） {#pattern-2-use-responses_websocket_session-recommended-for-multi-turn-reuse}
 
-如果你希望在多次运行中共享支持 WebSocket 的提供商和 `RunConfig`，请使用 [`responses_websocket_session()`][agents.responses_websocket_session]（包括继承同一 `run_config` 的嵌套 Agents-as-tools 调用）。
+如果希望在多次运行之间共享支持 WebSocket 的提供商和 `RunConfig`，请使用 [`responses_websocket_session()`][agents.responses_websocket_session]；这也包括继承同一 `run_config` 的嵌套“智能体作为工具”调用。
 
 ```python
 import asyncio
@@ -23219,59 +23252,60 @@ async def main():
 asyncio.run(main())
 ```
 
-请在上下文退出前完成流式结果的消费。如果在 WebSocket 请求仍在进行时退出上下文，可能会强制关闭共享连接。
+请在上下文退出前完成对流式结果的消费。在 WebSocket 请求仍在进行时退出上下文，可能会强制关闭共享连接。
 
-服务在每个 WebSocket 连接上一次处理一个响应，并将连接时长限制为 60 分钟。该辅助工具会复用连接，但不会消除这些限制。重新连接后，`store=False` 和 ZDR 流程无法恢复未缓存的 `previous_response_id`；请使用完整输入上下文开始一个新链，或根据本地管理的会话状态重建它。有关完整的恢复行为，请参阅 [Responses WebSocket 传输说明](models/index.md#responses-websocket-transport)。
+服务会在每个 WebSocket 连接上逐个处理响应，并将单个连接限制为 60 分钟。该辅助工具会复用连接，但不会消除这些限制。重新连接后，`store=False` 和 ZDR 流程无法恢复未缓存的 `previous_response_id`；请使用完整输入上下文启动新的链，或根据本地管理的会话状态重新构建。有关完整的恢复行为，请参阅 [Responses WebSocket 传输说明](models/index.md#responses-websocket-transport)。
 
-如果长时间的推理轮次触发 WebSocket 保活超时，请增大 `ping_timeout`，或设置 `ping_timeout=None` 以禁用心跳超时。对于可靠性比 WebSocket 延迟更重要的运行，请使用 HTTP/SSE 传输。
+如果长时间推理轮次触发 WebSocket 保活超时，请增大 `ping_timeout`，或将 `ping_timeout=None` 设为禁用心跳超时。对于可靠性比 WebSocket 延迟更重要的运行，请使用 HTTP/SSE 传输。
 
 ### 运行配置 {#run-config}
 
-`run_config` 参数可用于配置智能体运行的一些全局设置：
+`run_config` 参数允许你为智能体运行配置一些全局设置：
 
 #### 常见运行配置类别 {#common-run-config-categories}
 
 使用 `RunConfig` 可覆盖单次运行的行为，而无需更改每个智能体的定义。
 
-##### 模型、提供商和会话默认值 {#model-provider-and-session-defaults}
+##### 模型、提供商与会话默认设置 {#model-provider-and-session-defaults}
 
-- [`model`][agents.run.RunConfig.model]：允许设置要使用的全局 LLM 模型，而不考虑每个智能体具有的 `model`。
-- [`model_provider`][agents.run.RunConfig.model_provider]：用于查找模型名称的模型提供商，默认为 OpenAI。
-- [`model_settings`][agents.run.RunConfig.model_settings]：覆盖智能体特定的设置。例如，你可以设置全局 `temperature` 或 `top_p`。
-- [`session_settings`][agents.run.RunConfig.session_settings]：在运行期间检索历史记录时，覆盖会话级默认值（例如 `SessionSettings(limit=...)`）。
-- [`session_input_callback`][agents.run.RunConfig.session_input_callback]：使用 Sessions 时，自定义每次运行 `Runner` 前将新用户输入与会话历史记录合并的方式。回调可以是同步或异步的。
+- [`model`][agents.run.RunConfig.model]：允许设置全局使用的 LLM 模型，而不受每个智能体所用 `model` 的影响。
+- [`model_provider`][agents.run.RunConfig.model_provider]：用于查找模型名称的模型提供商，默认为OpenAI。
+- [`model_settings`][agents.run.RunConfig.model_settings]：覆盖智能体特有的设置。例如，你可以设置全局 `temperature` 或 `top_p`。
+- [`session_settings`][agents.run.RunConfig.session_settings]：在运行期间检索历史记录时，覆盖会话级默认设置（例如 `SessionSettings(limit=...)`）。
+- [`session_input_callback`][agents.run.RunConfig.session_input_callback]：使用会话时，自定义每次运行 `Runner` 前如何将新的用户输入与会话历史记录合并。回调可以是同步或异步的。
 
 ##### 安全防护措施、任务转移与模型输入调整 {#guardrails-handoffs-and-model-input-shaping}
 
-- [`input_guardrails`][agents.run.RunConfig.input_guardrails]、[`output_guardrails`][agents.run.RunConfig.output_guardrails]：要包含在所有运行中的输入或输出安全防护措施列表。
-- [`handoff_input_filter`][agents.run.RunConfig.handoff_input_filter]：应用于所有任务转移的全局输入过滤器，前提是任务转移自身尚未设置过滤器。输入过滤器允许你编辑发送给新智能体的输入。有关更多详细信息，请参阅 [`Handoff.input_filter`][agents.handoffs.Handoff.input_filter] 中的文档。
-- [`nest_handoff_history`][agents.run.RunConfig.nest_handoff_history]：一项可选择启用的测试版功能。它会在调用下一个智能体前，将可总结的历史记录压缩为有序的助手摘要片段，同时将无损消息项保留在原始位置。在我们完善嵌套任务转移期间，此功能默认禁用；设置为 `True` 可启用，保留 `False` 则会直接传递原始对话记录。当 SDK 默认的嵌套历史记录已包含某条消息时，Sessions、`RunState` 和 `RunResult.to_input_list()` 会避免将该消息的同一次出现追加两次，同时保留彼此独立但内容相同的消息。如果你未传入 `RunConfig`，所有 [Runner 方法][agents.run.Runner]都会自动创建一个，因此快速入门和代码示例会保持默认关闭状态，任何显式的 [`Handoff.input_filter`][agents.handoffs.Handoff.input_filter] 回调仍会覆盖它。各个任务转移可以通过 [`Handoff.nest_handoff_history`][agents.handoffs.Handoff.nest_handoff_history] 覆盖此设置。
-- [`handoff_history_mapper`][agents.run.RunConfig.handoff_history_mapper]：可选的可调用对象。当你选择启用 `nest_handoff_history` 时，它会接收规范化的对话记录（历史记录 + 任务转移项）。它必须返回要转发给下一个智能体的确切输入项列表，从而替换内置的有序摘要片段，而无需编写完整的任务转移过滤器。
-- [`call_model_input_filter`][agents.run.RunConfig.call_model_input_filter]：用于在调用模型前立即编辑已完整准备的模型输入（instructions 和输入项）的钩子，例如裁剪历史记录或注入系统提示词。
-- [`reasoning_item_id_policy`][agents.run.RunConfig.reasoning_item_id_policy]：控制运行器将先前输出转换为下一轮模型输入时，是保留还是省略推理项 ID。
+- [`input_guardrails`][agents.run.RunConfig.input_guardrails]、[`output_guardrails`][agents.run.RunConfig.output_guardrails]：在所有运行中包含的输入或输出安全防护措施列表。
+- [`run_handoff_input_guardrails`][agents.run.RunConfig.run_handoff_input_guardrails]（默认为 `False`）：每次任务转移后，在目标智能体首次调用模型之前，等待其输入安全防护措施执行完毕。有关历史记录和恢复要求，请参阅[任务转移后的输入安全防护措施](guardrails.md#input-guardrails-after-a-handoff)。
+- [`handoff_input_filter`][agents.run.RunConfig.handoff_input_filter]：应用于所有任务转移的全局输入过滤器，前提是相应任务转移尚未设置过滤器。输入过滤器允许你编辑发送给新智能体的输入。有关更多详细信息，请参阅 [`Handoff.input_filter`][agents.handoffs.Handoff.input_filter] 文档。
+- [`nest_handoff_history`][agents.run.RunConfig.nest_handoff_history]：可选择启用的 Beta 功能，在调用下一个智能体前，将可摘要的历史记录压缩成有序的助手摘要片段，同时将无损消息项保留在原始位置。在我们稳定嵌套任务转移功能期间，此选项默认禁用；将其设为 `True` 可启用，保留为 `False` 则会原样传递原始对话记录。当 SDK 默认的嵌套历史记录已拥有某条消息时，会话、`RunState` 和 `RunResult.to_input_list()` 会避免再次追加该消息的同一实例，同时仍保留彼此独立但内容相同的消息。如果未传入 `RunConfig`，所有 [Runner 方法][agents.run.Runner]都会自动创建一个，因此快速入门和代码示例仍默认关闭此功能，并且任何显式的 [`Handoff.input_filter`][agents.handoffs.Handoff.input_filter] 回调仍会覆盖该设置。单个任务转移可通过 [`Handoff.nest_handoff_history`][agents.handoffs.Handoff.nest_handoff_history] 覆盖此设置。
+- [`handoff_history_mapper`][agents.run.RunConfig.handoff_history_mapper]：可选的可调用对象，在你选择启用 `nest_handoff_history` 时接收规范化的对话记录（历史记录 + 任务转移项）。它必须返回要转发给下一个智能体的确切输入项列表，以替换内置的有序摘要片段，而无需编写完整的任务转移过滤器。
+- [`call_model_input_filter`][agents.run.RunConfig.call_model_input_filter]：在模型调用之前立即编辑已完整准备的模型输入（instructions 和输入项）的钩子，例如裁剪历史记录或注入系统提示词。
+- [`reasoning_item_id_policy`][agents.run.RunConfig.reasoning_item_id_policy]：控制 Runner 将先前输出转换为下一轮模型输入时，是保留还是省略推理项 ID。
 
 ##### 追踪与可观测性 {#tracing-and-observability}
 
 - [`tracing_disabled`][agents.run.RunConfig.tracing_disabled]：允许你为整个运行禁用[追踪](tracing.md)。
 - [`tracing`][agents.run.RunConfig.tracing]：传入 [`TracingConfig`][agents.tracing.TracingConfig]，以覆盖追踪导出设置，例如每次运行使用的追踪 API 密钥。
-- [`trace_include_sensitive_data`][agents.run.RunConfig.trace_include_sensitive_data]：配置追踪是否包含可能敏感的数据，例如 LLM 和工具调用的输入/输出。
-- [`workflow_name`][agents.run.RunConfig.workflow_name]、[`trace_id`][agents.run.RunConfig.trace_id]、[`group_id`][agents.run.RunConfig.group_id]：设置此次运行的追踪工作流名称、追踪 ID 和追踪组 ID。我们建议至少设置 `workflow_name`。组 ID 是一个可选字段，可用于关联多次运行的追踪。
+- [`trace_include_sensitive_data`][agents.run.RunConfig.trace_include_sensitive_data]：配置追踪中是否包含可能的敏感数据，例如 LLM 和工具调用的输入/输出。
+- [`workflow_name`][agents.run.RunConfig.workflow_name]、[`trace_id`][agents.run.RunConfig.trace_id]、[`group_id`][agents.run.RunConfig.group_id]：设置此次运行的追踪工作流名称、追踪 ID 和追踪组 ID。我们建议至少设置 `workflow_name`。组 ID 是可选字段，可用于关联多次运行的追踪。
 - [`trace_metadata`][agents.run.RunConfig.trace_metadata]：要包含在所有追踪中的元数据。
 
 ##### 工具执行、审批与工具错误行为 {#tool-execution-approval-and-tool-error-behavior}
 
-- [`tool_execution`][agents.run.RunConfig.tool_execution]：配置 SDK 端对本地工具调用的执行行为，例如限制同时运行的本地函数工具调用数量。
-- [`tool_not_found_behavior`][agents.run.RunConfig.tool_not_found_behavior]：配置运行器如何处理模型发出但工具名称与当前智能体可用的任何函数工具均不匹配的函数工具调用。默认行为会引发 `ModelBehaviorError`；也可以选择返回模型可见的错误输出。
-- [`tool_name_collision_policy`][agents.run.RunConfig.tool_name_collision_policy]：配置运行器如何处理未使用命名空间且发生冲突的函数工具和任务转移名称。默认值 `"warn"` 会记录一条可指导操作的警告，并仅公开当前分派的胜出项；`"error"` 会在调用模型前引发 `UserError`。针对使用命名空间和延迟加载工具的严格验证保持不变。
-- [`tool_error_formatter`][agents.run.RunConfig.tool_error_formatter]：自定义模型可见的工具错误消息，例如审批被拒和选择启用的工具未找到输出。
+- [`tool_execution`][agents.run.RunConfig.tool_execution]：配置本地工具调用在 SDK 端的执行行为，例如限制可同时运行的本地函数工具调用数量。
+- [`tool_not_found_behavior`][agents.run.RunConfig.tool_not_found_behavior]：配置当模型发出的函数工具调用名称与当前智能体可用的任何函数工具均不匹配时，Runner 的处理方式。默认行为是抛出 `ModelBehaviorError`；也可以选择改为返回模型可见的错误输出。
+- [`tool_name_collision_policy`][agents.run.RunConfig.tool_name_collision_policy]：配置当未命名空间化的函数工具名称与任务转移名称发生冲突时，Runner 的处理方式。默认值 `"warn"` 会记录可操作的警告，并仅公开当前分派所选的对象；`"error"` 则会在调用模型之前抛出 `UserError`。对已命名空间化工具和延迟加载工具的严格验证保持不变。
+- [`tool_error_formatter`][agents.run.RunConfig.tool_error_formatter]：自定义模型可见的工具错误消息，例如审批被拒以及选择启用的工具未找到输出。
 
-嵌套任务转移以可选择启用的测试版功能形式提供。传入 `RunConfig(nest_handoff_history=True)` 可启用有序对话记录压缩，或者设置 `handoff(..., nest_handoff_history=True)` 为特定任务转移启用此功能。内置映射器会将生成的助手摘要片段放置在无损消息项周围，而不是将整个对话记录折叠为一条消息。如果你更希望保留原始对话记录（默认行为），请不要设置该标志，或提供一个 `handoff_input_filter`（或 `handoff_history_mapper`），以完全按照你的需要转发对话。如需更改生成的摘要片段中使用的包装文本而不编写自定义映射器，请调用 [`set_conversation_history_wrappers`][agents.handoffs.set_conversation_history_wrappers]（并调用 [`reset_conversation_history_wrappers`][agents.handoffs.reset_conversation_history_wrappers] 恢复默认值）。
+嵌套任务转移是一项可选择启用的 Beta 功能。传入 `RunConfig(nest_handoff_history=True)` 可启用有序对话记录压缩，也可以设置 `handoff(..., nest_handoff_history=True)`，仅为特定任务转移启用该功能。内置映射器会围绕无损消息项放置生成的助手摘要片段，而不是将整个对话记录折叠为一条消息。如果希望保留原始对话记录（默认行为），请勿设置该标志，或提供一个 `handoff_input_filter`（或 `handoff_history_mapper`），以完全按照你的需要转发对话。如果希望更改生成的摘要片段中使用的包装文本，而无需编写自定义映射器，请调用 [`set_conversation_history_wrappers`][agents.handoffs.set_conversation_history_wrappers]（调用 [`reset_conversation_history_wrappers`][agents.handoffs.reset_conversation_history_wrappers] 可恢复默认值）。
 
 #### 运行配置详情 {#run-config-details}
 
 ##### `tool_execution` {#tool_execution}
 
-如果你想配置 SDK 端对本地函数工具的行为，例如限制一次运行中本地函数工具的并发数量，请使用 `tool_execution`。
+如果希望配置本地函数工具在 SDK 端的行为，例如限制一次运行中本地函数工具的并发数量，请使用 `tool_execution`。
 
 ```python
 from agents import Agent, RunConfig, Runner, ToolExecutionConfig
@@ -23290,17 +23324,17 @@ result = await Runner.run(
 )
 ```
 
-`max_function_tool_concurrency=None` 会保留默认行为：当模型在一个轮次中发出多个函数工具调用时，SDK 会启动所有已发出的本地函数工具调用。将其设置为整数值可限制同时运行的本地函数工具调用数量。
+`max_function_tool_concurrency=None` 会保留默认行为：当模型在一轮中发出多个函数工具调用时，SDK 会启动所有已发出的本地函数工具调用。设置整数值可限制这些本地函数工具调用的并发运行数量。
 
-这与提供商端的 [`ModelSettings.parallel_tool_calls`][agents.model_settings.ModelSettings.parallel_tool_calls] 不同。`parallel_tool_calls` 控制是否允许模型在单个响应中发出多个工具调用。`tool_execution.max_function_tool_concurrency` 控制模型发出本地函数工具调用后，SDK 如何执行这些调用。
+这与提供商端的 [`ModelSettings.parallel_tool_calls`][agents.model_settings.ModelSettings.parallel_tool_calls] 相互独立。`parallel_tool_calls` 控制是否允许模型在单个响应中发出多个工具调用。`tool_execution.max_function_tool_concurrency` 控制模型发出工具调用后，SDK 如何执行本地函数工具调用。
 
-`pre_approval_tool_input_guardrails=False` 会保留默认审批流程：如果函数工具需要审批，运行会先暂停，工具输入安全防护措施仅在获得审批后、执行前立即运行。如果你希望函数工具输入安全防护措施在发出待审批中断前运行，请将其设置为 `True`。通过此次审批前检查的调用仍会在审批后再次运行相同的输入安全防护措施，从而在执行前重新验证时效性检查。
+`pre_approval_tool_input_guardrails=False` 会保留默认审批流程：如果函数工具需要审批，运行会先暂停，并且只有在审批通过后、即将执行前才运行工具输入安全防护措施。如果希望函数工具输入安全防护措施在发出待审批中断之前运行，请将其设为 `True`。通过这项审批前检查的调用，在审批后仍会再次运行相同的输入安全防护措施，因此会在执行前重新验证时效性检查。
 
 ##### `tool_not_found_behavior` {#tool_not_found_behavior}
 
-默认情况下，如果模型发出的函数工具调用与当前智能体可用的任何函数工具都不匹配，运行器会引发 `ModelBehaviorError`。
+默认情况下，如果模型发出的函数工具调用与当前智能体可用的任何函数工具均不匹配，Runner 会抛出 `ModelBehaviorError`。
 
-如果你希望运行保持可恢复状态，请设置 `tool_not_found_behavior="return_error_to_model"`。在此模式下，SDK 会为未解析的工具调用追加一个 `function_call_output` 并再次运行模型，使模型能够选择可用工具，或在不使用该工具的情况下作答。
+如果希望运行仍可恢复，请设置 `tool_not_found_behavior="return_error_to_model"`。在此模式下，SDK 会为无法解析的工具调用追加一个 `function_call_output`，并再次运行模型，使模型能够选择可用工具或在不使用该工具的情况下作答。
 
 ```python
 from agents import Agent, RunConfig, Runner
@@ -23314,13 +23348,13 @@ result = await Runner.run(
 )
 ```
 
-此选项目前仅适用于因工具名称查找失败而产生的函数工具调用。其他无效的工具载荷仍沿用其现有的错误处理行为。
+目前，此选项仅适用于因工具名称查找失败而无法执行的函数工具调用。其他无效工具载荷仍沿用现有的错误处理方式。
 
 ##### `tool_error_formatter` {#tool_error_formatter}
 
 使用 `tool_error_formatter` 可自定义 SDK 创建模型可见的工具错误输出时返回给模型的消息。
 
-格式化器会接收 [`ToolErrorFormatterArgs`][agents.run_config.ToolErrorFormatterArgs]，其中包含：
+格式化程序会接收 [`ToolErrorFormatterArgs`][agents.run_config.ToolErrorFormatterArgs]，其中包含：
 
 - `kind`：错误类别，例如 `"approval_rejected"` 或 `"tool_not_found"`。
 - `tool_type`：工具运行时（`"function"`、`"computer"`、`"shell"`、`"apply_patch"` 或 `"custom"`）。
@@ -23356,16 +23390,16 @@ result = Runner.run_sync(
 
 ##### `reasoning_item_id_policy` {#reasoning_item_id_policy}
 
-当运行器向前传递历史记录时（例如使用 `RunResult.to_input_list()` 或由会话支持的运行），`reasoning_item_id_policy` 控制如何将推理项转换为下一轮模型输入。
+当 Runner 继续传递历史记录时（例如使用 `RunResult.to_input_list()` 或由会话支持的运行），`reasoning_item_id_policy` 控制如何将推理项转换为下一轮模型输入。
 
-- `None` 或 `"preserve"`（默认）：保留推理项 ID。
+- `None` 或 `"preserve"`（默认值）：保留推理项 ID。
 - `"omit"`：从生成的下一轮输入中移除推理项 ID。
 
-`"omit"` 主要用作一项可选择启用的缓解措施，用于处理一类 Responses API 400 错误：发送的推理项带有 `id`，但缺少其后所需的项目（例如 `Item 'rs_...' of type 'reasoning' was provided without its required following item.`）。
+`"omit"` 主要用于选择性缓解某类 Responses API 400 错误：发送的推理项带有 `id`，但缺少所需的后续项（例如 `Item 'rs_...' of type 'reasoning' was provided without its required following item.`）。
 
-在多轮智能体运行中，如果 SDK 根据先前输出构建后续输入（包括会话持久化、服务器管理的对话增量、流式/非流式后续轮次和恢复路径），且保留了推理项 ID，但提供商要求该 ID 必须与其对应的后续项保持配对，就可能发生这种情况。
+这种情况可能发生在多轮智能体运行中：SDK 根据先前输出构建后续输入（包括会话持久化、服务器管理的对话增量、流式/非流式后续轮次以及恢复路径），保留了推理项 ID，但提供商要求该 ID 必须与其对应的后续项保持配对。
 
-设置 `reasoning_item_id_policy="omit"` 会保留推理内容，但移除推理项的 `id`，从而避免 SDK 生成的后续输入触发该 API 不变量约束。
+设置 `reasoning_item_id_policy="omit"` 会保留推理内容，但移除推理项的 `id`，从而避免 SDK 生成的后续输入触发该 API 不变量。
 
 适用范围说明：
 
@@ -23377,35 +23411,35 @@ result = Runner.run_sync(
 
 ### 记忆策略选择 {#choose-a-memory-strategy}
 
-将状态带入下一轮通常有四种方式：
+有四种常见方式可将状态带入下一轮：
 
-| 策略 | 状态存储位置 | 最适合 | 下一轮传入的内容 |
+| 策略 | 状态存储位置 | 最适用场景 | 下一轮传入的内容 |
 | --- | --- | --- | --- |
-| `result.to_input_list()` | 你的应用程序内存 | 小型聊天循环、完全手动控制、任何提供商 | `result.to_input_list()` 返回的列表加上下一条用户消息 |
-| `session` | 你的存储加上 SDK | 持久化聊天状态、可恢复运行、自定义存储 | 同一个 `session` 实例，或指向同一存储的另一个实例 |
-| `conversation_id` | OpenAI Conversations API | 希望在多个工作进程或服务间共享的具名服务器端对话 | 同一个 `conversation_id`，加上且仅加上新的用户轮次 |
-| `previous_response_id` | OpenAI Responses API | 无需创建对话资源的轻量级服务器管理式续接 | `result.last_response_id`，加上且仅加上新的用户轮次 |
+| `result.to_input_list()` | 你的应用内存 | 小型聊天循环、完全手动控制、任何提供商 | `result.to_input_list()` 返回的列表，加上下一条用户消息 |
+| `session` | 你的存储加 SDK | 持久化聊天状态、可恢复运行、自定义存储 | 同一个 `session` 实例，或指向同一存储的另一个实例 |
+| `conversation_id` | OpenAI Conversations API | 希望在多个工作进程或服务之间共享的具名服务器端对话 | 同一个 `conversation_id`，加上且仅加上新的用户轮次 |
+| `previous_response_id` | OpenAI Responses API | 无需创建对话资源的轻量级服务器托管续接 | `result.last_response_id`，加上且仅加上新的用户轮次 |
 
-`result.to_input_list()` 和 `session` 由客户端管理。`conversation_id` 和 `previous_response_id` 由OpenAI管理，并且仅在使用 OpenAI Responses API 时适用。在大多数应用程序中，每个对话应选择一种持久化策略。混合使用客户端管理的历史记录和OpenAI管理的状态可能会导致上下文重复，除非你有意协调这两个层级。
+`result.to_input_list()` 和 `session` 由客户端管理。`conversation_id` 和 `previous_response_id` 由OpenAI管理，并且仅适用于使用 OpenAI Responses API 的情况。在大多数应用中，每个对话应选择一种持久化策略。除非你有意协调这两个层级，否则混合使用客户端管理的历史记录和OpenAI管理的状态可能会造成上下文重复。
 
 !!! note
 
-    会话持久化不能在同一次运行中与服务器管理的对话设置
-    （`conversation_id`、`previous_response_id` 或 `auto_previous_response_id`）
-    结合使用。每次调用请选择一种方式。
+    在同一次运行中，会话持久化不能与服务器管理的对话设置
+    （`conversation_id`、`previous_response_id` 或 `auto_previous_response_id`）结合使用。
+    每次调用请选择一种方式。
 
-### 对话/聊天线程 {#conversationschat-threads}
+### 对话与聊天线程 {#conversationschat-threads}
 
-调用任何运行方法都可能导致一个或多个智能体运行（因而产生一次或多次 LLM 调用），但这在聊天对话中表示一个逻辑轮次。例如：
+调用任一运行方法都可能使一个或多个智能体运行（因此会调用一次或多次 LLM），但从逻辑上看，这只代表聊天对话中的一个轮次。例如：
 
 1. 用户轮次：用户输入文本
-2. 运行器运行：第一个智能体调用 LLM、运行工具并将任务转移给第二个智能体；第二个智能体运行更多工具，然后生成输出。
+2. Runner 运行：第一个智能体调用 LLM、运行工具并将任务转移给第二个智能体；第二个智能体运行更多工具，然后生成输出。
 
-智能体运行结束时，你可以选择向用户展示哪些内容。例如，可以向用户展示智能体生成的每一个新项目，也可以只展示最终输出。无论哪种方式，用户之后都可能提出后续问题，此时你可以再次调用运行方法。
+智能体运行结束时，你可以选择向用户显示哪些内容。例如，可以向用户显示智能体生成的每个新项目，也可以只显示最终输出。无论采用哪种方式，用户都可能继续提出后续问题，此时可以再次调用运行方法。
 
 #### 手动对话管理 {#manual-conversation-management}
 
-你可以使用 [`RunResultBase.to_input_list()`][agents.result.RunResultBase.to_input_list] 方法获取下一轮的输入，从而手动管理对话历史记录：
+你可以使用 [`RunResultBase.to_input_list()`][agents.result.RunResultBase.to_input_list] 方法手动管理对话历史记录，以获取下一轮的输入：
 
 ```python
 from agents import Agent, Runner, trace
@@ -23428,9 +23462,9 @@ async def main():
         # California
 ```
 
-#### 使用会话的自动对话管理 {#automatic-conversation-management-with-sessions}
+#### 使用会话自动管理对话 {#automatic-conversation-management-with-sessions}
 
-如需更简单的方法，可以使用 [Sessions](sessions/index.md) 自动处理对话历史记录，而无需手动调用 `.to_input_list()`：
+更简单的方式是使用[会话](sessions/index.md)自动处理对话历史记录，而无需手动调用 `.to_input_list()`：
 
 ```python
 from agents import Agent, Runner, SQLiteSession, trace
@@ -23455,20 +23489,20 @@ async def main():
         # California
 ```
 
-Sessions 会自动：
+会话会自动：
 
 - 在每次运行前检索对话历史记录
 - 在每次运行后存储新消息
 - 为不同的会话 ID 维护独立对话
 
-有关更多详细信息，请参阅 [Sessions 文档](sessions/index.md)。
+有关更多详细信息，请参阅[会话文档](sessions/index.md)。
 
 
 #### 服务器管理的对话 {#server-managed-conversations}
 
-你也可以让 OpenAI 对话状态功能在服务器端管理对话状态，而不是使用 `to_input_list()` 或 `Sessions` 在本地进行处理。这样无需手动重新发送所有历史消息，即可保留对话历史记录。使用以下任一服务器管理方式时，每个请求只需传入新轮次的输入，并复用已保存的 ID。有关更多详细信息，请参阅 [OpenAI 对话状态指南](https://platform.openai.com/docs/guides/conversation-state?api-mode=responses)。
+你也可以让OpenAI的对话状态功能在服务器端管理对话状态，而不是使用 `to_input_list()` 或 `Sessions` 在本地处理。这样无需手动重新发送所有历史消息，即可保留对话历史记录。使用以下任一服务器管理方式时，每次请求仅传入新轮次的输入，并复用已保存的 ID。有关更多详细信息，请参阅 [OpenAI 对话状态指南](https://platform.openai.com/docs/guides/conversation-state?api-mode=responses)。
 
-OpenAI 提供两种跨轮次追踪状态的方式：
+OpenAI提供两种跨轮次追踪状态的方式：
 
 ##### 1. 使用 `conversation_id` {#1-using-conversation_id}
 
@@ -23496,7 +23530,7 @@ async def main():
 
 ##### 2. 使用 `previous_response_id` {#2-using-previous_response_id}
 
-另一种选择是**响应链接**，其中每个轮次都显式链接到上一轮的响应 ID。
+另一种选择是**响应链式连接**，其中每一轮都显式链接到上一轮的响应 ID。
 
 ```python
 from agents import Agent, Runner
@@ -23522,30 +23556,30 @@ async def main():
         print(f"Assistant: {result.final_output}")
 ```
 
-如果运行因审批而暂停，之后你从 [`RunState`][agents.run_state.RunState] 恢复运行，SDK 会保留已保存的 `conversation_id` / `previous_response_id` / `auto_previous_response_id` 设置，使恢复后的轮次继续使用同一个服务器管理的对话。
+如果运行因等待审批而暂停，并且你从 [`RunState`][agents.run_state.RunState] 恢复运行，SDK 会保留已保存的 `conversation_id` / `previous_response_id` / `auto_previous_response_id` 设置，使恢复后的轮次继续在同一个服务器管理的对话中运行。
 
-`conversation_id` 和 `previous_response_id` 互斥。如果你希望使用可跨系统共享的具名对话资源，请使用 `conversation_id`。如果你希望使用最轻量的 Responses API 基础组件在不同轮次之间续接，请使用 `previous_response_id`。
+`conversation_id` 和 `previous_response_id` 互斥。如果希望使用可在多个系统之间共享的具名对话资源，请使用 `conversation_id`。如果希望使用最轻量的 Responses API 基本组件在轮次之间续接，请使用 `previous_response_id`。
 
 !!! note
 
-    SDK 会自动使用退避策略重试 `conversation_locked` 错误。在服务器管理的
-    对话运行中，它会在重试前回退内部对话追踪器的输入，以便再次完整地发送
-    相同的已准备项目。
+    SDK 会通过退避机制自动重试 `conversation_locked` 错误。在服务器管理的
+    对话运行中，它会在重试前回退内部对话追踪器的输入，从而能够干净地重新发送
+    已准备的相同项目。
 
     在基于本地会话的运行中（不能与 `conversation_id`、
     `previous_response_id` 或 `auto_previous_response_id` 结合使用），SDK 还会尽力
-    回滚最近持久化的输入项，以减少重试后出现重复历史记录条目的情况。
+    回滚最近持久化的输入项，以减少重试后出现重复的历史记录条目。
 
-    即使你未配置 `ModelSettings.retry`，也会执行此兼容性重试。有关模型请求
-    更广泛的可选择启用重试行为，请参阅[运行器管理的重试](models/index.md#runner-managed-retries)。
+    即使未配置 `ModelSettings.retry`，也会执行此兼容性重试。有关针对模型请求的
+    更广泛可选重试行为，请参阅 [Runner 管理的重试](models/index.md#runner-managed-retries)。
 
 ## 钩子与自定义 {#hooks-and-customization}
 
 ### 模型调用输入过滤器 {#call-model-input-filter}
 
-使用 `call_model_input_filter` 可在模型调用前立即编辑模型输入。该钩子接收当前智能体、上下文和合并后的输入项（包括会话历史记录，如有），并返回新的 `ModelInputData`。
+使用 `call_model_input_filter` 可在模型调用之前编辑模型输入。该钩子会接收当前智能体、上下文和合并后的输入项（包括存在时的会话历史记录），并返回新的 `ModelInputData`。
 
-返回值必须是 [`ModelInputData`][agents.run.ModelInputData] 对象。其 `input` 字段为必填项，且必须是输入项列表。返回任何其他结构都会引发 `UserError`。
+返回值必须是 [`ModelInputData`][agents.run.ModelInputData] 对象。其 `input` 字段为必填项，并且必须是输入项列表。返回任何其他结构都会抛出 `UserError`。
 
 ```python
 from agents import Agent, Runner, RunConfig
@@ -23566,11 +23600,11 @@ result = Runner.run_sync(
 )
 ```
 
-运行器会将已准备输入列表的副本传给钩子，因此你可以裁剪、替换或重新排序该列表，而不会就地修改调用方的原始列表。
+Runner 会将已准备输入列表的副本传给钩子，因此你可以对其进行裁剪、替换或重新排序，而无需就地修改调用方的原始列表。
 
-如果使用会话，`call_model_input_filter` 会在会话历史记录已加载并与当前轮次合并后运行。如果你希望自定义更早的合并步骤本身，请使用 [`session_input_callback`][agents.run.RunConfig.session_input_callback]。
+如果使用会话，`call_model_input_filter` 会在会话历史记录已加载并与当前轮次合并后运行。如果希望自定义此前的合并步骤本身，请使用 [`session_input_callback`][agents.run.RunConfig.session_input_callback]。
 
-如果使用 `conversation_id`、`previous_response_id` 或 `auto_previous_response_id` 来使用OpenAI服务器管理的对话状态，该钩子会针对下一次 Responses API 调用的已准备载荷运行。该载荷可能已仅表示新轮次的增量，而不是完整重放此前的历史记录。只有你返回的项目才会被标记为已针对此服务器管理的续接发送。
+如果通过 `conversation_id`、`previous_response_id` 或 `auto_previous_response_id` 使用OpenAI服务器管理的对话状态，则该钩子会对下一次 Responses API 调用已准备的载荷运行。该载荷可能已经只表示新轮次增量，而不是对先前历史记录的完整重放。只有你返回的项目会被标记为已发送到该服务器管理的续接中。
 
 通过 `run_config` 为每次运行设置该钩子，以便隐去敏感数据、裁剪过长的历史记录或注入额外的系统指导。
 
@@ -23578,11 +23612,11 @@ result = Runner.run_sync(
 
 ### 重复运行中的事件循环错误 {#event-loop-errors-in-repeated-runs}
 
-如果运行因 `Event loop is closed` 或 `bound to a different event loop` 失败，HTTP 客户端可能复用了来自另一个循环的连接。服务器可能已经处理了该请求。请在重试前检查结果。
+如果运行因 `Event loop is closed` 或 `bound to a different event loop` 而失败，HTTP 客户端可能复用了来自另一个循环的连接。服务器可能已经处理了该请求。重试前请先检查结果。
 
-如果可能，请调用一次 `asyncio.run()`，并在该循环上为每个提示使用 `await Runner.run(...)`。
+如有可能，请调用一次 `asyncio.run()`，并在该循环中针对每个提示词使用 `await Runner.run(...)`。
 
-如果工作进程需要使用不同的循环，请在每个循环上创建并关闭一个 OpenAI 客户端。以下代码示例使用 HTTP，并从环境中读取 `OPENAI_API_KEY`。
+如果工作进程需要独立的循环，请在每个循环中创建并关闭一个 OpenAI 客户端。以下代码示例使用 HTTP，并从环境中读取 `OPENAI_API_KEY`。
 
 ```python
 import asyncio
@@ -23610,20 +23644,20 @@ if __name__ == "__main__":
     print(asyncio.run(run_batch(["Hello", "Goodbye"])))
 ```
 
-从同步工作进程调用该辅助函数。
+从同步工作进程中调用该辅助函数。
 
 ```python
 def run_worker(prompt):
     return asyncio.run(run_batch([prompt]))
 ```
 
-在异步工作进程中，请使用 `await run_batch(prompts)`。对于流式传输，请在客户端关闭前完成流的读取。
+在异步工作进程中，请使用 `await run_batch(prompts)`。对于流式传输，请在客户端关闭之前完成对流的读取。
 
-`RunConfig.model_provider` 用于解析模型名称。如果传入 `OpenAIResponsesModel` 实例，请在 `async with` 块内创建该实例，并向其传入同一个客户端。提供商无法替换现有模型上的客户端。
+`RunConfig.model_provider` 用于解析模型名称。如果传入 `OpenAIResponsesModel` 实例，请在 `async with` 块内创建它，并向其传入同一个客户端。提供商无法替换现有模型上的客户端。
 
 ### 错误处理程序 {#error-handlers}
 
-所有 `Runner` 入口点都接受 `error_handlers`，它是一个以错误种类为键的字典。支持的键包括 `"max_turns"`、`"model_refusal"` 和 `"invalid_final_output"`。如果你希望返回受控的最终输出，而不是以对应错误结束运行，请使用这些键。
+所有 `Runner` 入口点都接受 `error_handlers`，这是一个以错误类型为键的字典。支持的键包括 `"max_turns"`、`"model_refusal"` 和 `"invalid_final_output"`。如果希望返回可控的最终输出，而不是以相应错误结束运行，请使用这些键。
 
 ```python
 from agents import (
@@ -23652,7 +23686,7 @@ result = Runner.run_sync(
 print(result.final_output)
 ```
 
-当模型消息无法通过智能体结构化 `output_type` 的验证，或模型未返回结构化最终消息时，请使用 `"invalid_final_output"`。处理程序可以返回应用程序特定的后备值，SDK 会使用同一个 `output_type` 对其进行验证。它不会重试模型调用，也不会重放任何工具副作用。返回 `None` 表示拒绝恢复。如果没有后备值，非空验证失败仍会引发 `ModelBehaviorError`，而空的结构化响应则会保留现有的下一轮行为。
+当模型消息无法通过智能体的结构化 `output_type` 验证，或者模型未返回结构化最终消息时，请使用 `"invalid_final_output"`。处理程序可以返回应用特定的回退值，SDK 会依据同一个 `output_type` 对其进行验证。它不会重试模型调用，也不会重放任何工具副作用。返回 `None` 表示拒绝恢复。如果没有回退值，非空验证失败仍会抛出 `ModelBehaviorError`，而空结构化响应则保留现有的下一轮行为。
 
 ```python
 from pydantic import BaseModel
@@ -23684,9 +23718,9 @@ result = Runner.run_sync(
 print(result.final_output)
 ```
 
-`RunErrorHandlerResult.include_in_history` 默认为 `True`。对于最大轮次处理程序，这会将合成的后备输出追加到对话历史记录，并将其持久化到已配置的会话。如果你希望将后备值返回给调用方，但不将其添加到结果历史记录或会话存储中，请设置 `include_in_history=False`。
+`RunErrorHandlerResult.include_in_history` 默认为 `True`。对于最大轮次处理程序，这会将合成的回退输出追加到对话历史记录中，并将其持久化到已配置的会话。如果希望将回退值返回给调用方，而不将其添加到结果历史记录或会话存储中，请设置 `include_in_history=False`。
 
-如果模型拒绝响应时应生成应用程序特定的后备值，而不是以 `ModelRefusalError` 结束运行，请使用 `"model_refusal"`。
+如果希望模型拒绝时生成应用特定的回退值，而不是以 `ModelRefusalError` 结束运行，请使用 `"model_refusal"`。
 
 ```python
 from pydantic import BaseModel
@@ -23720,42 +23754,42 @@ print(result.final_output)
 
 ## 持久执行集成与人工介入 {#durable-execution-integrations-and-human-in-the-loop}
 
-对于工具审批的暂停/恢复模式，请先阅读专门的[人工介入指南](human_in_the_loop.md)。以下集成适用于运行可能经历长时间等待、重试或进程重启的持久编排。
+有关工具审批的暂停/恢复模式，请先参阅专门的[人工介入指南](human_in_the_loop.md)。以下集成适用于运行可能经历长时间等待、重试或进程重启的持久编排场景。
 
 ### Apache Airflow {#apache-airflow}
 
-你可以使用 Agents SDK 的 [Apache Airflow](https://airflow.apache.org/) 集成，将智能体作为 Airflow 任务运行。智能体可以通过 Airflow 连接查询数据仓库并读取存储桶中的文件。重试时，任务可以复用已完成的模型调用和函数工具调用的结果。你可以在 Airflow UI 中审核需要审批的工具调用。有关设置和支持的版本，请参阅 [Airflow 集成指南](https://airflow.apache.org/docs/apache-airflow-providers-common-ai/stable/frameworks/openai_agents.html)。
+你可以使用 Agents SDK 的 [Apache Airflow](https://airflow.apache.org/) 集成，将智能体作为 Airflow 任务运行。智能体可以通过 Airflow 连接查询数据仓库，并从存储桶中读取文件。重试时，任务可以复用已完成的模型调用和函数工具调用的结果。你可以在 Airflow UI 中审核需要审批的工具调用。有关设置和支持的版本，请参阅 [Airflow 集成指南](https://airflow.apache.org/docs/apache-airflow-providers-common-ai/stable/frameworks/openai_agents.html)。
 
 ### Dapr {#dapr}
 
-你可以使用 Agents SDK 的 [Dapr](https://dapr.io) Diagrid 集成来运行持久的长时间运行智能体，这些智能体可从故障中自动恢复，并支持人工介入工作流。Dapr 是一个供应商中立的 [CNCF](https://cncf.io) 工作流编排器。请从[这里](https://docs.diagrid.io/getting-started/quickstarts/ai-agents/?agentframework=openai)开始使用 Dapr 和 OpenAI 智能体。
+你可以使用 Agents SDK 的 [Dapr](https://dapr.io) Diagrid 集成运行持久、长时间运行的智能体，使其能够从故障中自动恢复并支持人工介入工作流。Dapr 是一个供应商中立的 [CNCF](https://cncf.io) 工作流编排器。在[此处](https://docs.diagrid.io/getting-started/quickstarts/ai-agents/?agentframework=openai)开始使用 Dapr 和OpenAI智能体。
 
 ### Temporal {#temporal}
 
-你可以使用 Agents SDK 的 [Temporal](https://temporal.io/) 集成来运行持久的长时间运行工作流，包括人工介入任务。可通过[此视频](https://www.youtube.com/watch?v=fFBZqzT4DD8)观看 Temporal 与 Agents SDK 协同完成长时间运行任务的演示，并在[此处查看文档](https://github.com/temporalio/sdk-python/tree/main/temporalio/contrib/openai_agents)。
+你可以使用 Agents SDK 的 [Temporal](https://temporal.io/) 集成运行持久、长时间运行的工作流，包括人工介入任务。你可以在[此视频](https://www.youtube.com/watch?v=fFBZqzT4DD8)中观看 Temporal 与 Agents SDK 协同完成长时间运行任务的演示，并在[此处查看文档](https://github.com/temporalio/sdk-python/tree/main/temporalio/contrib/openai_agents)。
 
 ### Restate {#restate}
 
-你可以使用 Agents SDK 的 [Restate](https://restate.dev/) 集成来构建轻量、持久的智能体，包括人工审批、任务转移和会话管理。该集成依赖 Restate 的单二进制运行时，并支持以进程/容器或无服务器函数的形式运行智能体。有关更多详细信息，请阅读[概述](https://www.restate.dev/blog/durable-orchestration-for-ai-agents-with-restate-and-openai-sdk)或查看[文档](https://docs.restate.dev/ai)。
+你可以使用 Agents SDK 的 [Restate](https://restate.dev/) 集成构建轻量级、持久的智能体，包括人工审批、任务转移和会话管理。该集成依赖 Restate 的单二进制运行时，并支持将智能体作为进程/容器或无服务器函数运行。有关更多详细信息，请阅读[概述](https://www.restate.dev/blog/durable-orchestration-for-ai-agents-with-restate-and-openai-sdk)或查看[文档](https://docs.restate.dev/ai)。
 
 ### DBOS {#dbos}
 
-你可以使用 Agents SDK 的 [DBOS](https://dbos.dev/) 集成来运行可靠的智能体，并在发生故障和重启时保留进度。它支持长时间运行的智能体、人工介入工作流和任务转移，并同时支持同步和异步方法。该集成只需要 SQLite 或 Postgres 数据库。有关更多详细信息，请查看集成[代码仓库](https://github.com/dbos-inc/dbos-openai-agents)和[文档](https://docs.dbos.dev/integrations/openai-agents)。
+你可以使用 Agents SDK 的 [DBOS](https://dbos.dev/) 集成运行可靠的智能体，使其能够在故障和重启期间保留进度。它支持长时间运行的智能体、人工介入工作流和任务转移，并同时支持同步和异步方法。该集成只需要 SQLite 或 Postgres 数据库。有关更多详细信息，请查看集成[仓库](https://github.com/dbos-inc/dbos-openai-agents)和[文档](https://docs.dbos.dev/integrations/openai-agents)。
 
 ## 异常 {#exceptions}
 
-SDK 会在特定情况下引发异常。完整列表位于 [`agents.exceptions`][]。概览如下：
+SDK 会在某些情况下抛出异常。完整列表位于 [`agents.exceptions`][]。概览如下：
 
-- [`AgentsException`][agents.exceptions.AgentsException]：这是 SDK 引发的所有异常的基类。它是一个通用类型，其他所有特定异常均派生自此类型。
-- [`MaxTurnsExceeded`][agents.exceptions.MaxTurnsExceeded]：当智能体运行超过传给 `Runner.run`、`Runner.run_sync` 或 `Runner.run_streamed` 方法的 `max_turns` 限制时，会引发此异常。它表示智能体无法在指定的智能体循环轮次（LLM 调用）数量内完成任务。设置 `max_turns=None` 可禁用该限制。
-- [`ModelTimeoutError`][agents.exceptions.ModelTimeoutError]：当一次模型调用尝试超过 [`ModelSettings.timeout`][agents.model_settings.ModelSettings.timeout] 时，会引发此异常。有关适用范围和重试行为，请参阅[模型调用超时](models/index.md#model-call-timeouts)。
-- [`ModelBehaviorError`][agents.exceptions.ModelBehaviorError]：当底层模型（LLM）生成意外或无效的输出时，会出现此异常。其中可能包括：
-    - JSON 格式错误：模型为工具调用或直接输出提供格式错误的 JSON 结构，尤其是在定义了特定 `output_type` 时。
-    - 意外的工具相关故障：模型未能以预期方式使用工具。
-    - 失败或未完成的非流式 Responses 调用：当返回的响应具有终止状态 `failed` 或 `incomplete` 时，`OpenAIResponsesModel` 和 `AnyLLMModel` 中的 Responses 路径会引发此异常。该异常会标明终止状态，并包含响应中可用的错误或未完成详细信息。
-- [`ToolTimeoutError`][agents.exceptions.ToolTimeoutError]：当函数工具调用超过其配置的超时时间，并且该工具使用 `timeout_behavior="raise_exception"` 时，会引发此异常。
-- [`UserError`][agents.exceptions.UserError]：当你（使用 SDK 编写代码的人员）在使用 SDK 时出错，会引发此异常。这通常由错误的代码实现、无效配置或误用 SDK API 导致。
-- [`InputGuardrailTripwireTriggered`][agents.exceptions.InputGuardrailTripwireTriggered]、[`OutputGuardrailTripwireTriggered`][agents.exceptions.OutputGuardrailTripwireTriggered]：当满足输入安全防护措施的条件时，会引发 `InputGuardrailTripwireTriggered`；当满足输出安全防护措施的条件时，会引发 `OutputGuardrailTripwireTriggered`。输入安全防护措施会在处理前检查传入消息，而输出安全防护措施会在交付前检查智能体的最终响应。
+- [`AgentsException`][agents.exceptions.AgentsException]：这是 SDK 抛出的所有异常的基类。它作为通用类型，所有其他特定异常均派生自此类。
+- [`MaxTurnsExceeded`][agents.exceptions.MaxTurnsExceeded]：当智能体的运行超过传给 `Runner.run`、`Runner.run_sync` 或 `Runner.run_streamed` 方法的 `max_turns` 限制时，会抛出此异常。它表示智能体未能在指定的智能体循环轮次（LLM 调用）内完成任务。设置 `max_turns=None` 可禁用此限制。
+- [`ModelTimeoutError`][agents.exceptions.ModelTimeoutError]：当一次模型调用尝试超过 [`ModelSettings.timeout`][agents.model_settings.ModelSettings.timeout] 时，会抛出此异常。有关适用范围和重试行为，请参阅[模型调用超时](models/index.md#model-call-timeouts)。
+- [`ModelBehaviorError`][agents.exceptions.ModelBehaviorError]：当底层模型（LLM）生成意外或无效的输出时，会发生此异常。这可能包括：
+    - 格式错误的 JSON：模型为工具调用或直接输出提供格式错误的 JSON 结构，尤其是在定义了特定 `output_type` 的情况下。
+    - 意外的工具相关失败：模型未按预期方式使用工具。
+    - 失败或未完成的非流式 Responses 调用：当返回的响应终止状态为 `failed` 或 `incomplete` 时，`OpenAIResponsesModel` 和 `AnyLLMModel` 中的 Responses 路径会抛出此异常。该异常会标明终止状态，并包含响应中可用的错误或未完成详情。
+- [`ToolTimeoutError`][agents.exceptions.ToolTimeoutError]：当函数工具调用超过其配置的超时时间，并且该工具使用 `timeout_behavior="raise_exception"` 时，会抛出此异常。
+- [`UserError`][agents.exceptions.UserError]：当你（编写使用 SDK 的代码的人）在使用 SDK 时出错，会抛出此异常。这通常由错误的代码实现、无效配置或误用 SDK API 导致。
+- [`InputGuardrailTripwireTriggered`][agents.exceptions.InputGuardrailTripwireTriggered]、[`OutputGuardrailTripwireTriggered`][agents.exceptions.OutputGuardrailTripwireTriggered]：满足输入安全防护措施的条件时会抛出 `InputGuardrailTripwireTriggered`，满足输出安全防护措施的条件时会抛出 `OutputGuardrailTripwireTriggered`。输入安全防护措施在处理前检查传入消息，而输出安全防护措施在交付前检查智能体的最终响应。
 
 ================
 File: docs/zh/sandbox_agents.md
@@ -24719,41 +24753,41 @@ search:
 
 工具让智能体能够执行操作，例如获取数据、运行代码、调用外部 API，甚至操作计算机。SDK 支持五类工具：
 
--   由OpenAI托管的工具：在 OpenAI 服务器上为模型执行。
+-   OpenAI托管工具：在 OpenAI 服务器上为模型执行。
 -   本地/运行时执行工具：`ComputerTool` 和 `ApplyPatchTool` 始终在你的环境中运行，而 `ShellTool` 可以在本地或托管容器中运行。
--   `FunctionTool` 实例：将任意 Python 函数封装为工具。
+-   `FunctionTool` 实例：将任意 Python 函数包装为工具。
 -   Agents as tools：将智能体公开为可调用工具，而无需完整的任务转移。
--   实验性 Codex 工具：通过工具调用运行工作区范围内的 Codex 任务。
+-   实验性：Codex 工具：通过工具调用运行限定于工作区的 Codex 任务。
 
-## 工具类型选择 {#choosing-a-tool-type}
+## 工具类型的选择 {#choosing-a-tool-type}
 
-可将本页面用作目录，然后跳转到与你所控制的运行时相匹配的章节。
+将本页用作目录，然后跳转到与你所控制的运行时相匹配的章节。
 
-| 如果你希望…… | 从这里开始 |
+| 如果你想要…… | 从这里开始 |
 | --- | --- |
-| 使用由 OpenAI 管理的工具（网络检索、文件检索、code interpreter、托管 MCP、图像生成） | [托管工具](#hosted-tools) |
+| 使用 OpenAI 管理的工具（网络检索、文件检索、Code Interpreter、托管 MCP、图像生成） | [托管工具](#hosted-tools) |
 | 通过工具搜索将大型工具集合延迟到运行时加载 | [托管工具搜索](#hosted-tool-search) |
-| 通过生成的 JavaScript 协调多个工具调用 | [程序化工具调用](#programmatic-tool-calling) |
+| 通过生成的 JavaScript 协调多次工具调用 | [编程式工具调用](#programmatic-tool-calling) |
 | 在你自己的进程或环境中运行工具 | [本地运行时工具](#local-runtime-tools) |
-| 将 Python 函数封装为工具 | [函数工具](#function-tools) |
-| 让一个智能体在不进行任务转移的情况下调用另一个智能体 | [Agents as tools](#agents-as-tools) |
-| 从智能体运行工作区范围内的 Codex 任务 | [实验性 Codex 工具](#experimental-codex-tool) |
+| 将 Python 函数包装为工具 | [函数工具](#function-tools) |
+| 让一个智能体调用另一个智能体，而不进行任务转移 | [Agents as tools](#agents-as-tools) |
+| 从智能体运行限定于工作区的 Codex 任务 | [实验性：Codex 工具](#experimental-codex-tool) |
 
 ## 托管工具 {#hosted-tools}
 
 使用 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 时，OpenAI 提供了一些内置工具：
 
--   [`WebSearchTool`][agents.tool.WebSearchTool] 让智能体能够检索网络。
+-   [`WebSearchTool`][agents.tool.WebSearchTool] 允许智能体检索网络。
 -   [`FileSearchTool`][agents.tool.FileSearchTool] 允许从你的 OpenAI 向量存储中检索信息。
--   [`CodeInterpreterTool`][agents.tool.CodeInterpreterTool] 让 LLM 能够在沙盒环境中执行代码。
+-   [`CodeInterpreterTool`][agents.tool.CodeInterpreterTool] 允许 LLM 在沙箱环境中执行代码。
 -   [`HostedMCPTool`][agents.tool.HostedMCPTool] 将远程 MCP 服务器的工具公开给模型。
 -   [`ImageGenerationTool`][agents.tool.ImageGenerationTool] 根据提示词生成图像。
--   [`ToolSearchTool`][agents.tool.ToolSearchTool] 让模型能够按需加载延迟加载的工具、命名空间或托管 MCP 服务器。
--   [`ProgrammaticToolCallingTool`][agents.tool.ProgrammaticToolCallingTool] 让模型能够通过生成的 JavaScript 协调符合条件的工具。
+-   [`ToolSearchTool`][agents.tool.ToolSearchTool] 允许模型按需加载延迟加载的工具、命名空间或托管 MCP 服务器。
+-   [`ProgrammaticToolCallingTool`][agents.tool.ProgrammaticToolCallingTool] 允许模型通过生成的 JavaScript 协调符合条件的工具。
 
 高级托管搜索选项：
 
--   除了 `vector_store_ids` 和 `max_num_results`，`FileSearchTool` 还支持 `filters`、`ranking_options` 和 `include_search_results`。将 `max_num_results` 设置为 1 到 50 之间的整数；`None` 或零表示使用提供商默认值。
+-   除 `vector_store_ids` 和 `max_num_results` 外，`FileSearchTool` 还支持 `filters`、`ranking_options` 和 `include_search_results`。将 `max_num_results` 设置为 1 到 50 之间的整数；`None` 或零将使用提供商默认值。
 -   `WebSearchTool` 支持 `filters`、`user_location`、`search_context_size`、`external_web_access`、`search_content_types` 和 `image_settings`。
 
 ```python
@@ -24781,13 +24815,13 @@ async def main():
     print(result.final_output)
 ```
 
-当网络检索应返回图像时，将 `search_content_types` 设置为包含 `"image"`；当模型还需要支持性的文本结果时，也包含 `"text"`。`image_settings.max_results` 请求正数数量的图像结果，而 `image_settings.caption` 会在可用时请求简短描述。当存在 `"image"` 时，SDK 会自动请求 `web_search_call.results`。这些原始结果会存储在 [`RunResult.raw_responses`](results.md#raw-responses) 中的 `web_search_call` 项上，与助手消息分开，并且可能包含 `image_url`、`source_website_url`、`thumbnail_url` 和 `caption`。请参阅 OpenAI 的[图像搜索结果指南](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results)。
+当网络检索应返回图像时，设置 `search_content_types` 以包含 `"image"`；当模型还需要辅助文本结果时，同时包含 `"text"`。`image_settings.max_results` 请求返回正数数量的图像结果，而 `image_settings.caption` 会在可用时请求简短描述。当存在 `"image"` 时，SDK 会自动请求 `web_search_call.results`。这些原始结果存储在 [`RunResult.raw_responses`](results.md#raw-responses) 的 `web_search_call` 项中，与助手消息分开，并且可以包含 `image_url`、`source_website_url`、`thumbnail_url` 和 `caption`。请参阅 OpenAI 的[图像搜索结果指南](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results)。
 
 ### 托管工具搜索 {#hosted-tool-search}
 
-工具搜索让 OpenAI Responses 模型可以将大型工具集合延迟到运行时加载，使模型只加载当前轮次所需的子集。当你拥有许多函数工具、命名空间组或托管 MCP 服务器，并希望在不预先公开所有工具的情况下减少工具架构所占用的 token 时，这非常有用。
+工具搜索允许 OpenAI Responses 模型将大型工具集合延迟到运行时加载，使模型仅加载当前轮次所需的子集。当你有许多函数工具、命名空间组或托管 MCP 服务器，并希望减少工具模式所占的 token，而又不想预先公开所有工具时，这很有用。
 
-如果在构建智能体时已经知道候选工具，请从托管工具搜索开始。如果你的应用需要动态决定要加载的内容，Responses API 也支持由客户端执行的工具搜索，但标准 `Runner` 不会自动执行该模式。
+如果构建智能体时已知候选工具，请优先使用托管工具搜索。如果应用需要动态决定加载哪些内容，Responses API 也支持由客户端执行的工具搜索，但标准 `Runner` 不会自动执行该模式。
 
 ```python
 from typing import Annotated
@@ -24833,25 +24867,25 @@ print(result.final_output)
 注意事项：
 
 -   托管工具搜索仅适用于 OpenAI Responses 模型。
--   在智能体上配置延迟加载的工具集合时，只添加一个 `ToolSearchTool()`。
--   可搜索的工具集合包括 `@function_tool(defer_loading=True)`、`tool_namespace(name=..., description=..., tools=[...])` 和 `HostedMCPTool(tool_config={..., "defer_loading": True})`。
+-   在智能体上配置延迟加载界面时，只添加一个 `ToolSearchTool()`。
+-   可搜索界面包括 `@function_tool(defer_loading=True)`、`tool_namespace(name=..., description=..., tools=[...])` 和 `HostedMCPTool(tool_config={..., "defer_loading": True})`。
 -   延迟加载的函数工具必须与 `ToolSearchTool()` 配对。仅使用命名空间的设置也可以使用 `ToolSearchTool()`，让模型按需加载正确的组。
--   `tool_namespace()` 将 `FunctionTool` 实例归入共享的命名空间名称和描述下。当你拥有许多相关工具时，例如 `crm`、`billing` 或 `shipping`，这通常是最佳选择。
+-   `tool_namespace()` 将 `FunctionTool` 实例归入共享的命名空间名称和描述下。当你有许多相关工具（例如 `crm`、`billing` 或 `shipping`）时，这通常是最合适的方式。
 -   OpenAI 的官方最佳实践指南是[尽可能使用命名空间](https://developers.openai.com/api/docs/guides/tools-tool-search#use-namespaces-where-possible)。
--   在可能的情况下，优先使用命名空间或托管 MCP 服务器，而不是大量单独延迟加载的函数。它们通常能为模型提供更好的高级搜索界面，并节省更多 token。
--   命名空间可以混合包含即时工具和延迟加载的工具。不带 `defer_loading=True` 的工具仍可立即调用，而同一命名空间中的延迟工具则通过工具搜索加载。
--   根据经验，每个命名空间应保持相对较小，最好少于 10 个函数。
--   具名 `tool_choice` 不能以裸命名空间名称或仅延迟加载的工具为目标。优先使用 `auto`、`required` 或真实的顶层可调用工具名称。
--   `ToolSearchTool(execution="client")` 用于手动 Responses 编排。如果模型发出由客户端执行的 `tool_search_call`，标准 `Runner` 会引发异常，而不是替你执行。
--   工具搜索活动会以专用的项和事件类型出现在 [`RunResult.new_items`](results.md#new-items) 和 [`RunItemStreamEvent`](streaming.md#run-item-event-names) 中。
+-   在可能的情况下，优先使用命名空间或托管 MCP 服务器，而不是大量单独延迟加载的函数。它们通常能为模型提供更好的高层搜索界面，并节省更多 token。
+-   命名空间可以混合即时工具和延迟工具。没有 `defer_loading=True` 的工具仍可立即调用，而同一命名空间中的延迟工具则通过工具搜索加载。
+-   根据经验，每个命名空间应保持较小规模，最好少于 10 个函数。
+-   已命名的 `tool_choice` 不能以纯命名空间名称或仅延迟加载的工具为目标。优先使用 `auto`、`required` 或真正的顶层可调用工具名称。
+-   `ToolSearchTool(execution="client")` 用于手动编排 Responses。如果模型发出由客户端执行的 `tool_search_call`，标准 `Runner` 会抛出异常，而不会代你执行。
+-   工具搜索活动会显示在 [`RunResult.new_items`](results.md#new-items) 和 [`RunItemStreamEvent`](streaming.md#run-item-event-names) 中，并具有专用的项目和事件类型。
 -   有关涵盖命名空间加载和顶层延迟工具的完整可运行代码示例，请参阅 `examples/tools/tool_search.py`。
 -   官方平台指南：[工具搜索](https://developers.openai.com/api/docs/guides/tools-tool-search)。
 
-### 程序化工具调用 {#programmatic-tool-calling}
+### 编程式工具调用 {#programmatic-tool-calling}
 
-程序化工具调用让受支持的 OpenAI Responses 模型能够生成 JavaScript，以调用符合条件的工具、合并其输出，并向模型返回一个结果。它适用于范围明确的工作流，这类工作流可受益于循环、分支、并行调用或中间计算，而无需在每次工具调用后都进行一次模型往返。
+编程式工具调用允许受支持的 OpenAI Responses 模型生成 JavaScript，以调用符合条件的工具、合并其输出，并向模型返回一个结果。它适用于范围明确的工作流，可通过循环、分支、并行调用或中间计算获益，且无需在每次工具调用后都与模型进行一次往返。
 
-生成的程序在全新的托管 V8 环境中运行。它不具备 Node.js API、文件系统或网络访问权限，也不具有持久进程。程序只能与显式允许的工具交互。
+生成的程序在全新的托管 V8 环境中运行。它没有 Node.js API、文件系统或网络访问权限，也没有持久进程。程序只能与明确允许的工具交互。
 
 ```python
 from pydantic import BaseModel
@@ -24888,22 +24922,22 @@ print(result.final_output)
 
 注意事项：
 
--   程序化工具调用仅适用于受支持的 OpenAI Responses 模型。Chat Completions 模型和非 Responses 后端会拒绝 `ProgrammaticToolCallingTool()` 和 `tool_choice="programmatic_tool_calling"`。
--   最多向一个智能体添加一个 `ProgrammaticToolCallingTool()`。该智能体还必须公开至少一个可通过程序调用的工具，或者公开由命名空间、延迟函数或延迟托管 MCP 服务器支持的 `ToolSearchTool()`。不带可搜索工具集合的裸 `ToolSearchTool()` 会被拒绝。
--   `allowed_callers` 控制工具的调用方式。省略该项时，仅允许模型直接调用。使用 `["programmatic"]` 表示仅允许程序访问，或使用 `["direct", "programmatic"]` 同时允许两者。
--   可选择启用此功能的 SDK 工具类型包括 `FunctionTool`、`CustomTool`、`ShellTool`、`ApplyPatchTool`、`HostedMCPTool` 和 `CodeInterpreterTool`。函数、自定义、shell 和 apply-patch 工具直接公开 `allowed_callers`。对于托管 MCP 和 code interpreter，请在 `tool_config` 中设置 `allowed_callers`。
--   对于 `@function_tool(allowed_callers=[...])`，Pydantic 模型、TypedDict 或 dataclass 等结构化返回注解会自动成为严格对象输出架构，并且返回值会在返回给程序之前根据该架构进行验证。当函数没有可用注解时，请使用 `output_type=...`；如果你已经有严格对象架构，请使用更底层的 `output_json_schema={...}` 逃生舱口。`output_type` 和 `output_json_schema` 互斥。`str`、`Any` 或 `None` 的返回注解不会创建输出架构。对于由架构支持且归程序所有的调用，默认失败格式化器会被禁用，因为其自由格式文本不符合输出架构。因此，除非你提供返回符合架构的 JSON 的自定义 `failure_error_function`，否则处理程序异常会向上传播。
--   归程序所有的 SDK 工具仍使用常规 Runner 生命周期。工具输入和输出安全防护措施、钩子、超时、并发限制、审批、会话以及 `RunState` 暂停/恢复行为仍然适用，并且 SDK 会保留每个子调用与程序调用方之间的关系。
--   只要存在 `ProgrammaticToolCallingTool()`，模型请求重试就会使用更严格的重放安全边界，即使程序尚未执行也是如此。SDK 会为这些请求禁用由提供商管理的重试和 WebSocket 事件前重试。仅当提供商建议明确标记重放安全时，Runner 重试策略才会重试；`retry_policies.network_error()` 本身不会覆盖此边界。
--   对审批敏感或影响较大的工具通常更适合作为直接调用，以便人员可以在每项操作成为更大程序的一部分之前进行审查。如果归程序所有的调用因等待审批而暂停，请通过 `RunState` 解决中断，并像往常一样恢复原始运行。
--   程序化工具调用可以与[托管工具搜索](#hosted-tool-search)结合使用。模型必须先加载延迟工具，生成的程序才能调用它们。
--   `program` 项及其普通的归程序所有的子工具调用会显示为 [`ToolCallItem`][agents.items.ToolCallItem] 条目。匹配的 `program_output` 会显示为 [`ToolCallOutputItem`][agents.items.ToolCallOutputItem]。托管 MCP 审批请求和工具目录则使用专门的 MCP 项和流事件。有关检查详情，请参阅[结果](results.md#new-items)和[流式传输](streaming.md#run-item-event-names)。
+-   编程式工具调用仅适用于受支持的 OpenAI Responses 模型。Chat Completions 模型和非 Responses 后端会拒绝 `ProgrammaticToolCallingTool()` 和 `tool_choice="programmatic_tool_calling"`。
+-   最多向一个智能体添加一个 `ProgrammaticToolCallingTool()`。智能体还必须公开至少一个可通过编程方式调用的工具，或一个由命名空间、延迟函数或延迟托管 MCP 服务器支持的 `ToolSearchTool()`。不含可搜索界面的纯 `ToolSearchTool()` 会被拒绝。
+-   `allowed_callers` 控制工具的调用方式。省略它时，仅允许模型直接调用。使用 `["programmatic"]` 可仅允许程序访问，或使用 `["direct", "programmatic"]` 同时允许两者。
+-   可选择加入的 SDK 工具类型包括 `FunctionTool`、`CustomTool`、`ShellTool`、`ApplyPatchTool`、`HostedMCPTool` 和 `CodeInterpreterTool`。函数、自定义、shell 和应用补丁工具会直接公开 `allowed_callers`。对于托管 MCP 和 Code Interpreter，请在 `tool_config` 内设置 `allowed_callers`。
+-   对于 `@function_tool(allowed_callers=[...])`，Pydantic 模型、TypedDict 或 dataclass 等结构化返回注解会自动成为严格对象输出模式，并且返回值在交还程序之前会依据该模式进行验证。当函数没有可用注解时，请使用 `output_type=...`；当你已有严格对象模式时，请使用更底层的 `output_json_schema={...}` 逃生通道。`output_type` 和 `output_json_schema` 互斥。`str`、`Any` 或 `None` 的返回注解不会创建输出模式。对于由模式支持且由程序拥有的调用，默认失败格式化器会被禁用，因为其自由格式文本不符合输出模式。因此，除非你提供返回符合模式的 JSON 的自定义 `failure_error_function`，否则处理程序异常将继续向上传播。
+-   由程序拥有的 SDK 工具仍使用常规 Runner 生命周期。工具输入和输出安全防护措施、钩子、超时、并发限制、审批、会话以及 `RunState` 暂停/恢复行为仍然适用，并且 SDK 会保留每个子调用与程序调用方之间的关系。
+-   只要存在 `ProgrammaticToolCallingTool()`，模型请求重试就会使用更严格的重放安全边界，即使程序尚未执行也是如此。SDK 会为这些请求禁用由提供商管理的重试和 WebSocket 事件前重试。仅当提供商建议明确将重放标记为安全时，Runner 重试策略才会重试；仅有 `retry_policies.network_error()` 并不会覆盖此边界。
+-   对审批敏感或影响较大的工具通常更适合作为直接调用，以便人员可以在每项操作成为较大程序的一部分之前进行审查。如果由程序拥有的调用因等待审批而暂停，请通过 `RunState` 解决中断，并照常恢复原始运行。
+-   编程式工具调用可以与[托管工具搜索](#hosted-tool-search)结合使用。模型必须先加载延迟工具，生成的程序才能调用它们。
+-   `program` 项及其普通的由程序拥有的子工具调用会显示为 [`ToolCallItem`][agents.items.ToolCallItem] 条目。匹配的 `program_output` 会显示为 [`ToolCallOutputItem`][agents.items.ToolCallOutputItem]。托管 MCP 审批请求和工具目录则使用专门的 MCP 项和流事件。有关检查详情，请参阅[结果](results.md#new-items)和[流式传输](streaming.md#run-item-event-names)。
 -   有关完整的并发库存规划代码示例，请参阅 `examples/tools/programmatic_tool_calling.py`。
--   官方平台指南：[程序化工具调用](https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling)。
+-   官方平台指南：[编程式工具调用](https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling)。
 
 ### 托管容器 shell 与技能 {#hosted-container-shell-skills}
 
-`ShellTool` 还支持由 OpenAI 托管的容器执行。当你希望模型在托管容器中运行 shell 命令，而不是在本地运行时中运行时，请使用此模式。
+`ShellTool` 还支持 OpenAI 托管的容器执行。当你希望模型在托管容器中而不是本地运行时中执行 shell 命令时，请使用此模式。
 
 ```python
 from agents import Agent, Runner, ShellTool, ShellToolSkillReference
@@ -24936,12 +24970,12 @@ result = await Runner.run(
 print(result.final_output)
 ```
 
-若要在后续运行中复用现有容器，请设置 `environment={"type": "container_reference", "container_id": "cntr_..."}`。
+要在后续运行中复用现有容器，请设置 `environment={"type": "container_reference", "container_id": "cntr_..."}`。
 
 注意事项：
 
--   可通过 Responses API shell 工具使用托管 shell。
--   `container_auto` 为请求配置容器；`container_reference` 复用现有容器。
+-   托管 shell 可通过 Responses API shell 工具使用。
+-   `container_auto` 为请求配置一个容器；`container_reference` 则复用现有容器。
 -   `container_auto` 还可以包含 `file_ids` 和 `memory_limit`。
 -   `environment.skills` 接受技能引用和内联技能包。
 -   使用托管环境时，请勿在 `ShellTool` 上设置 `executor`、`needs_approval` 或 `on_approval`。
@@ -24952,52 +24986,52 @@ print(result.final_output)
 
 ## 本地运行时工具 {#local-runtime-tools}
 
-本地运行时工具在模型响应本身之外执行。模型仍会决定何时调用它们，但实际工作由你的应用或已配置的执行环境完成。
+本地运行时工具在模型响应本身之外执行。模型仍会决定何时调用它们，但实际工作由你的应用或配置的执行环境完成。
 
-`ComputerTool` 和 `ApplyPatchTool` 始终需要由你提供本地实现。`ShellTool` 涵盖两种模式：如果希望使用托管执行，请使用上面的托管容器配置；如果希望命令在你自己的进程中运行，请使用下面的本地运行时配置。
+`ComputerTool` 和 `ApplyPatchTool` 始终需要由你提供本地实现。`ShellTool` 横跨两种模式：需要托管执行时，请使用上面的托管容器配置；需要在你自己的进程中运行命令时，请使用下面的本地运行时配置。
 
 本地运行时工具要求你提供实现：
 
 -   [`ComputerTool`][agents.tool.ComputerTool]：实现 [`Computer`][agents.computer.Computer] 或 [`AsyncComputer`][agents.computer.AsyncComputer] 接口，以启用 GUI/浏览器自动化。
--   [`ShellTool`][agents.tool.ShellTool]：用于本地执行和托管容器执行的最新 shell 工具。
+-   [`ShellTool`][agents.tool.ShellTool]：同时用于本地执行和托管容器执行的最新 shell 工具。
 -   [`LocalShellTool`][agents.tool.LocalShellTool]：旧版本地 shell 集成。
--   [`ApplyPatchTool`][agents.tool.ApplyPatchTool]：实现 [`ApplyPatchEditor`][agents.editor.ApplyPatchEditor]，以在本地应用差异。
--   使用 `ShellTool(environment={"type": "local", "skills": [...]})` 可启用本地 shell 技能。
+-   [`ApplyPatchTool`][agents.tool.ApplyPatchTool]：实现 [`ApplyPatchEditor`][agents.editor.ApplyPatchEditor] 以在本地应用差异。在可用时，使用 `ApplyPatchOperation.call_id` 将编辑器操作与其外层工具调用关联起来。
+-   本地 shell 技能可通过 `ShellTool(environment={"type": "local", "skills": [...]})` 使用。
 
-对于有限超时，shell 操作超时使用正整数毫秒值。在调用本地 `ShellTool` 执行器之前，SDK 会将 `0` 和 `None` 都视为未显式设置超时，因为零在不同执行器实现中没有可移植的统一含义；其他值会在调用执行器之前被拒绝。这仅适用于超时字段：`max_output_length=0` 仍然是受支持的空捕获输出请求。
+对于有限超时，shell 操作超时使用正整数毫秒值。在调用本地 `ShellTool` 执行器之前，SDK 会将 `0` 和 `None` 都视为未显式设置超时，因为零在不同执行器实现中没有可移植的含义；其他值会在调用执行器之前被拒绝。这仅适用于超时字段：`max_output_length=0` 仍是受支持的请求，表示捕获空输出。
 
-### 本地 shell 与文件编辑审批 {#approval-for-local-shell-and-file-edits}
+### 本地 shell 和文件编辑的审批 {#approval-for-local-shell-and-file-edits}
 
-本地 `ShellTool` 和 `ApplyPatchTool` 的默认值为 `needs_approval=False`。采用此设置时，SDK 可以调用你的执行器或编辑器，而无需请求审批。命令的运行位置或文件的更改位置由你的实现决定，并且你的实现必须强制执行预期的资源权限和隔离；SDK 审批并不提供沙盒。
+本地 `ShellTool` 和 `ApplyPatchTool` 默认为 `needs_approval=False`。采用此设置时，SDK 可以调用你的执行器或编辑器，而无需请求审批。你的实现决定命令的运行位置或文件的更改位置，并且必须强制执行预期的资源权限和隔离；SDK 审批并不提供沙箱。
 
-对于需要审查的命令或文件编辑，请在工具上设置 `needs_approval=True`，或者提供一个可调用策略，为需要审批的调用返回 `True`。如果没有 `on_approval` 回调，运行会在调用执行器或编辑器之前暂停，并在 `result.interruptions` 中返回待处理请求。通过 `RunState` 批准或拒绝这些请求，然后按照[人在回路指南](human_in_the_loop.md)中的说明恢复运行。
+对于需要审查的命令或文件编辑，请在工具上设置 `needs_approval=True`，或提供可调用策略，为需要审批的调用返回 `True`。如果没有 `on_approval` 回调，运行会在调用执行器或编辑器之前暂停，并在 `result.interruptions` 中返回待处理请求。通过 `RunState` 批准或拒绝这些请求，然后按照[人工介入指南](human_in_the_loop.md)中的说明恢复运行。
 
-若要在应用代码中立即做出决定，请同时设置 `needs_approval` 和 `on_approval`。仅当调用需要审批且没有现有审批决定时，SDK 才会调用 `on_approval`；仅设置回调并不会启用审批。有关 CLI 提示，请参阅 `examples/tools/shell.py`；有关手动中断处理，请参阅 `examples/tools/shell_human_in_the_loop.py`。`examples/tools/apply_patch.py` 代码示例则会在更改文件之前，在其编辑器内部提示。
+若要立即在应用代码中做出决定，请同时设置 `needs_approval` 和 `on_approval`。仅当调用需要审批且不存在已有审批决定时，SDK 才会调用 `on_approval`；仅设置回调不会启用审批。有关 CLI 提示，请参阅 `examples/tools/shell.py`；有关手动处理中断，请参阅 `examples/tools/shell_human_in_the_loop.py`。相比之下，`examples/tools/apply_patch.py` 代码示例会在更改文件前，于其编辑器内部发出提示。
 
-本地 `ShellTool` 和 `ApplyPatchTool` 的持久决定可以跨越任务转移，沿用到另一个智能体中类型和名称均相同的工具，也可以跨越复用同一 `RunContextWrapper` 的独立运行。当执行器或编辑器权限不同时，请使用按调用决定；以不同执行权限开始新运行时，请使用新的包装器。有关详情，请参阅[审批作用域警告](human_in_the_loop.md#how-the-approval-flow-works)，其中包括为什么恢复期间的按调用决定和上下文覆盖不会清除已存储的审批。
+本地 `ShellTool` 和 `ApplyPatchTool` 的持久决定可以跨任务转移沿用到另一个智能体中类型和名称相同的工具，也可以跨复用同一 `RunContextWrapper` 的独立运行沿用。当执行器或编辑器权限不同时，请使用逐调用决定；当以不同执行权限开始新运行时，请使用新的包装器。详情请参阅[审批范围警告](human_in_the_loop.md#how-the-approval-flow-works)，其中包括逐调用决定和恢复期间的上下文覆盖为何不会清除已存储审批。
 
-当你的应用有意授权自动执行时，例如通过强制执行沙盒策略的执行器，请保留 `needs_approval=False`。托管 shell 环境不支持 SDK 的本地 `needs_approval` 或 `on_approval` 设置。
+如果应用有意授权自动执行，例如通过强制执行沙箱策略的执行器，请保留 `needs_approval=False`。托管 shell 环境不支持 SDK 的本地 `needs_approval` 或 `on_approval` 设置。
 
 ### ComputerTool 与 Responses 计算机工具 {#computertool-and-the-responses-computer-tool}
 
-`ComputerTool` 仍然是本地工具框架：你需要提供 [`Computer`][agents.computer.Computer] 或 [`AsyncComputer`][agents.computer.AsyncComputer] 实现，SDK 会将该框架映射到 OpenAI Responses API 的计算机界面。
+`ComputerTool` 仍然是本地工具框架：你需要提供 [`Computer`][agents.computer.Computer] 或 [`AsyncComputer`][agents.computer.AsyncComputer] 实现，SDK 会将该工具框架映射到 OpenAI Responses API 的计算机工具界面。
 
-当 [`Agent`][agents.agent.Agent] 未设置 `model` 时，会采用常规 SDK 模型选择优先级。当前内置的 SDK 默认模型 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna) 支持计算机操作。如果 `OPENAI_DEFAULT_MODEL` 或 `RunConfig.model` 覆盖了该默认值，请选择支持计算机操作的模型。当你希望为计算机操作工作负载选择不同的能力和成本配置时，请在智能体上设置 `model`。下面的代码示例使用 [`gpt-6.2-sol`](https://developers.openai.com/api/docs/models/gpt-6.2-sol)；你也可以选择其他支持计算机操作的模型，例如 [GPT-5.6 Terra](https://developers.openai.com/api/docs/models/gpt-5.6-terra) 或 [GPT-5.6 Luna](https://developers.openai.com/api/docs/models/gpt-5.6-luna)。
+当 [`Agent`][agents.agent.Agent] 未设置 `model` 时，将应用常规的 SDK 模型选择优先级。SDK 当前的内置默认模型 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna) 支持计算机操作。如果 `OPENAI_DEFAULT_MODEL` 或 `RunConfig.model` 覆盖了该默认值，请选择支持计算机操作的模型。如果希望为计算机操作工作负载选择不同的能力和成本配置，请在智能体上设置 `model`。下面的代码示例使用 [`gpt-6.2-sol`](https://developers.openai.com/api/docs/models/gpt-6.2-sol)；你也可以选择其他支持计算机操作的模型，例如 [GPT-5.6 Terra](https://developers.openai.com/api/docs/models/gpt-5.6-terra) 或 [GPT-5.6 Luna](https://developers.openai.com/api/docs/models/gpt-5.6-luna)。
 
-对于向支持正式发布版内置计算机工具的模型（例如 `gpt-6.2-sol`）发出的显式请求，SDK 会发送负载 `{"type": "computer"}`。对于向旧版 `computer-use-preview` 模型发出的请求，SDK 会继续发送预览版负载 `{"type": "computer_use_preview", "environment": ..., "display_width": ..., "display_height": ...}`。这与平台[从 `computer-use-preview` 迁移](https://developers.openai.com/api/docs/guides/tools-computer-use-integration#migration-from-computer-use-preview)的方式一致：
+对于向支持 GA 内置计算机工具的模型（例如 `gpt-6.2-sol`）发出的显式请求，SDK 会发送载荷 `{"type": "computer"}`。对于向较旧的 `computer-use-preview` 模型发出的请求，SDK 仍会发送预览载荷 `{"type": "computer_use_preview", "environment": ..., "display_width": ..., "display_height": ...}`。这与平台的[从 `computer-use-preview` 迁移](https://developers.openai.com/api/docs/guides/tools-computer-use-integration#migration-from-computer-use-preview)保持一致：
 
 -   模型：`computer-use-preview` -> `gpt-6.2-sol`
 -   工具选择器：`computer_use_preview` -> `computer`
--   计算机调用形式：每个 `computer_call` 对应一个 `action` -> `computer_call` 上批量的 `actions[]`
--   截断：预览版路径要求使用 `ModelSettings(truncation="auto")` -> 正式发布版路径不要求
+-   计算机调用结构：每个 `computer_call` 对应一个 `action` -> `computer_call` 上的批量 `actions[]`
+-   截断：预览路径要求 `ModelSettings(truncation="auto")` -> GA 路径不要求
 
-SDK 使用 Responses 请求中的模型选择计算机工具负载。
+SDK 使用 Responses 请求中的模型来选择计算机工具载荷。
 
-当存在 [`ComputerTool`][agents.tool.ComputerTool] 时，`tool_choice="computer"`、`"computer_use"` 和 `"computer_use_preview"` 都会被接受，并归一化为与实际请求模型匹配的内置选择器。如果没有 `ComputerTool`，这些字符串仍会像普通函数名称一样工作。
+存在 [`ComputerTool`][agents.tool.ComputerTool] 时，`tool_choice="computer"`、`"computer_use"` 和 `"computer_use_preview"` 均会被接受，并被规范化为与有效请求模型匹配的内置选择器。如果没有 `ComputerTool`，这些字符串仍会像普通函数名称一样工作。
 
-当 `ComputerTool` 由 [`ComputerProvider`][agents.tool.ComputerProvider] 工厂支持时，这一区别很重要。正式发布版 `computer` 负载在序列化时不需要 `environment` 或尺寸，因此可以在工厂生成 `Computer` 或 `AsyncComputer` 实例之前完成序列化。兼容预览版的序列化仍需要已解析的 `Computer` 或 `AsyncComputer` 实例，以便 SDK 可以发送 `environment`、`display_width` 和 `display_height`。
+当 `ComputerTool` 由 [`ComputerProvider`][agents.tool.ComputerProvider] 工厂支持时，这一区别很重要。GA `computer` 载荷在序列化时不需要 `environment` 或尺寸，因此可以在工厂生成 `Computer` 或 `AsyncComputer` 实例之前进行序列化。兼容预览版的序列化仍需要已解析的 `Computer` 或 `AsyncComputer` 实例，以便 SDK 发送 `environment`、`display_width` 和 `display_height`。
 
-在运行时，两条路径仍使用相同的本地工具框架。预览版响应会发出带有单个 `action` 的 `computer_call` 项；正式发布版响应可以发出批量的 `actions[]`，SDK 会依次执行它们，然后生成 `computer_call_output` 屏幕截图项。有关基于 Playwright 的可运行工具框架，请参阅 `examples/tools/computer_use.py`。
+在运行时，两条路径仍使用相同的本地工具框架。预览响应会发出包含单个 `action` 的 `computer_call` 项；GA 响应可以发出批量 `actions[]`，SDK 会按顺序执行它们，然后生成 `computer_call_output` 截图项。有关基于 Playwright 的可运行工具框架，请参阅 `examples/tools/computer_use.py`。
 
 ```python
 from agents import Agent, ApplyPatchTool, ComputerTool, ShellTool
@@ -25051,13 +25085,13 @@ agent = Agent(
 
 #### 待处理的计算机安全检查 {#pending-computer-safety-checks}
 
-Responses API 可以在 `computer_call` 中包含 `pending_safety_checks`，以标记需要你的应用审查的问题。每项检查都有一个 `id`，以及可选的 `code` 和 `message` 字段，用于描述问题类型并提供详细信息。这些检查来自 API；Agents SDK 会将其传递给你的回调。有关 `pending_safety_checks` 和 `acknowledged_safety_checks`，请参阅 [Responses API 参考文档](https://developers.openai.com/api/reference/resources/responses/methods/create)；有关应用层面的预防措施，请参阅[计算机操作安全指南](https://developers.openai.com/api/docs/guides/tools-computer-use#run-safely)。
+Responses API 可以在 `computer_call` 中包含 `pending_safety_checks`，以标记需要应用审查的问题。每项检查都有一个 `id`，以及可选的 `code` 和 `message` 字段，用于描述问题类型并提供详细信息。这些检查来自 API；Agents SDK 会将它们传递给你的回调。有关 `pending_safety_checks` 和 `acknowledged_safety_checks`，请参阅 [Responses API 参考](https://developers.openai.com/api/reference/resources/responses/methods/create)；有关应用级预防措施，请参阅[计算机操作安全指南](https://developers.openai.com/api/docs/guides/tools-computer-use#run-safely)。
 
-配置 [`ComputerTool.on_safety_check`][agents.tool.ComputerTool.on_safety_check]，以决定是否继续执行被标记的计算机调用。SDK 仅在调用包含待处理检查时，并在执行调用操作之前调用此回调。
+配置 [`ComputerTool.on_safety_check`][agents.tool.ComputerTool.on_safety_check]，以决定是否继续执行被标记的计算机调用。SDK 仅在调用包含待处理检查时，才会在执行调用操作之前调用此回调。
 
-回调每次接收一个 [`ComputerToolSafetyCheckData`][agents.tool.ComputerToolSafetyCheckData]。返回 `True` 以确认该检查。返回 `False` 会在调用的操作或屏幕截图执行之前引发 [`UserError`][agents.exceptions.UserError]。配置回调后，SDK 要求确认所有已报告的检查。回调可以是同步或异步的。
+该回调每次接收一个 [`ComputerToolSafetyCheckData`][agents.tool.ComputerToolSafetyCheckData]。返回 `True` 表示确认该检查。返回 `False` 会在执行调用的操作或截图之前抛出 [`UserError`][agents.exceptions.UserError]。配置回调后，SDK 要求确认所有已报告的检查。回调可以是同步或异步的。
 
-如果省略 `on_safety_check`，SDK 会继续执行，并将检查保留为未确认状态。SDK 不会自动提示人员。应用需要审查被标记的调用时，请显式配置回调。例如，以下保守策略会拒绝每个被标记的调用：
+如果省略 `on_safety_check`，SDK 会继续执行，并使这些检查保持未确认状态。SDK 不会自动提示人员。应用需要审查被标记的调用时，请显式配置该回调。例如，以下保守策略会拒绝所有被标记的调用：
 
 ```python
 from agents import AsyncComputer, Computer, ComputerTool
@@ -25072,24 +25106,24 @@ def computer_tool_with_safety_checks(computer: Computer | AsyncComputer) -> Comp
     return ComputerTool(computer=computer, on_safety_check=reject_flagged_call)
 ```
 
-若要允许已审查的调用，请将 `reject_flagged_call` 替换为这样的回调：向应用的审查人员展示 `data.safety_check` 和提议的 `data.tool_call`，等待决定并返回该决定。未知检查代码也应视为需要审查。
+要允许已审查的调用，请将 `reject_flagged_call` 替换为一个回调：向应用的审查人员展示 `data.safety_check` 和提议的 `data.tool_call`，等待决定并返回该决定。未知检查代码也应视为需要审查。
 
-不含待处理检查的计算机调用不会调用此回调。对于必须应用于每项计算机操作的任何策略，请在你的计算机工具框架中强制执行。为了收集人员决定，你的回调必须安排该交互并返回决定；SDK 不会填充 `RunResult.interruptions`，也不会使用[人在回路](human_in_the_loop.md)中所述的暂停和恢复流程。
+没有待处理检查的计算机调用不会调用此回调。必须应用于每项计算机操作的任何策略，都应在你的计算机工具框架中强制执行。为了获取人员的决定，回调必须安排该交互并返回决定；SDK 不会填充 `RunResult.interruptions`，也不会使用[人工介入](human_in_the_loop.md)中描述的暂停和恢复流程。
 
 ## 函数工具 {#function-tools}
 
-你可以将任意 Python 函数用作工具。Agents SDK 会自动设置该工具：
+你可以将任何 Python 函数用作工具。Agents SDK 会自动设置该工具：
 
 -   工具名称将采用 Python 函数的名称（你也可以提供名称）
--   工具描述将从函数的文档字符串中提取（你也可以提供描述）
--   函数输入的架构会根据函数参数自动创建
--   除非禁用，否则每项输入的描述会从函数的文档字符串中提取
+-   工具描述将从函数的文档字符串中获取（你也可以提供描述）
+-   函数输入的模式会根据函数参数自动创建
+-   除非禁用，否则每项输入的描述都会从函数的文档字符串中获取
 
-由 `@tool` 创建的工具通过只读 `__wrapped__` 属性公开原始 Python 可调用对象。这对于检查和测试很有用，但直接调用它会绕过工具运行时管线，包括架构验证、上下文注入、安全防护措施、超时、失败处理和追踪。手动构建的 `FunctionTool` 实例不会公开 `__wrapped__`。
+由 `@tool` 创建的工具通过只读 `__wrapped__` 属性公开原始 Python 可调用对象。这对于检查和测试很有用，但直接调用它会绕过工具运行时管线，包括模式验证、上下文注入、安全防护措施、超时、失败处理和追踪。手动构建的 `FunctionTool` 实例不公开 `__wrapped__`。
 
-我们使用 Python 的 `inspect` 模块提取函数签名，同时使用 [`griffe`](https://mkdocstrings.github.io/griffe/) 解析文档字符串，并使用 `pydantic` 创建架构。
+我们使用 Python 的 `inspect` 模块提取函数签名，同时使用 [`griffe`](https://mkdocstrings.github.io/griffe/) 解析文档字符串，并使用 `pydantic` 创建模式。
 
-使用 OpenAI Responses 模型时，`@function_tool(defer_loading=True)` 会隐藏函数工具，直到 `ToolSearchTool()` 加载它。你还可以使用 [`tool_namespace()`][agents.tool.tool_namespace] 对相关函数工具进行分组。有关完整设置和限制，请参阅[托管工具搜索](#hosted-tool-search)。
+使用 OpenAI Responses 模型时，`@function_tool(defer_loading=True)` 会隐藏函数工具，直到 `ToolSearchTool()` 加载它。你也可以使用 [`tool_namespace()`][agents.tool.tool_namespace] 对相关函数工具进行分组。有关完整设置和约束，请参阅[托管工具搜索](#hosted-tool-search)。
 
 ```python
 import json
@@ -25142,10 +25176,10 @@ for tool in agent.tools:
         print()
 ```
 
-1.  你可以将任意 Python 类型用作函数参数，并且函数可以是同步或异步的。
-2.  如果存在文档字符串，则使用它们获取描述和参数描述。
+1.  你可以使用任何 Python 类型作为函数参数，并且函数可以是同步或异步的。
+2.  如果存在文档字符串，则用它来获取描述和参数描述。
 3.  函数可以选择将运行上下文作为第一个参数。你还可以设置覆盖项，例如工具名称、描述、要使用的文档字符串样式等。
-4.  你可以将经过装饰的函数传入工具列表。
+4.  你可以将经过装饰的函数传递给工具列表。
 
 ??? note "展开以查看输出"
 
@@ -25217,11 +25251,11 @@ for tool in agent.tools:
     }
     ```
 
-### 异步函数工具装饰 {#decorating-an-async-function-tool}
+### 异步函数工具的装饰 {#decorating-an-async-function-tool}
 
-如果模型收到类似 `<coroutine object ...>` 的文本作为工具结果，请检查你的装饰器。`functools.wraps` 会保留 SDK 用于输入架构的签名。当普通同步包装器返回协程时，SDK 不会等待它。模型可能会收到协程的字符串表示形式，而工具主体并未运行。
+如果模型收到类似 `<coroutine object ...>` 的文本作为工具结果，请检查你的装饰器。`functools.wraps` 会保留 SDK 用于输入模式的签名。当普通同步包装器返回协程时，SDK 不会等待它。模型可能会在工具主体尚未运行的情况下收到该协程的字符串表示。
 
-请将 `@tool`（或 `@function_tool`）置于最外层。使用 `async def` 定义包装器，并等待工具函数。此装饰器会检查调用方是否提供了非空白的城市名称。
+将 `@tool`（或 `@function_tool`）保持在最外层。使用 `async def` 定义包装器，并等待工具函数。此装饰器会检查调用方是否提供了非空城市名称。
 
 ```python
 import functools
@@ -25245,13 +25279,13 @@ async def weather_for_city(city: str) -> str:
     return f"sunny in {city}"
 ```
 
-对于 `city="Tokyo"`，模型会收到 `sunny in Tokyo`。如果包装器开启事务，请在事务中等待函数，使事务在工具运行期间保持开启。
+对于 `city="Tokyo"`，模型会收到 `sunny in Tokyo`。如果包装器打开了事务，请在事务内等待函数，以便在工具运行期间保持事务处于打开状态。
 
-异步包装器在事件循环上运行。如果阻塞工作可以安全地在线程工作进程中运行，请使用 `asyncio.to_thread` 将其移出事件循环。
+异步包装器在事件循环上运行。如果阻塞性工作可安全地在线程池工作线程中运行，请使用 `asyncio.to_thread` 将其移出事件循环。
 
-### 函数工具的图像或文件返回 {#returning-images-or-files-from-function-tools}
+### 从函数工具返回图像或文件 {#returning-images-or-files-from-function-tools}
 
-除了返回文本输出外，你还可以返回一个或多个图像或文件作为函数工具的输出。为此，可以返回以下任意内容：
+除返回文本输出外，你还可以将一张或多张图像或一个或多个文件作为函数工具的输出返回。为此，可以返回以下任意内容：
 
 -   图像：[`ToolOutputImage`][agents.tool.ToolOutputImage]（或 TypedDict 版本 [`ToolOutputImageDict`][agents.tool.ToolOutputImageDict]）
 -   文件：[`ToolOutputFileContent`][agents.tool.ToolOutputFileContent]（或 TypedDict 版本 [`ToolOutputFileContentDict`][agents.tool.ToolOutputFileContentDict]）
@@ -25263,8 +25297,8 @@ async def weather_for_city(city: str) -> str:
 
 -   `name`
 -   `description`
--   `params_json_schema`，即参数的 JSON 架构
--   `on_invoke_tool`，这是一个异步函数，它接收 [`ToolContext`][agents.tool_context.ToolContext] 和以 JSON 字符串表示的参数，并返回工具输出（例如文本、结构化工具输出对象或输出列表）。
+-   `params_json_schema`，即参数的 JSON 模式
+-   `on_invoke_tool`，这是一个异步函数，它接收 [`ToolContext`][agents.tool_context.ToolContext] 和 JSON 字符串形式的参数，并返回工具输出（例如文本、结构化工具输出对象或输出列表）。
 
 ```python
 from typing import Any
@@ -25296,26 +25330,26 @@ tool = FunctionTool(
 )
 ```
 
-### 参数与文档字符串的自动解析 {#automatic-argument-and-docstring-parsing}
+### 参数和文档字符串的自动解析 {#automatic-argument-and-docstring-parsing}
 
-如前所述，我们会自动解析函数签名以提取工具架构，并解析文档字符串以提取工具及各个参数的描述。需要注意以下几点：
+如前所述，我们会自动解析函数签名以提取工具模式，并解析文档字符串以提取工具描述和各个参数的描述。相关注意事项如下：
 
-1. 签名解析通过 `inspect` 模块完成。我们使用类型注解了解参数类型，并动态构建 Pydantic 模型来表示整体架构。它支持大多数类型，包括 Python 基本类型、Pydantic 模型、TypedDict 等。
-2. 我们使用 `griffe` 解析文档字符串。支持的文档字符串格式包括 `google`、`sphinx` 和 `numpy`。我们会尝试自动检测文档字符串格式，但这只是尽力而为，你可以在调用 `function_tool` 时显式设置格式。还可以将 `use_docstring_info` 设置为 `False`，以禁用文档字符串解析。对于 Google 风格的文档字符串，解析器也接受紧跟在摘要文本之后且中间没有空行的 `Args:`、`Arguments:`、`Params:` 或 `Parameters:` 章节。
+1. 签名解析通过 `inspect` 模块完成。我们使用类型注解了解参数类型，并动态构建 Pydantic 模型来表示整体模式。它支持大多数类型，包括 Python 基本类型、Pydantic 模型、TypedDict 等。
+2. 我们使用 `griffe` 解析文档字符串。支持的文档字符串格式包括 `google`、`sphinx` 和 `numpy`。我们会尝试自动检测文档字符串格式，但这只能尽力而为，你也可以在调用 `function_tool` 时显式设置格式。还可以将 `use_docstring_info` 设置为 `False`，以禁用文档字符串解析。对于 Google 风格的文档字符串，解析器还接受紧接在摘要文本之后、之间没有空行的 `Args:`、`Arguments:`、`Params:` 或 `Parameters:` 章节。
 
-架构提取代码位于 [`agents.function_schema`][] 中。
+模式提取代码位于 [`agents.function_schema`][] 中。
 
 ### 使用 Pydantic Field 约束和描述参数 {#constraining-and-describing-arguments-with-pydantic-field}
 
-你可以使用 Pydantic 的 [`Field`](https://docs.pydantic.dev/latest/concepts/fields/) 为工具参数添加约束（例如数字的最小值/最大值、字符串的长度或模式）和描述。与 Pydantic 一样，两种形式都受支持：基于默认值的形式（`arg: int = Field(..., ge=1)`）和 `Annotated`（`arg: Annotated[int, Field(..., ge=1)]`）。生成的 JSON 架构和验证会包含这些约束。
+你可以使用 Pydantic 的 [`Field`](https://docs.pydantic.dev/latest/concepts/fields/) 为工具参数添加约束（例如数字的最小值/最大值、字符串的长度或模式）和描述。与 Pydantic 一样，两种形式均受支持：基于默认值的形式（`arg: int = Field(..., ge=1)`）和 `Annotated`（`arg: Annotated[int, Field(..., ge=1)]`）。生成的 JSON 模式和验证都包含这些约束。
 
 对于可变参数，注解描述每个收集到的值。因此，SDK 会将 `Annotated[..., Field(...)]` 约束应用于通过 `*args` 或 `**kwargs` 提供的每个值，而省略的可变参数仍是有效的空集合。
 
-SDK 会忽略可变参数（`*args` 或 `**kwargs`）注解中的 `Field(description=...)`。若要描述收集到的参数，请使用函数文档字符串中的参数条目，或 `Annotated` 中的字符串，例如 `*scores: Annotated[int, "Exam scores", Field(ge=0, le=100)]`。启用文档字符串解析且两个来源都提供描述时，文档字符串描述优先。
+SDK 会忽略可变参数（`*args` 或 `**kwargs`）注解中的 `Field(description=...)`。要描述收集到的参数，请在函数文档字符串中使用参数条目，或在 `Annotated` 中使用字符串，例如 `*scores: Annotated[int, "Exam scores", Field(ge=0, le=100)]`。启用文档字符串解析且两个来源都提供描述时，文档字符串描述优先。
 
-对于 `**kwargs`，请使用 `@tool(strict_mode=False)`，并在以参数命名的嵌套对象中提供关键字值。例如，带有 `**scores: int` 的工具会收到 `{"scores": {"exam": 90}}`。
+对于 `**kwargs`，请使用 `@tool(strict_mode=False)`，并在以该参数命名的嵌套对象中提供关键字值。例如，具有 `**scores: int` 的工具会接收 `{"scores": {"exam": 90}}`。
 
-将标量位置值注解为 `*args: T`。如果每个位置值本身都是同构元组，请使用 `*args: tuple[T, ...]`；SDK 会拒绝 `*args: tuple[int, str]` 等固定长度元组注解，因为单一固定元组形状无法描述可变的位置值序列。
+将标量位置值注解为 `*args: T`。如果每个位置值本身都是同构元组，请使用 `*args: tuple[T, ...]`；SDK 会拒绝 `*args: tuple[int, str]` 等固定长度元组注解，因为单一固定元组结构无法描述可变的位置值序列。
 
 ```python
 from typing import Annotated
@@ -25339,7 +25373,7 @@ def score_b(
 
 ### 函数工具超时 {#function-tool-timeouts}
 
-你可以使用 `@function_tool(timeout=...)` 为异步函数工具设置按调用超时。
+你可以使用 `@function_tool(timeout=...)` 为异步函数工具设置逐调用超时。
 
 ```python
 import asyncio
@@ -25360,12 +25394,12 @@ agent = Agent(
 )
 ```
 
-达到超时时间后，默认行为是 `timeout_behavior="error_as_result"`，它会发送模型可见的超时消息（例如 `Tool 'slow_lookup' timed out after 2 seconds.`）。
+达到超时时，默认行为是 `timeout_behavior="error_as_result"`，它会发送模型可见的超时消息（例如 `Tool 'slow_lookup' timed out after 2 seconds.`）。
 
 你可以控制超时处理：
 
 -   `timeout_behavior="error_as_result"`（默认）：向模型返回超时消息，使其能够恢复。
--   `timeout_behavior="raise_exception"`：引发 [`ToolTimeoutError`][agents.exceptions.ToolTimeoutError] 并使运行失败。
+-   `timeout_behavior="raise_exception"`：抛出 [`ToolTimeoutError`][agents.exceptions.ToolTimeoutError] 并使运行失败。
 -   `timeout_error_function=...`：使用 `error_as_result` 时自定义超时消息。
 
 ```python
@@ -25390,15 +25424,15 @@ except ToolTimeoutError as e:
 
 !!! note
 
-    仅异步 `@function_tool` 处理程序支持超时配置。
+    超时配置仅支持异步 `@function_tool` 处理程序。
 
-### 函数工具错误处理 {#handling-errors-in-function-tools}
+### 函数工具中的错误处理 {#handling-errors-in-function-tools}
 
-通过 `@function_tool` 创建函数工具时，可以传入 `failure_error_function`。这是一个在工具调用崩溃时向 LLM 提供错误响应的函数。
+通过 `@function_tool` 创建函数工具时，可以传入 `failure_error_function`。这是一个函数，在工具调用崩溃时向 LLM 提供错误响应。
 
--   默认情况下（即不传入任何内容时），它会运行 `default_tool_error_function`，告知 LLM 发生了错误。
--   如果传入你自己的错误函数，则会改为运行该函数，并将响应发送给 LLM。
--   如果显式传入 `None`，任何工具调用错误都会重新引发，交由你处理。如果模型生成了无效 JSON，这可能是 `ModelBehaviorError`；如果你的代码崩溃，则可能是 `UserError`，等等。
+-   默认情况下（即未传入任何内容时），它会运行 `default_tool_error_function`，告知 LLM 发生了错误。
+-   如果传入自己的错误函数，则会改为运行该函数，并将响应发送给 LLM。
+-   如果显式传入 `None`，则会重新抛出所有工具调用错误，由你处理。如果模型生成了无效 JSON，这可能是 `ModelBehaviorError`；如果你的代码崩溃，则可能是 `UserError`，等等。
 
 ```python
 from agents import RunContextWrapper
@@ -25425,11 +25459,11 @@ def get_user_profile(user_id: str) -> str:
         )
 ```
 
-如果手动创建 `FunctionTool` 对象，则必须在 `on_invoke_tool` 函数内部处理错误。
+如果你手动创建 `FunctionTool` 对象，则必须在 `on_invoke_tool` 函数内部处理错误。
 
 ## Agents as tools {#agents-as-tools}
 
-在某些工作流中，你可能希望中央智能体编排由多个专用智能体组成的网络，而不是转移控制权。为此，可以将智能体建模为工具。
+在某些工作流中，你可能希望由一个中心智能体编排专用智能体网络，而不是转移控制权。为此，可以将智能体建模为工具。
 
 ```python
 import asyncio
@@ -25474,11 +25508,11 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-### 工具智能体自定义 {#customizing-tool-agents}
+### 工具智能体的自定义 {#customizing-tool-agents}
 
-`agent.as_tool` 是一种将智能体转换为工具的便捷方法。它支持常见的运行时选项，例如 `max_turns`、`run_config`、`hooks`、`previous_response_id`、`conversation_id`、`session` 和 `needs_approval`。它还支持通过 `parameters`、`input_builder` 和 `include_input_schema` 使用结构化输入。
+`agent.as_tool` 是一种将智能体转换为工具的便捷方法。它支持 `max_turns`、`run_config`、`hooks`、`previous_response_id`、`conversation_id`、`session` 和 `needs_approval` 等常用运行时选项。它还通过 `parameters`、`input_builder` 和 `include_input_schema` 支持结构化输入。
 
-状态选项配置由工具调用启动的嵌套智能体运行；父级运行的对话状态不会自动继承。若要在父级运行和嵌套运行之间共享由客户端管理的历史记录，请显式向两者传递相同的 `session`。与 `Runner.run` 一样，请为嵌套运行选择一种状态策略：由客户端管理的 `session`，或者通过 `previous_response_id` 或 `conversation_id` 进行服务器管理的延续。
+状态选项配置由工具调用启动的嵌套智能体运行；父运行的对话状态不会自动继承。要在父运行与嵌套运行之间共享客户端管理的历史记录，请显式地向两者传入同一个 `session`。与 `Runner.run` 一样，请为嵌套运行选择一种状态策略：客户端管理的 `session`，或通过 `previous_response_id` 或 `conversation_id` 实现的服务器管理的延续。
 
 ```python
 from agents.decorators import tool
@@ -25497,13 +25531,13 @@ async def run_my_agent() -> str:
 
 ### 工具智能体的结构化输入 {#structured-input-for-tool-agents}
 
-默认情况下，`Agent.as_tool()` 需要一个包含单个字符串字段 `input`（`{"input": "..."}`）的对象，但你可以通过传入 `parameters`（Pydantic 模型类型或 dataclass 类型）公开结构化架构。
+默认情况下，`Agent.as_tool()` 需要一个对象，其中包含一个字符串字段 `input`（`{"input": "..."}`）；但你可以通过传入 `parameters`（Pydantic 模型类型或 dataclass 类型）来公开结构化模式。
 
 其他选项：
 
-- `include_input_schema=True` 在生成的嵌套输入中包含完整的 JSON Schema。
-- `input_builder=...` 让你可以完全自定义如何将结构化工具参数转换为嵌套智能体输入。
-- `RunContextWrapper.tool_input` 在嵌套运行上下文中包含已解析的结构化负载。
+- `include_input_schema=True` 在生成的嵌套输入中包含完整 JSON Schema。
+- `input_builder=...` 允许你完全自定义如何将结构化工具参数转换为嵌套智能体输入。
+- `RunContextWrapper.tool_input` 在嵌套运行上下文中包含已解析的结构化载荷。
 
 ```python
 from pydantic import BaseModel, Field
@@ -25527,13 +25561,13 @@ translator_tool = translator_agent.as_tool(
 
 ### 工具智能体的审批门控 {#approval-gates-for-tool-agents}
 
-`Agent.as_tool(..., needs_approval=...)` 使用与 `function_tool` 相同的审批流程。如果需要审批，运行会暂停，待处理项会出现在 `result.interruptions` 中；然后使用 `result.to_state()`，并在调用 `state.approve(...)` 或 `state.reject(...)` 后恢复。有关完整的暂停/恢复模式，请参阅[人在回路指南](human_in_the_loop.md)。
+`Agent.as_tool(..., needs_approval=...)` 使用与 `function_tool` 相同的审批流程。如果需要审批，运行会暂停，待处理项会显示在 `result.interruptions` 中；随后使用 `result.to_state()`，并在调用 `state.approve(...)` 或 `state.reject(...)` 后恢复。有关完整的暂停/恢复模式，请参阅[人工介入指南](human_in_the_loop.md)。
 
 ### 自定义输出提取 {#custom-output-extraction}
 
-在某些情况下，你可能希望先修改工具智能体的输出，再将其返回给中央智能体。以下情况可能适用：
+在某些情况下，你可能希望先修改工具智能体的输出，再将其返回给中心智能体。这在以下情况下可能很有用：
 
--   从子智能体的聊天历史记录中提取特定信息（例如 JSON 负载）。
+-   从子智能体的聊天历史记录中提取特定信息（例如 JSON 载荷）。
 -   转换或重新格式化智能体的最终答案（例如将 Markdown 转换为纯文本或 CSV）。
 -   验证输出，或在智能体响应缺失或格式错误时提供回退值。
 
@@ -25556,11 +25590,11 @@ json_tool = data_agent.as_tool(
 )
 ```
 
-在自定义提取器中，嵌套的 [`RunResult`][agents.result.RunResult] 还会公开 [`agent_tool_invocation`][agents.result.RunResultBase.agent_tool_invocation]，当你需要在后处理嵌套结果时获取外层工具名称、调用 ID 或原始参数，这会很有用。请参阅[结果指南](results.md#agent-as-tool-metadata)。
+在自定义提取器中，嵌套的 [`RunResult`][agents.result.RunResult] 还会公开 [`agent_tool_invocation`][agents.result.RunResultBase.agent_tool_invocation]；当你需要在后处理嵌套结果时获取外层工具名称、调用 ID 或原始参数，这很有用。请参阅[结果指南](results.md#agent-as-tool-metadata)。
 
 ### 嵌套智能体运行的流式传输 {#streaming-nested-agent-runs}
 
-向 `as_tool` 传递 `on_stream` 回调，以监听嵌套智能体发出的流式传输事件，同时在流完成后返回其最终输出。
+向 `as_tool` 传入 `on_stream` 回调，以监听嵌套智能体发出的流式事件，同时在流完成后仍返回其最终输出。
 
 ```python
 from agents import AgentToolStreamEvent
@@ -25581,14 +25615,14 @@ billing_agent_tool = billing_agent.as_tool(
 预期行为：
 
 - 事件类型与 `StreamEvent["type"]` 一致：`raw_response_event`、`run_item_stream_event`、`agent_updated_stream_event`。
-- 提供 `on_stream` 会自动以流式传输模式运行嵌套智能体，并在返回最终输出前耗尽流。
-- 处理程序可以是同步或异步的；每个事件都会按照到达顺序传递。
-- 当工具通过模型工具调用触发时，会存在 `tool_call`；直接调用可能会使其为 `None`。
+- 提供 `on_stream` 会自动以流式传输模式运行嵌套智能体，并在返回最终输出前排空该流。
+- 处理程序可以是同步或异步的；每个事件均按到达顺序交付。
+- 通过模型工具调用来调用工具时，会存在 `tool_call`；直接调用时可能为 `None`。
 - 有关完整的可运行代码示例，请参阅 `examples/agent_patterns/agents_as_tools_streaming.py`。
 
-### 条件式工具启用 {#conditional-tool-enabling}
+### 工具的条件启用 {#conditional-tool-enabling}
 
-你可以使用 `is_enabled` 参数，在运行时有条件地启用或禁用智能体工具。这样可以根据上下文、用户偏好或运行时条件，动态筛选可供 LLM 使用的工具。
+你可以使用 `is_enabled` 参数，在运行时有条件地启用或禁用智能体工具。这样便可以根据上下文、用户偏好或运行时条件，动态筛选对 LLM 可用的工具。
 
 ```python
 import asyncio
@@ -25654,22 +25688,22 @@ asyncio.run(main())
 -   **可调用函数**：接收 `(context, agent)` 并返回布尔值的函数
 -   **异步函数**：用于复杂条件逻辑的异步函数
 
-禁用的工具在运行时对 LLM 完全不可见，因此适用于：
+禁用的工具会在运行时对 LLM 完全隐藏，因此适用于：
 
 -   请求范围内的能力可见性
 -   特定环境的工具可用性（开发环境与生产环境）
 -   对不同工具配置进行 A/B 测试
 -   根据运行时状态动态筛选工具
 
-对于本地配置的函数工具，Runner 还会在调用前重新评估 `is_enabled`。不过，`is_enabled` 控制的是可见性和分派；它不能取代基于工具参数或所访问资源的授权。请在工具实现内部强制执行这些检查，或在适当情况下使用[工具输入安全防护措施](guardrails.md#tool-guardrails)和[审批](human_in_the_loop.md)。MCP 服务器必须为其自身受保护的操作进行授权。
+对于本地配置的函数工具，Runner 还会在调用前重新评估 `is_enabled`。不过，`is_enabled` 控制的是可见性和分派；它不能替代依赖工具参数或所访问资源的授权。应在工具实现内部强制执行这些检查，或在适当时使用[工具输入安全防护措施](guardrails.md#tool-guardrails)和[审批](human_in_the_loop.md)。MCP 服务器必须自行授权其受保护操作。
 
-有关将同一应用策略应用于函数工具、MCP 工具和任务转移的模式，请参阅[上下文管理](context.md#use-local-context-for-capability-visibility)。
+有关将一个应用策略应用于函数工具、MCP 工具和任务转移的模式，请参阅[上下文管理](context.md#use-local-context-for-capability-visibility)。
 
-## 实验性 Codex 工具 {#experimental-codex-tool}
+## 实验性：Codex 工具 {#experimental-codex-tool}
 
-`codex_tool` 封装了 Codex CLI，使智能体可以在工具调用期间运行工作区范围内的任务（shell、文件编辑、MCP 工具）。此界面为实验性功能，可能会发生变化。
+`codex_tool` 包装 Codex CLI，使智能体可以在工具调用期间运行限定于工作区的任务（shell、文件编辑、MCP 工具）。此界面属于实验性功能，可能会发生变化。
 
-如果你希望主智能体将范围明确的工作区任务委派给 Codex，而无需离开当前运行，请使用此工具。默认情况下，工具名称为 `codex`。如果设置自定义名称，该名称必须是 `codex` 或以 `codex_` 开头。当一个智能体包含多个 Codex 工具时，每个工具都必须使用唯一名称。
+当你希望主智能体将范围明确的工作区任务委派给 Codex，而不离开当前运行时，请使用它。工具名称默认为 `codex`。如果设置自定义名称，则该名称必须为 `codex` 或以 `codex_` 开头。当智能体包含多个 Codex 工具时，每个工具都必须使用唯一名称。
 
 ```python
 from agents import Agent
@@ -25698,35 +25732,35 @@ agent = Agent(
 )
 ```
 
-从以下选项组开始：
+请从以下选项组入手：
 
--   执行界面：`sandbox_mode` 和 `working_directory` 定义 Codex 可以操作的位置。请将两者配对使用；当工作目录不在 Git 仓库中时，请设置 `skip_git_repo_check=True`。
+-   执行界面：`sandbox_mode` 和 `working_directory` 定义 Codex 可以操作的位置。请将它们配对使用；当工作目录不在 Git 仓库内时，请设置 `skip_git_repo_check=True`。
 -   线程默认值：`default_thread_options=ThreadOptions(...)` 配置模型、推理强度、审批策略、其他目录、网络访问和网络检索模式。优先使用 `web_search_mode`，而不是旧版 `web_search_enabled`。
--   轮次默认值：`default_turn_options=TurnOptions(...)` 配置每轮行为，例如 `idle_timeout_seconds` 和可选的取消 `signal`。
--   工具 I/O：工具调用必须包含至少一个带有 `{ "type": "text", "text": ... }` 或 `{ "type": "local_image", "path": ... }` 的 `inputs` 项。`output_schema` 让你可以要求结构化 Codex 响应。
+-   轮次默认值：`default_turn_options=TurnOptions(...)` 配置逐轮行为，例如 `idle_timeout_seconds` 和可选的取消 `signal`。
+-   工具 I/O：工具调用必须包含至少一个带有 `{ "type": "text", "text": ... }` 或 `{ "type": "local_image", "path": ... }` 的 `inputs` 项。`output_schema` 允许你要求结构化 Codex 响应。
 
-线程复用和持久化是两个独立的控制项：
+线程复用和持久化是不同的控制项：
 
 -   `persist_session=True` 为对同一工具实例的重复调用复用一个 Codex 线程。
--   `use_run_context_thread_id=True` 在共享同一可变上下文对象的多次运行之间，于运行上下文中存储并复用线程 ID。
--   线程 ID 的优先级依次为：按调用的 `thread_id`、运行上下文线程 ID（如果已启用），然后是已配置的 `thread_id` 选项。
--   `name="codex"` 的默认运行上下文键为 `codex_thread_id`，`name="codex_<suffix>"` 的默认运行上下文键为 `codex_thread_id_<suffix>`。可以使用 `run_context_thread_id_key` 覆盖它。
+-   `use_run_context_thread_id=True` 跨共享同一可变上下文对象的运行，在运行上下文中存储并复用线程 ID。
+-   线程 ID 的优先级依次为：逐调用 `thread_id`、运行上下文线程 ID（如果已启用），然后是已配置的 `thread_id` 选项。
+-   `name="codex"` 的默认运行上下文键是 `codex_thread_id`，`name="codex_<suffix>"` 的默认运行上下文键是 `codex_thread_id_<suffix>`。可使用 `run_context_thread_id_key` 覆盖它。
 
 运行时配置：
 
--   身份验证：设置 `CODEX_API_KEY`（首选）或 `OPENAI_API_KEY`，或者传入 `codex_options={"api_key": "..."}`。
+-   身份验证：设置 `CODEX_API_KEY`（首选）或 `OPENAI_API_KEY`，或传入 `codex_options={"api_key": "..."}`。
 -   运行时：`codex_options.base_url` 覆盖 CLI 基础 URL。
--   二进制文件解析：设置 `codex_options.codex_path_override`（或 `CODEX_PATH`）以固定 CLI 路径。否则，SDK 会从 `PATH` 解析 `codex`，然后回退到捆绑的供应商二进制文件。
+-   二进制文件解析：设置 `codex_options.codex_path_override`（或 `CODEX_PATH`）以固定 CLI 路径。否则，SDK 会先从 `PATH` 解析 `codex`，然后回退到捆绑的供应商二进制文件。
 -   环境：`codex_options.env` 完全控制子进程环境。提供该项时，子进程不会继承 `os.environ`。
 -   流限制：`codex_options.codex_subprocess_stream_limit_bytes`（或 `OPENAI_AGENTS_CODEX_SUBPROCESS_STREAM_LIMIT_BYTES`）控制 stdout/stderr 读取器限制。有效范围为 `65536` 到 `67108864`；默认值为 `8388608`。
--   流式传输：`on_stream` 接收线程/轮次生命周期事件和项事件（`reasoning`、`command_execution`、`mcp_tool_call`、`file_change`、`web_search`、`todo_list` 和 `error` 项更新）。
--   输出：结果包括 `response`、`usage` 和 `thread_id`；用量会添加到 `RunContextWrapper.usage`。
+-   流式传输：`on_stream` 接收线程/轮次生命周期事件和项目事件（`reasoning`、`command_execution`、`mcp_tool_call`、`file_change`、`web_search`、`todo_list` 和 `error` 项更新）。
+-   输出：结果包含 `response`、`usage` 和 `thread_id`；用量会添加到 `RunContextWrapper.usage`。
 
-参考资料：
+参考：
 
--   [Codex 工具 API 参考文档](ref/extensions/experimental/codex/codex_tool.md)
--   [ThreadOptions 参考文档](ref/extensions/experimental/codex/thread_options.md)
--   [TurnOptions 参考文档](ref/extensions/experimental/codex/turn_options.md)
+-   [Codex 工具 API 参考](ref/extensions/experimental/codex/codex_tool.md)
+-   [ThreadOptions 参考](ref/extensions/experimental/codex/thread_options.md)
+-   [TurnOptions 参考](ref/extensions/experimental/codex/turn_options.md)
 -   有关完整的可运行代码示例，请参阅 `examples/tools/codex.py` 和 `examples/tools/codex_same_thread.py`。
 
 ================
@@ -25999,25 +26033,27 @@ File: docs/zh/usage.md
 search:
   exclude: true
 ---
-# 使用量
+# 用量
 
-Agents SDK 会自动追踪每次运行的 token 使用量。你可以从运行上下文中访问这些数据，用于监控成本、强制执行限制或记录分析数据。
+Agents SDK会自动追踪每次运行的 token 用量。你可以从运行上下文中访问这些数据，用于监控成本、实施限制或记录分析数据。
 
 ## 追踪内容 {#what-is-tracked}
 
-- **请求数**：发起的 LLM API 调用次数
-- **输入 token 数**：发送的输入 token 总数
-- **输出 token 数**：接收的输出 token 总数
-- **token 总数**：输入 + 输出
-- **每个请求的使用量条目**：每个请求的使用量明细列表
-- **详细信息**：
+- **requests**：发起的 LLM API 调用次数
+- **input_tokens**：发送的输入 token 总数
+- **output_tokens**：接收的输出 token 总数
+- **total_tokens**：输入与输出之和
+- **request_usage_entries**：每个请求的用量明细列表
+- **details**：
   - `input_tokens_details.cached_tokens`
   - `input_tokens_details.cache_write_tokens`
   - `output_tokens_details.reasoning_tokens`
 
-## 运行使用量的访问 {#accessing-usage-from-a-run}
+失败的模型轮次仍可能计入这些总数。例如，如果模型报告最终尝试的用量后，某个流式传输轮次以 `ModelBehaviorError` 结束，则 `requests` 会包含运行器的重试。token 总数仅包含已报告的用量。如果某次尝试失败且未报告用量，SDK 将无法确定它消耗了多少 token。
 
-执行 `Runner.run(...)` 后，可通过 `result.context_wrapper.usage` 访问使用量。
+## 运行中的用量访问 {#accessing-usage-from-a-run}
+
+在 `Runner.run(...)` 之后，通过 `result.context_wrapper.usage` 访问用量。
 
 ```python
 result = await Runner.run(agent, "What's the weather in Tokyo?")
@@ -26029,22 +26065,22 @@ print("Output tokens:", usage.output_tokens)
 print("Total tokens:", usage.total_tokens)
 ```
 
-使用量会汇总运行期间的所有模型调用，包括生成工具调用或任务转移的模型调用。
+用量会汇总运行期间的所有模型调用，包括生成工具调用或任务转移的模型调用。
 
-当 [`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession] 在运行结束前自动压缩历史记录时，该 `responses.compact` 请求报告的使用量也会计入同一次运行的总量。在运行之外手动调用 `run_compaction()` 时，由于没有包含它的运行上下文，因此不会更新先前运行所返回的使用量对象。请参阅 [OpenAI Responses 压缩会话](sessions/index.md#openai-responses-compaction-sessions)。
+当 [`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession] 在运行结束前自动压缩历史记录时，该 `responses.compact` 请求报告的用量也会计入同一次运行的总用量。在运行之外手动调用 `run_compaction()` 时，没有所属的运行上下文，因此不会更新先前运行返回的用量对象。请参阅 [OpenAI Responses压缩会话](sessions/index.md#openai-responses-compaction-sessions)。
 
-### 第三方适配器的使用量启用 {#enabling-usage-with-third-party-adapters}
+### 第三方适配器的用量启用 {#enabling-usage-with-third-party-adapters}
 
-不同第三方适配器和提供商后端报告使用量的方式各不相同。如果你通过第三方适配器访问模型，并且需要准确的 `result.context_wrapper.usage` 值：
+不同第三方适配器和提供商后端的用量报告方式各不相同。如果你通过第三方适配器访问模型，并且需要准确的 `result.context_wrapper.usage` 值：
 
-- 使用 `AnyLLMModel` 时，如果上游提供商返回使用量，系统会自动传递该数据。从 Chat Completions 后端以流式方式获取响应时，可能需要设置 `ModelSettings(include_usage=True)`，才能发出使用量数据块。
-- 使用 `LitellmModel` 时，某些提供商后端默认不报告使用量，因此通常需要设置 `ModelSettings(include_usage=True)`。
+- 使用 `AnyLLMModel` 时，如果上游提供商返回用量，该用量会自动传递。通过 Chat Completions后端对响应进行流式传输时，可能需要设置 `ModelSettings(include_usage=True)`，才能生成用量数据块。
+- 使用 `LitellmModel` 时，某些提供商后端默认不报告用量，因此通常需要设置 `ModelSettings(include_usage=True)`。
 
-请查看模型指南中[第三方适配器](models/index.md#third-party-adapters)部分针对各适配器的说明，并在你计划部署的具体提供商后端上验证使用量报告。
+请查看模型指南中[第三方适配器](models/index.md#third-party-adapters)部分的适配器专属说明，并在你计划部署的具体提供商后端上验证用量报告。
 
-## 每个请求的使用量追踪 {#per-request-usage-tracking}
+## 按请求的用量追踪 {#per-request-usage-tracking}
 
-SDK 会在 `request_usage_entries` 中自动追踪每个 API 请求的使用量，这有助于详细计算成本和监控上下文窗口消耗。
+SDK 会在 `request_usage_entries` 中自动追踪每个 API 请求的用量，这有助于进行详细的成本计算和监控上下文窗口消耗。
 
 ```python
 result = await Runner.run(agent, "What's the weather in Tokyo?")
@@ -26053,11 +26089,11 @@ for i, request in enumerate(result.context_wrapper.usage.request_usage_entries):
     print(f"Request {i + 1}: {request.input_tokens} in, {request.output_tokens} out")
 ```
 
-当 SDK 将一个 [`Usage`][agents.usage.Usage] 对象汇总到另一个对象中时，会复制每个请求的条目及其嵌套的输入和输出 token 详细信息。之后修改源使用量对象不会改变汇总对象的 `request_usage_entries`，修改汇总对象也不会改变源条目。
+当 SDK 将一个 [`Usage`][agents.usage.Usage] 对象汇总到另一个对象中时，会复制按请求记录的条目及其嵌套的输入/输出 token 详情。之后修改源用量对象不会更改汇总对象的 `request_usage_entries`，修改汇总对象也不会更改源条目。
 
-## 提供商使用量载荷的保留 {#preserving-provider-usage-payloads}
+## 提供商用量载荷的保留 {#preserving-provider-usage-payloads}
 
-Agents SDK 会将提供商的使用量规范化为 [`Usage`][agents.usage.Usage] 字段，从而在不同模型提供商之间提供一致的总量。如果应用必须保留提供商特定的使用量字段，或区分缺失字段与提供商报告的零值，请将 [`ModelSettings.preserve_raw_usage`][agents.model_settings.ModelSettings.preserve_raw_usage] 设置为 `True`：
+Agents SDK会将提供商用量规范化为 [`Usage`][agents.usage.Usage] 字段，从而在不同模型提供商之间提供一致的总用量。当应用必须保留提供商特有的用量字段，或区分字段被省略与提供商报告值为零这两种情况时，请将 [`ModelSettings.preserve_raw_usage`][agents.model_settings.ModelSettings.preserve_raw_usage] 设置为 `True`：
 
 ```python
 from agents import Agent, ModelSettings, Runner
@@ -26072,15 +26108,15 @@ for response in result.raw_responses:
     print(response.raw_usage)
 ```
 
-Agents SDK 会将每个 [`ModelResponse.raw_usage`][agents.items.ModelResponse.raw_usage] 值存储为该模型调用的提供商载荷的独立 JSON 兼容快照。Agents SDK 不会在整个运行期间汇总 `raw_usage`。如果禁用了保留功能、提供商未返回使用量载荷，或上游适配器已丢弃原始字段存在性信息，该值将保持为 `None`。
+对于每次模型调用，Agents SDK都会将每个 [`ModelResponse.raw_usage`][agents.items.ModelResponse.raw_usage] 值存储为提供商载荷的独立 JSON 兼容快照。Agents SDK不会在整个运行期间汇总 `raw_usage`。在禁用保留、提供商未返回用量载荷，或上游适配器已丢弃原始字段是否存在的信息时，该值仍为 `None`。
 
-`preserve_raw_usage` 只能保留传递至模型适配器的使用量载荷；此设置不会向提供商请求使用量。当流式 Chat Completions 提供商要求显式请求使用量时，还需设置 `ModelSettings(include_usage=True)`。
+`preserve_raw_usage` 仅保留到达模型适配器的用量载荷；此设置不会向提供商请求用量。当流式传输的 Chat Completions提供商要求显式请求用量时，还需设置 `ModelSettings(include_usage=True)`。
 
-目前，无论是流式运行还是非流式运行，`LitellmModel` 都不会填充 `ModelResponse.raw_usage`，因此 `preserve_raw_usage=True` 对该适配器无效。使用 `LitellmModel` 时，请继续使用规范化的 [`Usage`][agents.usage.Usage] 字段；如果需要提供商特定的字段存在性信息，请选择支持保留原始使用量的适配器。
+目前，无论在流式传输还是非流式传输运行中，`LitellmModel` 都不会填充 `ModelResponse.raw_usage`，因此 `preserve_raw_usage=True` 对该适配器无效。使用 `LitellmModel` 时，请继续使用规范化的 [`Usage`][agents.usage.Usage] 字段；如果需要提供商特有的字段存在性信息，请选择支持保留原始用量的适配器。
 
-## 会话中的使用量访问 {#accessing-usage-with-sessions}
+## 会话中的用量访问 {#accessing-usage-with-sessions}
 
-使用 `Session`（例如 `SQLiteSession`）时，每次调用 `Runner.run(...)` 都会返回该次特定运行的使用量。会话会维护对话历史记录以提供上下文，但每次运行的使用量彼此独立。
+使用 `Session`（例如 `SQLiteSession`）时，每次调用 `Runner.run(...)` 都会返回该次特定运行的用量。会话会保留对话历史记录作为上下文，但每次运行的用量彼此独立。
 
 ```python
 session = SQLiteSession("my_conversation")
@@ -26092,11 +26128,11 @@ second = await Runner.run(agent, "Can you elaborate?", session=session)
 print(second.context_wrapper.usage.total_tokens)  # Usage for second run
 ```
 
-请注意，虽然会话会在多次运行之间保留对话上下文，但每次调用 `Runner.run()` 返回的使用量指标仅代表该次执行。在会话中，先前的消息可能会作为输入重新提供给每次运行，从而影响后续轮次的输入 token 数。
+请注意，尽管会话会在不同运行之间保留对话上下文，但每次调用 `Runner.run()` 返回的用量指标仅表示该次特定执行。在会话中，先前的消息可能会作为输入重新提供给每次运行，从而影响后续轮次的输入 token 数量。
 
-## RunState 检查点中的使用量 {#usage-in-runstate-checkpoints}
+## RunState检查点中的用量 {#usage-in-runstate-checkpoints}
 
-[`RunResult.to_state()`][agents.result.RunResult.to_state] 会捕获截至当前已累计使用量的独立快照。从该检查点恢复的运行会以捕获的总量为起点，并累加自身模型调用的使用量。恢复后的运行不会将这些新增总量添加到原始 `RunResult`，也不会添加到从该结果创建的其他检查点。
+[`RunResult.to_state()`][agents.result.RunResult.to_state] 会捕获截至当前累计用量的独立快照。从该检查点恢复的运行会以捕获的总用量为起点，并加上自身模型调用产生的用量。恢复后的运行不会将这些新增总用量添加到原始 `RunResult`，也不会添加到基于该结果创建的其他检查点。
 
 ```python
 first = await Runner.run(agent, "First request")
@@ -26110,11 +26146,11 @@ assert resumed_a.context_wrapper.usage is not first.context_wrapper.usage
 assert resumed_b.context_wrapper.usage is not resumed_a.context_wrapper.usage
 ```
 
-这种隔离也适用于 [`Usage`][agents.usage.Usage] 中的 `request_usage_entries` 列表。恢复后的嵌套 [`Agent.as_tool()`][agents.agent.Agent.as_tool] 运行是独立顶层计量的例外：它在恢复后的模型使用量会有意汇总到当前外层运行的使用量中，就像该嵌套运行之前的模型调用一样。
+这种隔离也适用于 [`Usage`][agents.usage.Usage] 中的 `request_usage_entries` 列表。恢复后的嵌套 [`Agent.as_tool()`][agents.agent.Agent.as_tool] 运行是顶层独立计量的例外：其恢复后的模型用量会有意汇总到当前活动的外层运行用量中，就像该嵌套运行之前的模型调用一样。
 
-## 钩子中的使用量 {#using-usage-in-hooks}
+## 钩子中的用量 {#using-usage-in-hooks}
 
-如果你使用 `RunHooks`，传递给每个钩子的 `context` 对象都包含 `usage`。借助此功能，你可以在生命周期的关键时刻记录使用量。
+如果你使用 `RunHooks`，传递给每个钩子的 `context` 对象都会包含 `usage`。这样便可在关键生命周期节点记录用量。
 
 ```python
 class MyHooks(RunHooks):
@@ -26127,10 +26163,10 @@ class MyHooks(RunHooks):
 
 有关详细的 API 文档，请参阅：
 
--   [`Usage`][agents.usage.Usage] - 使用量追踪数据结构
--   [`RequestUsage`][agents.usage.RequestUsage] - 每个请求的使用量详细信息
--   [`RunContextWrapper`][agents.run.RunContextWrapper] - 从运行上下文中访问使用量
--   [`RunHooks`][agents.run.RunHooks] - 接入使用量追踪生命周期
+-   [`Usage`][agents.usage.Usage] - 用量追踪数据结构
+-   [`RequestUsage`][agents.usage.RequestUsage] - 按请求的用量详情
+-   [`RunContextWrapper`][agents.run.RunContextWrapper] - 从运行上下文访问用量
+-   [`RunHooks`][agents.run.RunHooks] - 接入用量追踪生命周期
 
 ================
 File: docs/zh/visualization.md
