@@ -10751,6 +10751,26 @@ artifact in a later turn.
     Make sure the `runner.Config` for this agent includes an
     `ArtifactService`; otherwise artifact listing and loading will fail.
 
+=== "Java"
+
+    ```java
+    import com.google.adk.agents.LlmAgent;
+    import com.google.adk.tools.LoadArtifactsTool;
+
+    LlmAgent rootAgent =
+        LlmAgent.builder()
+            .name("artifact_reader")
+            .model("gemini-flash-latest")
+            .instruction(
+                "Answer questions about available user files. "
+                    + "Call load_artifacts before answering when you need file contents.")
+            .tools(LoadArtifactsTool.INSTANCE)
+            .build();
+    ```
+
+    Make sure the `Runner` for this agent is configured with an
+    `artifactService`; otherwise artifact listing and loading will fail.
+
 === "Kotlin"
 
     ```kotlin
@@ -23517,7 +23537,7 @@ File: docs/graphs/dynamic.md
 # Dynamic agent workflows
 
 <div class="language-support-tag">
-  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.0.0</span><span class="lst-typescript">TypeScript v2.0.0</span><span class="lst-go">Go v2.0.0</span>
+<span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.0.0</span><span class="lst-typescript">TypeScript v2.0.0</span><span class="lst-go">Go v2.0.0</span><span class="lst-java">Java v1.16.0</span>
 </div>
 
 The ADK framework provides a programmatic way to define workflows as a more
@@ -23616,6 +23636,22 @@ workflow containing a single node with a function:
     ```go
     --8<-- "examples/go/snippets/graphs/dynamic/main.go:get-started"
     ```
+
+=== "Java"
+
+    In Java, `FunctionNodes.of` and `FunctionNodes.builder` wrap a Java
+    lambda or method reference as a workflow node, and `ctx.runNode()` is the
+    equivalent of `ctx.run_node()`. Calling `ctx.runNode()` returns an RxJava
+    `Maybe<Object>` that resolves to the child node's output; inside a
+    `FunctionNode` body, call `.blockingGet()` to wait for the result:
+
+    ```java
+    --8<-- "examples/java/snippets/src/main/java/graphs/dynamic/GetStarted.java:get-started"
+    ```
+
+    Any node that calls `ctx.runNode()` must set `rerunOnResume(true)`. On
+resume, the orchestrator re-runs from the beginning and already-completed
+    children replay their outputs from checkpoints.
 
 ## Building blocks: nodes and workflows
 
@@ -23736,6 +23772,29 @@ run within a workflow.
     )
     ```
 
+=== "Java"
+
+    In Java, `FunctionNodes` provides two ways to build a `FunctionNode` with
+    typed input and output ports: `FunctionNodes.of(...)` for standard leaf
+    nodes, and `FunctionNodes.builder(...)` when you need to configure options
+    such as `rerunOnResume`, schemas, or `NodeConfig` (retries and timeouts).
+    For full reactive control over emitted `Flowable<?>` items, you can also
+    implement the `Node` interface directly.
+
+    ```java
+    --8<-- "examples/java/snippets/src/main/java/graphs/dynamic/NodesAndWorkflows.java:node-forms"
+    ```
+
+    The `rerunOnResume` option controls how the node behaves when a workflow
+    resumes after a human-in-the-loop pause:
+
+    -   **`true` (re-entry):** The node body runs again from the start on
+        resume. Set this option on any orchestrator node that calls
+        `ctx.runNode()`. Already completed child nodes replay their
+        checkpointed outputs instead of executing again.
+    -   **`false` (handoff, the `FunctionNode` default):** The resuming user
+        answer becomes the node's output directly without re-running the body.
+
 
 ### Workflows
 
@@ -23779,6 +23838,16 @@ execution logic (order and paths) for those nodes.
 
     ```go
     --8<-- "examples/go/snippets/graphs/dynamic/main.go:building-blocks-workflow"
+    ```
+
+=== "Java"
+
+    Build the orchestrator with `FunctionNodes.builder(...)` and
+    `rerunOnResume(true)`, calling `ctx.runNode(...)` for each child step.
+    Connect `Start.INSTANCE` to the orchestrator with `Workflow.builder()`:
+
+    ```java
+    --8<-- "examples/java/snippets/src/main/java/graphs/dynamic/NodesAndWorkflows.java:workflows"
     ```
 
 ## Data handling
@@ -23863,6 +23932,22 @@ and write session state keys for data transfer.
     --8<-- "examples/go/snippets/graphs/dynamic/main.go:data-handling"
     ```
 
+=== "Java"
+
+    In Java, `LlmAgent` implements `Node`, so you can pass an `LlmAgent`
+    directly to `ctx.runNode()` without wrapping it. In single-turn mode 
+    `.mode(AgentMode.SINGLE_TURN)`, the agent receives `nodeInput`
+    as its user turn and returns its final text response as the node's output. 
+    In ADK Java 2.0.0 and higher, this behavior is the default.
+
+    ```java
+    --8<-- "examples/java/snippets/src/main/java/graphs/dynamic/DataHandling.java:data-handling"
+    ```
+
+    Typed Java records and `Schema` contracts work the same way as in
+    graph-based workflows, as shown in the [sequence route](#sequence-route)
+    section below.
+
 For more information on data handling between workflow nodes, see
 [Data handling for agent workflows](/graphs/data-handling/).
 
@@ -23910,6 +23995,16 @@ as you can with graph-based workflows.
     pattern: `cityWorkflow` calls `workflow.RunNode` for `cityTimeNode` and
     then `cityReportNode` in order, passing each node's typed output to the
     next.
+
+=== "Java"
+
+    Call `ctx.runNode(...).blockingGet()` sequentially inside a `FunctionNode`
+    orchestrator. Attach `Schema` contracts to nodes with `outputSchema(...)`
+    and `inputSchema(...)` to validate structured data passed between steps:
+
+    ```java
+    --8<-- "examples/java/snippets/src/main/java/graphs/dynamic/SequenceRoute.java:sequence-route"
+    ```
 
 ### Loop route
 
@@ -23981,6 +24076,17 @@ workflows offer much more flexibility to define the routing logic you need.
 
     ```go
     --8<-- "examples/go/snippets/graphs/dynamic/main.go:loop-route"
+    ```
+
+=== "Java"
+
+    In Java, write an ordinary `for` or `while` loop inside the dynamic
+    orchestrator body. Store values in local variables, and write to
+    `ctx.state()` when a child `LlmAgent` instruction template needs to read
+    them (`{code}`, `{findings}`):
+
+    ```java
+    --8<-- "examples/java/snippets/src/main/java/graphs/dynamic/LoopRoute.java:loop-route"
     ```
 
 ### Parallel execution routes
@@ -24062,6 +24168,28 @@ Dynamic workflows in ADK can support parallel execution.
         only failed or interrupted worker nodes are re-executed, including
         parallel worker nodes managed by `NewParallelWorker`.
 
+=== "Java"
+
+    Because `ctx.runNode()` returns an RxJava `Maybe<Object>`, you can run
+    children concurrently with `Flowable.concatMapEager` and `Schedulers.io()`
+    while preserving input order. Pass `RunNodeConfig` with
+    `useSubBranch(true)` to isolate each child's events onto its own
+    sub-branch, and provide an explicit `runId(...)` so concurrent children
+    keep deterministic IDs across resumes:
+
+    ```java
+    --8<-- "examples/java/snippets/src/main/java/graphs/dynamic/ParallelRoute.java:parallel-route"
+    ```
+
+    !!! tip "Tip: prefer the built-in parallel worker"
+
+        To run one node over every element of a list input, use
+        `ParallelWorkers.parallelNode(workerNode, 4)` (or
+        `ParallelWorkers.parallelNode(workerNode)` for unbounded concurrency).
+        It handles fan-out, sub-branches, and deterministic run IDs
+        automatically. On resume, only failed or interrupted workers re-execute
+        in both approaches.
+
 ## Human input
 
 Dynamic workflows in ADK can also include human input or human in the loop
@@ -24133,6 +24261,26 @@ Dynamic workflows in ADK can also include human input or human in the loop
     ```go
     --8<-- "examples/go/snippets/graphs/dynamic/main.go:human-input"
     ```
+
+=== "Java"
+
+    In Java, call `FunctionNodes.requestInput(...)` from a leaf `FunctionNode`
+    to pause the workflow and wait for user input. Leave `rerunOnResume(false)`
+    (the default) on the leaf node so the user's reply becomes its output on
+    resume, and set `rerunOnResume(true)` on the orchestrator that calls it:
+
+    ```java
+    --8<-- "examples/java/snippets/src/main/java/graphs/dynamic/HumanInput.java:human-input"
+    ```
+
+    !!! important "Important: Parent nodes with `ctx.runNode`"
+
+        Parent nodes in dynamic workflows that call `ctx.runNode` must set
+        `rerunOnResume(true)` to handle interruptions properly. When a child
+        pauses for input, `ctx.runNode()` signals an internal `Error` so the
+        parent pauses as well. Don't catch `Throwable` or add an Rx error
+        handler, such as `onErrorReturnItem`, around `ctx.runNode()`: either
+        stops the pause, and the parent continues without the answer.
 
 ## Advanced features
 
@@ -24229,6 +24377,17 @@ and logically remain the same for the input.
 
     ```go
     --8<-- "examples/go/snippets/graphs/dynamic/main.go:custom-execution-ids"
+    ```
+
+=== "Java"
+
+    In Java, pass a `RunNodeConfig` with `.runId(...)` as the third argument to
+    `ctx.runNode()`. The custom `runId` must contain at least one non-digit
+    character (to avoid colliding with auto-generated sequential IDs) and must
+    not contain `/`, `@`, or `.`:
+
+    ```java
+    --8<-- "examples/java/snippets/src/main/java/graphs/dynamic/CustomRunIds.java:custom-execution-ids"
     ```
 
 ================
@@ -24520,7 +24679,7 @@ File: docs/graphs/index.md
 # Graph-based agent workflows
 
 <div class="language-support-tag">
-  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.0.0</span><span class="lst-typescript">TypeScript v2.0.0</span><span class="lst-go">Go v2.0.0</span><span class="lst-kotlin">Kotlin v2.0.0</span>
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.0.0</span><span class="lst-typescript">TypeScript v2.0.0</span><span class="lst-go">Go v2.0.0</span><span class="lst-java">Java v1.15.0</span><span class="lst-kotlin">Kotlin v2.0.0</span>
 </div>
 
 Graph-based agent workflows in ADK let you build agents with more precise control,
@@ -24646,6 +24805,20 @@ function, and the final agent reports the information.
     --8<-- "examples/go/snippets/graphs/index/main.go:sequential-get-started"
     ```
 
+=== "Java"
+
+    In ADK Java, `Workflow.builder()` builds the graph using an `EdgesBuilder`
+    lambda where `fromStart().chain(...)` connects the nodes in order. An
+    `LlmAgent` with `.mode(AgentMode.SINGLE_TURN)` can be used directly the graph.
+    The previous node's output becomes its user turn and its reply becomes the
+    node output, with no session state writes needed. `FunctionNodes.of(...)`
+    wraps each code step as a typed node and converts records such as
+    `CityTime` to JSON for the next node.
+
+    ```java
+    --8<-- "examples/java/snippets/src/main/java/graphs/index/GetStarted.java:get-started"
+    ```
+
 === "Kotlin"
 
     In ADK Kotlin, the `workflow` function builds a `Workflow` from the edges
@@ -24760,6 +24933,19 @@ translated into a graph-based agent:
 
     ```go
     --8<-- "examples/go/snippets/graphs/index/main.go:process-pipeline"
+    ```
+
+=== "Java"
+
+    In ADK Java, a `FunctionNodes.of(...)` router node selects outgoing
+    branches by calling `Context.routes(...)` with a list of `Route.Tag`
+    values, and `route(r -> ...)` on `EdgesBuilder` maps each route value to
+    its handler node with `r.on(...).then(...)`. Selecting more than one route
+    dispatches to every matching branch, which lets the `SINGLE_TURN`
+    classifier return multiple categories.
+
+    ```java
+    --8<-- "examples/java/snippets/src/main/java/graphs/index/ProcessPipeline.java:process-pipeline"
     ```
 
 === "Kotlin"
@@ -27963,7 +28149,7 @@ Learn more about shared state
 To see what other features you can build into your UI with AG-UI, refer to the
 CopilotKit docs:
 
-- [Agentic Generative UI](https://docs.copilotkit.ai/adk/generative-ui/agentic)
+- [Display Components](https://docs.copilotkit.ai/google-adk/generative-ui/display)
 - [Human in the Loop](https://docs.copilotkit.ai/adk/human-in-the-loop)
 - [Frontend Actions](https://docs.copilotkit.ai/adk/frontend-actions)
 
@@ -37073,14 +37259,14 @@ catalog_tags: ["google"]
 # Gemini API Computer Use tool for ADK
 
 <div class="language-support-tag">
-  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v1.17.0</span><span class="lst-preview">Preview</span>
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v1.17.0</span><span class="lst-java">Java v1.16.0</span><span class="lst-preview">Preview</span>
 </div>
 
 The Computer Use Toolset allows an agent to operate a user interface
-of a computer, such as browsers, to complete tasks. This tool uses
-a specific Gemini model and the [Playwright](https://playwright.dev/)
-testing tool to control a Chromium browser and can interact with
-web pages by taking screenshots, clicking, typing, and navigating.
+of a computer, such as browsers, to complete tasks. In the Python sample,
+this tool uses a specific Gemini model and the [Playwright](https://playwright.dev/)
+testing tool to control a Chromium browser by taking screenshots, clicking,
+typing, and navigating.
 
 For more information about the computer use model, see
 Gemini API [Computer use](https://ai.google.dev/gemini-api/docs/computer-use)
@@ -37142,35 +37328,63 @@ To set up the required software libraries for the Computer Use Toolset:
 
 ## Use the tool
 
-Use the Computer Use Toolset by adding it as a tool to your agent. When you
-configure the tool, you must provide an implementation of the `BaseComputer`
-class which defines an interface for an agent to use a computer. In the
-following example, the `PlaywrightComputer` class is defined for this purpose.
-You can find the code for this implementation in `playwright.py` file of the
-[computer_use](https://github.com/google/adk-python/blob/main/contributing/samples/multimodal/computer_use/playwright.py)
-agent sample project.
+Use the Computer Use Toolset by adding it as a tool to your agent. When 
+you configure the tool, provide an implementation of `BaseComputer`, 
+which defines how an agent uses a computer. In Python, `BaseComputer` 
+is a class, and the Python example uses `PlaywrightComputer` from `
+playwright.py` in the 
+[computer_use](https://github.com/google/adk-python/blob/main/contributing/samples/multimodal/computer_use/playwright.py) 
+sample project. In Java, `BaseComputer` is an interface 
+(`com.google.adk.tools.computeruse.BaseComputer`) that you implement 
+directly, including its browser actions and `screenSize()`, 
+`initialize()`, `close()`, and `environment()` methods.
 
-```python
-from google.adk import Agent
-from google.adk.tools.computer_use.computer_use_toolset import ComputerUseToolset
+=== "Python"
 
-from .playwright import PlaywrightComputer
+    ```python
+    from google.adk import Agent
+    from google.adk.tools.computer_use.computer_use_toolset import ComputerUseToolset
 
-root_agent = Agent(
-    model='gemini-2.5-computer-use-preview-10-2025',
-    name='hello_world_agent',
-    description=(
-        'computer use agent that can operate a browser on a computer to finish'
-        ' user tasks'
-    ),
-    instruction='you are a computer use agent',
-    tools=[
-        ComputerUseToolset(computer=PlaywrightComputer(screen_size=(1280, 936)))
-    ],
-)
-```
+    from .playwright import PlaywrightComputer
 
-For a complete code example, see the
+    root_agent = Agent(
+        model='gemini-2.5-computer-use-preview-10-2025',
+        name='hello_world_agent',
+        description=(
+            'computer use agent that can operate a browser on a computer to finish'
+            ' user tasks'
+        ),
+        instruction='you are a computer use agent',
+        tools=[
+            ComputerUseToolset(computer=PlaywrightComputer(screen_size=(1280, 936)))
+        ],
+    )
+    ```
+
+=== "Java"
+
+    ```java
+    import com.google.adk.agents.BaseAgent;
+    import com.google.adk.agents.LlmAgent;
+    import com.google.adk.tools.computeruse.BaseComputer;
+    import com.google.adk.tools.computeruse.ComputerUseToolset;
+
+    // Provide your own BaseComputer implementation
+    BaseComputer computer = new MyBrowserComputer(new int[] {1280, 936});
+
+    BaseAgent rootAgent =
+        LlmAgent.builder()
+            .model("gemini-2.5-computer-use-preview-10-2025")
+            .name("hello_world_agent")
+            .description(
+                "computer use agent that can operate a browser on a computer to finish"
+                    + " user tasks")
+            .instruction("you are a computer use agent")
+            .tools(new ComputerUseToolset(computer))
+            .build();
+    ```
+
+For a complete Python code example, see the
 [computer_use](https://github.com/google/adk-python/tree/main/contributing/samples/multimodal/computer_use)
 agent sample project.
 
@@ -43433,6 +43647,12 @@ for setting it up.
 
     ```py
     --8<-- "examples/python/snippets/tools/built-in-tools/rag_engine.py"
+    ```
+
+=== "Java"
+
+    ```java
+    --8<-- "examples/java/snippets/src/main/java/tools/RagEngineAgent.java:full_code"
     ```
 
 === "Kotlin"
@@ -51830,7 +52050,7 @@ Others | `search_stripe_documentation` | Search Stripe knowledge
 ## Additional resources
 
 - [Stripe MCP Server Documentation](https://docs.stripe.com/mcp)
-- [Stripe MCP Server on GitHub](https://github.com/stripe/ai/tree/main/tools/modelcontextprotocol)
+- [Stripe MCP Server on GitHub (archived)](https://github.com/stripe/ai/tree/ai-packages-final/tools/modelcontextprotocol) 
 - [Build on Stripe with LLMs](https://docs.stripe.com/building-with-llms)
 - [Add Stripe to your agentic workflows](https://docs.stripe.com/agents)
 
@@ -58198,7 +58418,7 @@ File: docs/observability/traces.md
 # Agent activity traces
 
 <div class="language-support-tag">
-  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v1.17.0</span><span class="lst-go">Go v1.0.0</span><span class="lst-kotlin">Kotlin v0.1.0</span>
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v1.17.0</span><span class="lst-go">Go v1.0.0</span><span class="lst-java">Java v0.6.0</span><span class="lst-kotlin">Kotlin v0.1.0</span>
 </div>
 
 Agent Development Kit (ADK) provides distributed tracing capabilities to help you visualize the end-to-end journey of a request as it travels through your agent's architecture. While metrics tell you *how long* a process took and logs tell you *what* happened, traces connect these events, showing you exactly *where* the time was spent and the hierarchical relationship between LLM reasoning, tool calls, and external APIs.
@@ -58212,8 +58432,6 @@ ADK's approach to tracing is built on standard protocols to ensure seamless inte
 *   **Hierarchical Visualization:** Traces are organized into "Spans." An agent run is a root span, which contains child spans for LLM operations, which may in turn contain child spans for tool executions. This creates a clear "waterfall" view of the agent's reasoning loop.
 *   **Context Propagation:** ADK automatically passes trace context across process boundaries, ensuring that if your agent calls an external microservice via a tool, that service's spans are linked to the agent's root trace.
 
----
-
 ## Traces schema
 
 When tracing is enabled, ADK automatically instruments key operations following the OpenTelemetry GenAI Semantic Conventions for Agents. A typical trace waterfall includes the following spans:
@@ -58225,15 +58443,11 @@ When tracing is enabled, ADK automatically instruments key operations following 
 | **[`execute_tool {tool.name}`](https://github.com/open-telemetry/semantic-conventions/blob/main/docs/gen-ai/gen-ai-agent-spans.md#execute-tool-span)**       | Child Span | Represents the execution of a specific tool or function call requested by the GenAI system.| `gen_ai.operation.name`, `gen_ai.tool.name`, `gen_ai.tool.description`, `gen_ai.tool.type`, `gen_ai.tool.call.id`, `error.type`|
 | **[`generate_content {model.name}`](https://github.com/open-telemetry/semantic-conventions/blob/main/docs/gen-ai/gen-ai-spans.md)** | Internal Span | Represents the invocation of the underlying language model (via the GenAI SDK) to generate content. It tracks the request parameters, response details, and usage metrics. | `gen_ai.operation.name`, `gen_ai.system`, `gen_ai.request.model`, `gen_ai.agent.name`, `gen_ai.conversation.id`, `gen_ai.response.finish_reasons`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens` |
 
----
-
-## Traces export setup
-
-### Traces export in ADK Web
+## Export traces with ADK Web
 
 If you are running your agent using the `adk web` or `adk api_server` CLI commands, you can configure trace exports.
 
-#### OTLP export
+### OTLP export
 
 To export traces to an OTLP-compatible backend, set the standard OTel environment variables:
 
@@ -58245,7 +58459,7 @@ adk web path/to/your/agents_dir
 > **Note:**  You can also set the general `OTEL_EXPORTER_OTLP_ENDPOINT` environment variable if you would like to send metrics and logs to the same endpoint in addition to traces.
 
 
-#### GCP export
+### Google Cloud export setup
 
 To enable trace export to Google Cloud Trace, use the `--otel_to_cloud` flag:
 
@@ -58253,11 +58467,11 @@ To enable trace export to Google Cloud Trace, use the `--otel_to_cloud` flag:
 adk web --otel_to_cloud path/to/your/agents_dir
 ```
 
-### Programmatic traces export
+## Export traces with ADK Python
 
 You can also configure trace export programmatically in your application code.
 
-#### OTLP export setup
+### OTLP export setup
 
 To enable tracing and export spans to an OpenTelemetry Collector programmatically:
 
@@ -58271,7 +58485,7 @@ os.environ["OTEL_RESOURCE_ATTRIBUTES"] = "key1=value1,key2=value2"
 maybe_set_otel_providers()
 ```
 
-#### GCP export setup
+### Google Cloud export setup
 
 To export traces to Google Cloud Trace programmatically, use the OpenTelemetry Google Cloud exporter. Here is an example in Python:
 
@@ -58288,11 +58502,25 @@ os.environ["OTEL_RESOURCE_ATTRIBUTES"] = "key1=value1,key2=value2"
 maybe_set_otel_providers([gcp_exporters])
 ```
 
-### Kotlin programmatic setup
+## Export traces with ADK Java
+
+In Java, ADK automatically uses the `GlobalOpenTelemetry` instance to export traces. You should configure and register your OpenTelemetry SDK before starting the agent.
+
+### OTLP export setup
+
+To enable tracing and export spans to an OpenTelemetry Collector, configure the OpenTelemetry SDK and register it globally:
+
+```java
+--8<-- "examples/java/snippets/src/main/java/observability/SetupExample.java:full_example"
+```
+
+> **Note:** Starting in ADK Java v1.14.0, capturing full message content in traces is disabled by default; set `ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS=true` before starting your application to enable it (use with caution in production). In ADK Java v0.6.0–v1.13.0, message content capture is enabled by default, so explicitly set `ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS=false` in production to avoid exporting sensitive data.
+
+## Export traces with ADK Kotlin
 
 In Kotlin, ADK automatically uses the `GlobalOpenTelemetry` instance to export traces. You should configure your OpenTelemetry SDK before starting the agent.
 
-#### OTLP export setup
+### OTLP export setup
 
 To enable tracing and export spans to an OpenTelemetry Collector, configure the OpenTelemetry SDK and register it globally:
 
@@ -62647,7 +62875,7 @@ File: docs/runtime/resume.md
 # Resume stopped agents
 
 <div class="language-support-tag">
-  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v1.16.0</span><span class="lst-kotlin">Kotlin v0.1.0</span>
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v1.16.0</span><span class="lst-java">Java v1.11.0</span><span class="lst-kotlin">Kotlin v0.1.0</span>
 </div>
 
 An ADK agent's execution can be interrupted by various factors including
@@ -62662,6 +62890,12 @@ This guide explains how to configure your ADK agent workflow to be resumable.
 If you use Custom Agents, you can update them to be resumable. For more
 information, see
 [Add resume to custom Agents](#custom-agents).
+
+!!! example "Experimental in Java"
+
+    The `ResumabilityConfig` class and the resumable `Runner.runAsync` 
+    overload are an experimental release in ADK Java. Their   
+    behavior may change in future releases.
 
 ## Add resumable configuration
 
@@ -62680,6 +62914,27 @@ code example:
             is_resumable=True,
         ),
     )
+    ```
+
+=== "Java"
+
+    ```java
+    import com.google.adk.apps.App;
+    import com.google.adk.apps.ResumabilityConfig;
+    import com.google.adk.runner.Runner;
+
+    App app =
+        App.builder()
+            .name("my_resumable_agent")
+            .rootAgent(rootAgent)
+            // Set the resumability config to enable resumability.
+            .resumabilityConfig(
+                ResumabilityConfig.builder()
+                    .resumable(true)
+                    .build())
+            .build();
+
+    Runner runner = Runner.builder().app(app).build();
     ```
 
 === "Kotlin"
@@ -62740,6 +62995,28 @@ shown below:
 
     # When new_message is set to a function response,
     # we are trying to resume a long running function.
+    ```
+
+=== "Java"
+
+    ```java
+    import com.google.adk.agents.RunConfig;
+    import com.google.adk.events.Event;
+    import io.reactivex.rxjava3.core.Flowable;
+
+    Flowable<Event> events =
+        runner.runAsync(
+            "u_123",
+            "s_abc",
+            "invocation-123",
+            /* newMessage= */ null,
+            RunConfig.builder().build(),
+            /* stateDelta= */ null);
+
+    events.blockingForEach(System.out::println);
+
+    // When newMessage is set to a Content containing a FunctionResponse,
+    // the runner resumes a paused long-running function call.
     ```
 
 === "Kotlin"
@@ -66117,7 +66394,7 @@ File: docs/skills/index.md
 # Skills for ADK agents
 
 <div class="language-support-tag">
-    <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v1.25.0</span><span class="lst-typescript">TypeScript v0.6.1</span><span class="lst-go">Go v1.2.0</span><span class="lst-kotlin">Kotlin v0.1.0</span>
+    <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v1.25.0</span><span class="lst-typescript">TypeScript v0.6.1</span><span class="lst-go">Go v1.2.0</span><span class="lst-java">Java v1.4.0</span><span class="lst-kotlin">Kotlin v0.1.0</span>
 </div>
 
 An agent ***Skill*** is a self-contained unit of functionality that an ADK agent
@@ -66223,6 +66500,12 @@ You can define [skills in code](#inline-skills) or load
     For a complete example, see the code sample in
     [skills](https://github.com/google/adk-go/tree/main/examples/skills).
 
+=== "Java"
+
+    ```java
+    --8<-- "examples/java/snippets/src/main/java/skills/SkillsGetStarted.java:full_example"
+    ```
+
 === "Kotlin"
 
     ```kotlin
@@ -66236,7 +66519,7 @@ You can define [skills in code](#inline-skills) or load
 
     The Python and TypeScript examples above resolve `skills/` relative to the
     directory holding the agent source file, so place `skills/` next to that
-    file. The Go and Kotlin examples pass a relative `skills` path, which
+    file. The Go, Java, and Kotlin examples pass a relative `skills` path, which
     resolves relative to the current working directory instead.
 
 ## Skill structure
@@ -66268,13 +66551,11 @@ The `SkillToolset` provides a default system instruction to the agent that
 outlines how it should interact with skills. These instructions include the
 following key points:
 
-*   You must use the `load_skill` tool to read a skill's instructions before
+*   Use the ***Load Skill*** tool to read a skill's instructions before
     using it.
-*   You must follow the instructions in the skill definition exactly.
-*   You must use the `load_skill_resource` tool to view files within a skill's
-    directory.
-*   You must use the `run_skill_script` to run scripts from a skill's `scripts/`
-    directory.
+*   Follow the instructions in the skill definition exactly.
+*   Use specific tools to view files within a skill's `references/`,
+*   `assets/` and `scripts/` directories.
 
 ### Skill validation
 
@@ -66426,6 +66707,12 @@ You can define Skills within the code of your agent, as shown below.
     }
     ```
 
+=== "Java"
+
+    ```java
+    --8<-- "examples/java/snippets/src/main/java/skills/InlineSkillExample.java:full_example"
+    ```
+
 === "Kotlin"
 
     !!! note
@@ -66490,6 +66777,12 @@ You can define Skills within the code of your agent, as shown below.
     if err != nil {
         // handle error
     }
+    ```
+
+=== "Java"
+
+    ```java
+    --8<-- "examples/java/snippets/src/main/java/skills/FilesystemSkillExample.java:full_example"
     ```
 
 === "Kotlin"
@@ -74916,7 +75209,7 @@ File: docs/workflows/collaboration.md
 # Build collaborative agent teams
 
 <div class="language-support-tag">
-  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.0.0</span><span class="lst-go">Go v2.0.0</span>
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.0.0</span><span class="lst-go">Go v2.0.0</span><span class="lst-java">Java v1.16.0</span><span class="lst-kotlin">Kotlin v2.0.0</span>
 </div>
 
 Some complex tasks may require multiple agents with specific responsibilities
@@ -74942,12 +75235,6 @@ available for collaboration modes:
 
 This guide covers how to use modes for your subagents and how these modes impact
 agent behavior.
-
-!!! warning "Disabled: Task mode in graph-based workflows"
-
-    The collaborative mode `task` behavior is disabled for use in
-    graph-based workflows in ADK Python v2.0.0. This feature
-    is expected to be re-enabled in a future release.
 
 ## Get started
 
@@ -74981,14 +75268,29 @@ a small team of subagents and assign them to a coordinator agent:
 
 === "Go"
 
-    In ADK Go v2.0.0, the `Mode` field on `llmagent.Config` accepts the same
-    mode strings as Python: `"chat"`, `"task"`, and `"single_turn"`. Declaring
-    `SubAgents` on the coordinator agent causes ADK to automatically generate
-    a delegation tool for each subagent, named after the subagent itself,
-    exactly as in Python.
-
     ```go
     --8<-- "examples/go/snippets/workflows/collaboration/main.go:get-started"
+    ```
+
+=== "Java"
+
+    In ADK Java, set `.mode(...)` on `LlmAgent.builder()` using the
+    `AgentMode` enum (`AgentMode.CHAT`, `AgentMode.TASK`, or
+    `AgentMode.SINGLE_TURN`). Declaring `.subAgents(...)` on the coordinator
+    agent automatically generates a delegation tool for each `TASK` or
+    `SINGLE_TURN` subagent, named after the subagent itself. Pass the
+    coordinator to `App.builder().rootNode(...)` (or a `Workflow`) rather than
+    `rootAgent(...)` or `InMemoryRunner(agent)`, because `Runner` rejects
+    trees that set `AgentMode` on a classic root agent.
+
+    ```java
+    --8<-- "examples/java/snippets/src/main/java/workflows/CollaborationExample.java:get-started"
+    ```
+
+=== "Kotlin"
+
+    ```kotlin
+    --8<-- "examples/kotlin/snippets/workflows/collaboration/CollaborationExample.kt:get-started"
     ```
 
 When you run this workflow, the `travel_planner` coordinator agent automatically
@@ -75004,7 +75306,7 @@ Each collaboration mode has specific behaviors and limitations associated with
 it. The following table compares the attributes of a subagent configured with
 each mode:
 
-!!! warning "Caution: Mode only for subagents"
+!!! warning "Caution: Use ***Mode*** only on subagents"
 
     The ***mode*** setting is intended specifically for use with subagents invoked
     by a coordinator parent agent. Do not configure a root agent with the mode
