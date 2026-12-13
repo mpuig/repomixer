@@ -10784,7 +10784,11 @@ If an attempt exceeds the limit, the SDK cancels the attempt and waits for its c
 
 ## Runner-managed retries
 
-Retries are runtime-only and opt in. The SDK does not retry general model requests unless you set `ModelSettings(retry=...)` and your retry policy chooses to retry.
+To let the runner retry a failed model call, set a policy in `ModelSettings(retry=...)`. The policy applies only at runtime. When a [retry is safe](#safety-boundaries), the runner can repeat that call without rerunning tools from earlier turns.
+
+The [OpenAI Python client](https://github.com/openai/openai-python#retries) also retries some HTTP requests by default, including rate limit errors (429). On the first attempt at a stateless model call, the client can retry before the runner sees the error. These requests do not count toward `ModelRetrySettings.max_retries`.
+
+To give the runner sole control over retries for these errors, set `max_retries=0` on the `AsyncOpenAI` or `AsyncAzureOpenAI` client you pass to the model. The example below uses `retry_policies.retry_after()` to respect the server's requested delay and a backoff for responses without a delay.
 
 On the Responses websocket transport, `retry_policies.provider_suggested()` recognizes pre-response overload frames and code-less `server_error` frames as retry suggestions. This does not enable retries by itself: you still need `ModelRetrySettings`, and the normal replay-safety checks still apply. If any response event has already arrived, the SDK does not replay the request.
 
@@ -11242,6 +11246,8 @@ High-value session events include:
 -   `input_audio_timeout_triggered`
 -   `error`
 -   `raw_model_event`
+
+In v0.27.0 and later, [`tool_start`][agents.realtime.events.RealtimeToolStart] and [`tool_end`][agents.realtime.events.RealtimeToolEnd] expose optional `event.call_id`. Use this ID to match events within the same session when both events are present. Calls can share a tool name and arguments and finish in a different order; leave events without an ID unmatched instead of guessing. A rejected call can emit `tool_end` without `tool_start`, so an end event alone does not prove execution or success. When serializing events, copy `call_id` explicitly: `dataclasses.asdict()` and `dataclasses.astuple()` omit it.
 
 The most useful events for UI state are usually `history_added` and `history_updated`. They expose the session's local history as `RealtimeItem` objects, including user messages, assistant messages, and tool calls.
 
@@ -27168,6 +27174,10 @@ For the initial input, guardrails support two execution modes:
 
 - **Blocking execution** (`run_in_parallel=False`): The guardrail runs and completes *before* the agent starts. If the guardrail tripwire is triggered, the agent never executes, preventing token consumption and tool execution. This is ideal for cost optimization and when you want to avoid potential side effects from tool calls.
 
+An input guardrail can fail before it returns a verdict. For example, a service the guardrail calls might return HTTP 500. The runner can propagate the client's exception. Catching only `InputGuardrailTripwireTriggered` handles a rejection but misses this error.
+
+For a [streaming run](streaming.md#choose-what-to-show-users), handle errors around the `async for` loop over `result.stream_events()`. With a parallel guardrail, you can receive text before the check fails. Set `run_in_parallel=False` on a check that must pass before the main agent starts. The check itself can still fail.
+
 If you pass a [session](sessions/index.md) to the runner, it saves the user input by default even if an input guardrail rejects it. This applies in both modes, with or without streaming. A later run with the same session can send the rejected input to the model. To keep that input out of session history, check it in your app and call the runner only if the check passes.
 
 ### Input guardrails after a handoff
@@ -29359,7 +29369,7 @@ The runner then runs a loop:
     1. If the runner classifies the LLM's output as final output, the loop ends and we return the result.
     2. If the LLM requests a handoff, we update the current agent and input, and re-run the loop.
     3. If the LLM produces tool calls, we run those tool calls, append the results, and re-run the loop.
-3. If we exceed the `max_turns` passed, we raise a [`MaxTurnsExceeded`][agents.exceptions.MaxTurnsExceeded] exception. Pass `max_turns=None` to disable this turn limit.
+3. If another turn would exceed `max_turns`, the runner raises [`MaxTurnsExceeded`][agents.exceptions.MaxTurnsExceeded]. You can [inspect completed work](#inspect-completed-work-after-a-turn-limit) or pass `max_turns=None` to disable this limit.
 
 !!! note
 
@@ -29601,7 +29611,7 @@ There are four common ways to carry state into the next turn:
 
 | Strategy | Where state lives | Best for | What you pass on the next turn |
 | --- | --- | --- | --- |
-| `result.to_input_list()` | Your app memory | Small chat loops, full manual control, any provider | The list from `result.to_input_list()` plus the next user message |
+| `result.to_input_list()` | Your app memory | Small chat loops where you choose which history to send, with any provider | The list from `result.to_input_list()` plus the next user message |
 | `session` | Your storage plus the SDK | Persistent chat state, resumable runs, custom stores | The same `session` instance or another instance pointed at the same store |
 | `conversation_id` | OpenAI Conversations API | A named server-side conversation you want to share across workers or services | The same `conversation_id` plus only the new user turn |
 | `previous_response_id` | OpenAI Responses API | Lightweight server-managed continuation without creating a conversation resource | `result.last_response_id` plus only the new user turn |
@@ -29647,6 +29657,20 @@ async def main():
         print(result.final_output)
         # California
 ```
+
+Treat earlier tool calls as a record of what the agent requested. `to_input_list()` can preserve a function call's `id`. If the Responses API has stored that item, it can use the ID to retrieve the original call. Editing `arguments` in your local copy does not update the stored call.
+
+For example, suppose a tool displayed an order form with a quantity of one. The user changed the quantity to three and submitted the form. [Append the new information](https://developers.openai.com/api/docs/guides/keep-prefix-unchanged) as a user message. This example uses the `agent` and `result` from the run that displayed the form.
+
+```python
+from agents import Runner
+
+history = result.to_input_list()
+history.append({"role": "user", "content": "I changed the quantity to 3."})
+result = await Runner.run(agent, history)
+```
+
+With a [session](sessions/index.md), pass just the new message and the same session to the runner.
 
 #### Automatic conversation management with sessions
 
@@ -29840,6 +29864,29 @@ def run_worker(prompt):
 In an async worker, use `await run_batch(prompts)`. For streaming, finish reading the stream before the client closes.
 
 `RunConfig.model_provider` resolves model names. If you pass an `OpenAIResponsesModel` instance, create it inside the `async with` block and pass it the same client. The provider cannot replace the client on an existing model.
+
+### Inspect completed work after a turn limit
+
+A single model turn can request several tools. The tools can finish even if the agent runs out of turns before it can answer. Check which actions already took place before you retry. For example, a tool might have sent an email even though the agent never confirmed it.
+
+Catch `MaxTurnsExceeded` and inspect the [run details][agents.exceptions.RunErrorDetails] on `exc.run_data`. The `input` field holds the run input. The `new_items` list contains the items the runner collected, including tool calls and their results. This example uses your configured `agent` and collects the outputs in that list.
+
+```python
+from agents import MaxTurnsExceeded, Runner, ToolCallOutputItem
+
+try:
+    result = await Runner.run(agent, "Look up the order status.", max_turns=1)
+except MaxTurnsExceeded as exc:
+    if exc.run_data is None:
+        raise
+    tool_outputs = [
+        item.output for item in exc.run_data.new_items if isinstance(item, ToolCallOutputItem)
+    ]
+```
+
+For a [streaming run](streaming.md), catch the exception around the `async for` loop over `result.stream_events()`. You can also inspect `result.new_items` after the exception. If you use a [session](sessions/index.md), call `await session.get_items()` to read the history it saved. Avoid adding the same items to the session again.
+
+To return a fallback answer when the agent runs out of turns, use a [`"max_turns"` error handler](#error-handlers).
 
 ### Error handlers
 
@@ -30106,6 +30153,29 @@ To stream, you can call [`Runner.run_streamed()`][agents.run.Runner.run_streamed
 
 Keep consuming `result.stream_events()` until the async iterator finishes. A streaming run is not complete until the iterator ends, and post-processing such as session persistence, approval bookkeeping, or history compaction can finish after the last visible token arrives. When the loop exits, `result.is_complete` reflects the final run state.
 
+## Choose what to show users
+
+A `message_output_created` event means the agent finished one message. The agent can still call a tool and write another message. For example, it might draft a report, save it with a tool, then confirm the save. Both messages appear in the stream. In this example, only the confirmation is the [final output](results.md#final-output).
+
+If your UI needs only the final answer, wait for `result.stream_events()` to finish successfully and check for [pending approvals](#streaming-and-approvals) before reading `result.final_output`. For structured output, select the fields you want to display from the validated object. Text deltas can split a JSON field across events or contain parts of several fields.
+
+Keep SDK events on the server. Raw events can contain fragments of tool arguments, and run items can contain the full arguments or tool results. [Trace settings](tracing.md#sensitive-data) such as `trace_include_sensitive_data=False` leave the event stream unchanged. Even a text delta can repeat private data. Send only content your application has checked for the current user.
+
+For progress updates, build a separate message for the client. If the user can see that a tool ran, report its progress without sending its name, arguments, or output. The following example uses your configured `agent` and your application's async `send_to_client` function.
+
+```python
+from agents import Runner
+
+result = Runner.run_streamed(agent, input="Check the order status.")
+async for event in result.stream_events():
+    if event.type == "run_item_stream_event" and event.name == "tool_output":
+        await send_to_client({"status": "Tool result received"})
+```
+
+If the client disconnects, [stop the run and wait for cleanup](#stop-when-your-event-consumer-exits-early).
+
+To report progress *while* a function tool runs, pass a callback or queue in [local context](context.md#local-context). Have the tool publish updates there and return a single result to the agent. The runner does not turn changes to local context or values yielded by a generator into stream events.
+
 ## Raw response events
 
 [`RawResponsesStreamEvent`][agents.stream_events.RawResponsesStreamEvent] objects wrap raw events passed directly from the LLM. Each object's `data` field contains an OpenAI Responses API event with a type such as `response.created` or `response.output_text.delta`. These events are useful if you want to stream response messages to the user as soon as they are generated.
@@ -30172,7 +30242,7 @@ If you are manually continuing from [`result.to_input_list(mode="normalized")`][
 
 The background run and the event consumer have separate lifetimes. If your application breaks out of the `async for` loop over events, raises an exception while handling an event, or cancels the consumer while it is handling an event, the run can continue making model and tool calls. Closing the event iterator with `aclose()` alone waits for the run to finish; it does not request cancellation. Cancellation while the consumer is awaiting the next event does request cancellation of the run, so do not rely on where cancellation happens to stop unwanted work.
 
-When one consumer owns the run, explicitly cancel on early exit and wait for cleanup. In this example, `agent` is your agent and `forward(event)` is your application's asynchronous event handler:
+When one consumer owns the run, explicitly cancel on early exit and wait for cleanup. In this example, `agent` is your agent and `handle_event(event)` processes each event on the server.
 
 ```python
 from agents import Runner
@@ -30182,7 +30252,7 @@ events = result.stream_events()
 exhausted = False
 try:
     async for event in events:
-        await forward(event)
+        await handle_event(event)
     else:
         exhausted = True
 finally:
@@ -30226,7 +30296,7 @@ When you use hosted tool search, `tool_search_called` is emitted when the model 
 
 With Programmatic Tool Calling, `tool_called` is emitted for the generated `program` and for ordinary program-owned child tool calls. `tool_output` is emitted for child tool outputs and for the `program_output` that matches the generated `program`. Program-owned hosted MCP `mcp_approval_request` and `mcp_list_tools` items are exceptions: they are emitted as `mcp_approval_requested` and `mcp_list_tools`, wrapping [`MCPApprovalRequestItem`][agents.items.MCPApprovalRequestItem] and [`MCPListToolsItem`][agents.items.MCPListToolsItem], respectively. Inspect the raw item's `type` to distinguish the remaining items; program-owned child calls also carry a `caller` whose type is `program` and whose caller ID identifies the parent program.
 
-For example, this will ignore raw events and stream updates to the user.
+This example prints run items and agent changes to the local console for debugging. It skips raw events but still prints tool results and intermediate messages.
 
 ```python
 import asyncio
@@ -31998,9 +32068,9 @@ In addition, you can set up [custom trace processors](#custom-tracing-processors
 
 ## Long-running workers and immediate exports
 
-The default [`BatchTraceProcessor`][agents.tracing.processors.BatchTraceProcessor] exports traces in the background every few seconds, or sooner when the in-memory queue reaches its size trigger, and also performs a final flush when the process exits. In long-running workers such as Celery, RQ, Dramatiq, or FastAPI background tasks, this means traces are usually exported automatically without any extra code, but they may not appear in the Traces dashboard immediately after each job finishes.
+The default [`BatchTraceProcessor`][agents.tracing.processors.BatchTraceProcessor] queues a trace when it starts and each span when it ends. It exports batches every few seconds, sooner if the queue reaches its size threshold, and makes a final attempt on normal process exit. A trace can appear in the [Traces dashboard](https://platform.openai.com/traces) before its last span arrives.
 
-If you need an immediate delivery guarantee at the end of a unit of work, call [`flush_traces()`][agents.tracing.flush_traces] after the trace context exits.
+In a long-running worker, you can usually rely on background export. To send buffered data at the end of a job, call [`flush_traces()`][agents.tracing.flush_traces] after the `trace()` block exits. Flushing while an agent is still running leaves its unfinished spans for a later batch.
 
 ```python
 from agents import Runner, flush_traces, trace
@@ -32037,7 +32107,9 @@ async def run(prompt: str, background_tasks: BackgroundTasks):
     return {"status": "queued"}
 ```
 
-[`flush_traces()`][agents.tracing.flush_traces] blocks until currently buffered traces and spans are exported, so call it after `trace()` closes to avoid flushing a partially built trace. You can skip this call when the default export latency is acceptable.
+With the default processor, `flush_traces()` blocks until the export attempts finish. If the exporter exhausts its retries, it logs an error and drops the batch. The call can return normally even when delivery fails.
+
+If a span is missing, check the SDK logs for export errors or a full queue. An HTTP `204 No Content` response from `/v1/traces/ingest` means the service accepted that batch. The dashboard may take longer to display it. To check whether a tool succeeded, inspect the [tool result](results.md#input-next-turn-history-and-new-items) or the exception from the run.
 
 Disabling tracing prevents the default provider from creating new traces and spans, but it does not discard data that its processors already buffered. [`flush_traces()`][agents.tracing.flush_traces] continues to flush that buffered data after tracing has been disabled through `set_tracing_disabled(True)` or `OPENAI_AGENTS_DISABLE_TRACING=1`.
 
