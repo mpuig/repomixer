@@ -10767,6 +10767,10 @@ english_agent = Agent(
 )
 ```
 
+For [background mode](https://developers.openai.com/api/docs/guides/background), use the Responses API directly. `OpenAIResponsesModel` forwards `extra_args={"background": True}`, but `Runner.run()` doesn't poll for completion. If the API returns `queued` or `in_progress`, the run can return an empty `final_output` while the request is still running.
+
+If you already started a background response and the run returned [`result.last_response_id`][agents.result.RunResultBase.last_response_id], check the response status before submitting another request. With the same `AsyncOpenAI` client, call `await client.responses.retrieve(result.last_response_id)`. Retrieving the response doesn't resume the agent run.
+
 ## Model-call timeouts
 
 Set [`ModelSettings.timeout`][agents.model_settings.ModelSettings.timeout] to a positive number of seconds to bound each model-call attempt. The timeout applies to streaming and non-streaming calls and covers the complete attempt, including transport waits. It does not limit the full agent run, function-tool execution, or retry backoff.
@@ -15027,7 +15031,7 @@ memory = Memory(
 
 Use `extra_prompt` to tell the memory generator which signals matter most for your use case, such as customer and company details for a GTM agent.
 
-If recent raw memories exceed `max_raw_memories_for_consolidation` (defaults to 256), Phase 2 keeps only memories from the newest conversations and removes older ones. Recency is based on the last time the conversation is updated. This forgetting mechanism helps memories reflect the newest environment.
+For each memory layout, Phase 2 selects raw memories from the most recently updated conversations. `max_raw_memories_for_consolidation` limits how many raw memories Phase 2 includes in `raw_memories.md` (256 by default). This limit doesn't delete individual raw memory files or conversation summaries.
 
 ## Multi-turn conversations
 
@@ -15588,15 +15592,24 @@ HKDF does not make a weak master key resistant to password guessing. The session
 
 ## Automatic expiration
 
-When items exceed the TTL, they are automatically skipped during retrieval:
+Each item expires separately. `session.get_items()` skips expired items without deleting them from the underlying store.
+
+If a run pauses for approval, the function call can expire before its result. The next run can then send the result without the call, and the Responses API can reject the request with HTTP 400. The tool may already have run. Check the outcome before retrying the action.
+
+If your app can [limit the history it sends](index.md#limiting-retrieved-history), set a positive item limit on each new run. With the default history handling, the runner then omits function results that have no matching call in that history. This example uses up to 20 unexpired items from an open encrypted `session`.
 
 ```python
-# Items older than TTL are silently ignored
-items = await session.get_items()  # Only returns non-expired items
+from agents import RunConfig, Runner, SessionSettings
 
-# Expired items don't affect session behavior
-result = await Runner.run(agent, "Continue conversation", session=session)
+result = await Runner.run(
+    agent,
+    "Continue the conversation",
+    session=session,
+    run_config=RunConfig(session_settings=SessionSettings(limit=20)),
+)
 ```
+
+A limit can split a turn or leave out earlier context. If you set `session_input_callback`, the runner skips this check. Your callback must decide how to handle results without a matching call.
 
 ## API reference
 
@@ -15775,6 +15788,51 @@ pipeline = VoicePipeline(workflow=workflow)
 ```
 
 The workflow forwards the same context object to every agent run that it starts, including later transcription turns. Tools and lifecycle hooks receive it through [`RunContextWrapper.context`][agents.run_context.RunContextWrapper.context]. The context remains local to your application and is not sent to the model. See [Context management](../context.md) for typing and lifecycle guidance.
+
+### Speak a direct tool answer
+
+[`SingleAgentVoiceWorkflow`][agents.voice.workflow.SingleAgentVoiceWorkflow] sends streamed model text to the speech model. If `tool_use_behavior="stop_on_first_tool"` ends the run with only a tool result, the workflow stays silent. Keep the default `"run_llm_again"` to let the model write a reply.
+
+To skip the second model call, implement [`VoiceWorkflowBase`][agents.voice.workflow.VoiceWorkflowBase] and yield the text you want the user to hear. Tool results can include internal details, so choose which results to read aloud.
+
+This workflow answers questions about the help desk's hours. It waits for the run to finish, saves the conversation history, and reads only the hours aloud.
+
+```python
+from collections.abc import AsyncIterator
+
+from agents import Agent, ModelSettings, Runner
+from agents.decorators import tool
+from agents.voice import VoicePipeline, VoiceWorkflowBase
+
+HOURS_ANSWER = "The desk closes at six."
+
+
+@tool
+def lookup_hours() -> str:
+    """Return the help desk hours."""
+    return HOURS_ANSWER
+
+
+class HoursWorkflow(VoiceWorkflowBase):
+    def __init__(self):
+        self.agent = Agent(
+            name="Help desk",
+            tools=[lookup_hours],
+            model_settings=ModelSettings(tool_choice="required"),
+            tool_use_behavior="stop_on_first_tool",
+        )
+        self.history = []
+
+    async def run(self, transcription: str) -> AsyncIterator[str]:
+        self.history.append({"role": "user", "content": transcription})
+        result = await Runner.run(self.agent, self.history)
+        self.history = result.to_input_list()
+        if result.final_output == HOURS_ANSWER:
+            yield result.final_output
+
+
+pipeline = VoicePipeline(workflow=HoursWorkflow())
+```
 
 ### Configure OpenAI speech models
 
@@ -28289,6 +28347,10 @@ For every tool call, the MCP server must validate the credential and check wheth
 
 When an MCP result uses its content blocks, the SDK forwards text content as text output and maps image content to image-type entries in the tool output. For other MCP content block types, including audio and resource blocks, the SDK forwards a text output whose value is the block's valid JSON serialization. Responses that contain multiple content blocks are forwarded as a list of output items. If `use_structured_content=True` selects a non-empty, non-error `structuredContent` payload, that structured payload takes precedence over these content blocks. Missing or empty structured content falls back to the content blocks.
 
+In a `custom_data_extractor` callback, use `context.tool_output` to inspect the result the SDK selected. For example, if the SDK selects the array `["sale", "clearance"]`, this field contains the array as a JSON string. If the SDK uses the content blocks instead, this field contains the converted blocks.
+
+`context.structured_content` holds a read-only copy of a JSON object. For arrays, scalars, and missing values, it is `None`.
+
 ## 3. HTTP with SSE MCP servers
 
 !!! warning
@@ -28564,9 +28626,11 @@ In the Python SDK, two orchestration patterns come up most often:
 | Pattern | How it works | Best when |
 | --- | --- | --- |
 | Agents as tools | A manager agent keeps control of the conversation and calls specialist agents through `Agent.as_tool()`. | You want one agent to own the final answer, combine outputs from multiple specialists, or enforce shared SDK guardrails in one place. |
-| Handoffs | A triage agent routes the conversation to a specialist, and that specialist becomes the active agent for the rest of the turn. | You want the specialist to respond directly, keep prompts focused, or have the handoff switch the active instructions without requiring the manager to narrate the result. |
+| Handoffs | A triage agent routes the conversation to a specialist, and that specialist stays active until another handoff or the end of the run. | You want the specialist to respond directly, keep prompts focused, or have the handoff switch the active instructions without requiring the manager to narrate the result. |
 
-Use **agents as tools** when a specialist should help with a bounded subtask but should not take over the user-facing conversation. Use **handoffs** when routing itself is part of the workflow and you want the chosen specialist to own the remainder of the current turn.
+Use **agents as tools** when a specialist should help with a bounded subtask but should not take over the user-facing conversation. Use **handoffs** when routing itself is part of the workflow and you want to transfer control of the conversation to the chosen specialist.
+
+A handoff does not automatically return control to the previous agent. To return control in the same run, register a handoff back and instruct the specialist to request it before producing final output. The [customer service example](https://github.com/openai/openai-agents-python/blob/main/examples/customer_service/main.py) registers return handoffs with `handoffs.append(...)`. Registration makes the handoff available; the model still decides whether to request it. Once an agent produces [final output](running_agents.md#the-agent-loop), the run ends.
 
 You can also combine the two. A triage agent might hand off to a specialist, and that specialist can still call other agents as tools for narrow subtasks.
 
@@ -29124,11 +29188,15 @@ Most applications only need a few result properties or helpers:
 
 ## Final output
 
-The [`final_output`][agents.result.RunResultBase.final_output] property contains the final output of the last agent that ran. This is either:
+The [`final_output`][agents.result.RunResultBase.final_output] property contains the final output of the last agent that ran. Its value can be:
 
 -   a `str`, if the last agent did not have an `output_type` defined
--   an object of type `last_agent.output_type`, if the last agent had an output type defined
+-   an object of type `last_agent.output_type`, if the model produced the final answer and the last agent had an output type defined
 -   `None`, if the run stopped before a final output was produced, for example because it paused on an approval interruption
+
+If [tool use behavior](agents.md#tool-use-behavior) ends the run with a tool result, for example with `stop_on_first_tool`, the SDK skips the model step that parses the answer using `output_type`. For a custom `output_type`, validate the tool result yourself before treating `final_output` as that type.
+
+Output guardrails run before the run finishes. If an output guardrail expects a Pydantic model, have the tool return a validated model instance. Check the output type in the guardrail before reading model fields, because tool errors can produce a string instead. `final_output_as()` does not parse or convert the value.
 
 !!! note
 
