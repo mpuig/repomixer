@@ -26585,6 +26585,8 @@ Typical hook timing:
 - `on_tool_start` / `on_tool_end`: around each local tool invocation. For function tools, the hook `context` is typically a `ToolContext`, so you can inspect tool-call metadata such as `tool_call_id`.
 -   `on_handoff`: when control moves from one agent to another.
 
+`AgentHooks.on_handoff` runs on the agent handing off control. Its `agent` parameter is the receiving agent, and `source` is the sending agent that owns the hooks. For example, when Triage hands off to Billing, the SDK calls Triage's hook with `agent=Billing` and `source=Triage`.
+
 Use `RunHooks` when you want a single observer for the whole workflow, and `AgentHooks` when you want lifecycle callbacks scoped to a specific agent.
 
 ```python
@@ -27182,7 +27184,7 @@ When an LLM is called, the **only** data it can see is from the conversation his
 
 1. You can add it to the Agent `instructions`. This is also known as a "system prompt" or "developer message". System prompts can be static strings, or they can be dynamic functions that receive the context and output a string. This is a common tactic for information that is always useful (for example, the user's name or the current date).
 2. Add it to the `input` when calling the `Runner.run` functions. This is similar to the `instructions` tactic, but allows you to have messages that are lower in the [chain of command](https://cdn.openai.com/spec/model-spec-2024-05-08.html#follow-the-chain-of-command).
-3. Expose it through `FunctionTool` instances. This is useful for _on-demand_ context - the LLM decides when it needs some data, and can call the tool to fetch that data.
+3. Let the model call a `FunctionTool` to fetch data _on demand_. To [return a local image](tools.md#returning-images-or-files-from-function-tools) without hosting it publicly, set `ToolOutputImage.image_url` to a Base64 data URL. The SDK sends the image to the Responses API with the tool result.
 4. Use retrieval or web search. These are special tools that are able to fetch relevant data from files or databases (retrieval), or from the web (web search). This is useful for "grounding" the response in relevant contextual data.
 
 ================
@@ -29177,7 +29179,7 @@ Most applications only need a few result properties or helpers:
 
 | If you need... | Use |
 | --- | --- |
-| The final answer to show the user | `final_output` |
+| The final output of one run | `final_output` |
 | A replay-ready next-turn input list with the full local transcript | `to_input_list()` |
 | Rich run items with agent, tool, handoff, and approval metadata | `new_items` |
 | The agent that should usually handle the next user turn | `last_agent` |
@@ -29202,7 +29204,61 @@ Output guardrails run before the run finishes. If an output guardrail expects a 
 
     `final_output` is typed as `Any`. Handoffs can change which agent finishes the run, so the SDK cannot statically know the full set of possible output types.
 
-In streaming mode, `final_output` stays `None` until the stream has finished processing. See [Streaming](streaming.md) for the event-by-event flow.
+For a streamed run, finish consuming `stream_events()` and check for pending approvals before you read `final_output`. See [Choose what to show users](streaming.md#choose-what-to-show-users).
+
+## Choose which messages to show in chat
+
+One user question can start several runs. A router might return `math` to select a tutor. The tutor answers the question in a second run. Each run has its own `final_output`. Neither the `assistant` role nor a message's `phase` tells you which output belongs in chat.
+
+Keep the visible chat in your app. In this example, the two runs share a [server-managed conversation](running_agents.md#server-managed-conversations). The tutor already has the question and the routing decision in its history, so the second run sends only a new instruction.
+
+```python
+import asyncio
+
+from openai import AsyncOpenAI
+
+from agents import Agent, Runner
+
+router = Agent(
+    name="Router",
+    instructions="Choose a tutor for the latest question. Reply with only 'math' or 'writing'.",
+)
+tutors = {
+    "math": Agent(name="Math tutor", instructions="Explain the calculation."),
+    "writing": Agent(name="Writing tutor", instructions="Help the user improve their prose."),
+}
+
+
+async def main():
+    async with AsyncOpenAI() as client:
+        conversation = await client.conversations.create()
+
+    question = "How many minutes are in two hours?"
+    route = await Runner.run(router, question, conversation_id=conversation.id)
+    tutor = tutors.get(route.final_output)
+    if tutor is None:
+        raise ValueError("Expected a tutor name")
+
+    answer = await Runner.run(
+        tutor,
+        [{"role": "developer", "content": "Answer the latest user question."}],
+        conversation_id=conversation.id,
+    )
+    if not isinstance(answer.final_output, str):
+        raise ValueError("Expected a text answer")
+
+    visible_chat = [
+        {"role": "user", "content": question},
+        {"role": "assistant", "content": answer.final_output},
+    ]
+    print(visible_chat)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Save the question and the tutor's answer from `visible_chat` in your app. Load those messages when the user reopens the chat. For the next turn, reuse the conversation ID and send only the new question. Sending `to_input_list()` would repeat items the server already has.
 
 ## Input, next-turn history, and new items
 
@@ -29865,9 +29921,14 @@ from agents.run import CallModelData, ModelInputData
 
 
 def drop_old_messages(data: CallModelData[None]) -> ModelInputData:
-    # Keep only the last 5 items and preserve existing instructions.
-    trimmed = data.model_data.input[-5:]
-    return ModelInputData(input=trimmed, instructions=data.model_data.instructions)
+    # Trim only histories made of user and assistant messages.
+    items = data.model_data.input
+    if all(
+        item.get("type") in (None, "message") and item.get("role") in ("user", "assistant")
+        for item in items
+    ):
+        items = items[-5:]
+    return ModelInputData(input=items, instructions=data.model_data.instructions)
 
 
 agent = Agent(name="Assistant", instructions="Answer concisely.")
@@ -29877,6 +29938,8 @@ result = Runner.run_sync(
     run_config=RunConfig(call_model_input_filter=drop_old_messages),
 )
 ```
+
+The example leaves histories with other item types unchanged. Slicing a history that contains tool calls and outputs can keep an output while dropping its call. When filtering those histories, keep each call with its output and preserve any [required reasoning items](https://developers.openai.com/api/docs/guides/reasoning#keeping-reasoning-items-in-context).
 
 The runner passes a copy of the prepared input list to the hook, so you can trim, replace, or reorder it without mutating the caller's original list in place.
 
@@ -30225,6 +30288,8 @@ Keep consuming `result.stream_events()` until the async iterator finishes. A str
 
 A `message_output_created` event means the agent finished one message. The agent can still call a tool and write another message. For example, it might draft a report, save it with a tool, then confirm the save. Both messages appear in the stream. In this example, only the confirmation is the [final output](results.md#final-output).
 
+In a single run with a handoff, you can receive text from the first agent and then from the specialist. If your app runs a router and a specialist separately, each run can have its own final output. [Choose which messages to show in chat](results.md#choose-which-messages-to-show-in-chat) before you send them to the client.
+
 If your UI needs only the final answer, wait for `result.stream_events()` to finish successfully and check for [pending approvals](#streaming-and-approvals) before reading `result.final_output`. For structured output, select the fields you want to display from the validated object. Text deltas can split a JSON field across events or contain parts of several fields.
 
 Keep SDK events on the server. Raw events can contain fragments of tool arguments, and run items can contain the full arguments or tool results. [Trace settings](tracing.md#sensitive-data) such as `trace_include_sensitive_data=False` leave the event stream unchanged. Even a text delta can repeat private data. Send only content your application has checked for the current user.
@@ -30246,11 +30311,11 @@ To report progress *while* a function tool runs, pass a callback or queue in [lo
 
 ## Raw response events
 
-[`RawResponsesStreamEvent`][agents.stream_events.RawResponsesStreamEvent] objects wrap raw events passed directly from the LLM. Each object's `data` field contains an OpenAI Responses API event with a type such as `response.created` or `response.output_text.delta`. These events are useful if you want to stream response messages to the user as soon as they are generated.
+[`RawResponsesStreamEvent`][agents.stream_events.RawResponsesStreamEvent] objects wrap raw events from the model. Each object's `data` field contains an OpenAI Responses API event with a type such as `response.created` or `response.output_text.delta`. A text delta is a fragment of a message. It can arrive before the agent calls a tool or hands off to another agent.
 
 Computer-tool raw events keep the same preview-vs-GA distinction as stored results. Preview flows stream `computer_call` items with one `action`, while `gpt-5.5` can stream `computer_call` items with batched `actions[]`. The higher-level [`RunItemStreamEvent`][agents.stream_events.RunItemStreamEvent] surface does not add a special computer-only event name for this: both shapes still surface as `tool_called`, and the screenshot result comes back as `tool_output` wrapping a `computer_call_output` item.
 
-For example, this will output the text generated by the LLM token-by-token.
+This example prints every text delta to a local terminal, including any intermediate messages.
 
 ```python
 import asyncio
@@ -31591,6 +31656,14 @@ For `city="Tokyo"`, the model receives `sunny in Tokyo`. If the wrapper opens a 
 
 The async wrapper runs on the event loop. Move blocking work off the event loop with `asyncio.to_thread` if it's safe to run in a worker thread.
 
+### Save a booking in the background
+
+The [agent loop](running_agents.md#the-agent-loop) waits for an async function tool to finish. To confirm a meeting before the database write completes, move the write to a worker. The tool waits for the calendar to confirm the booking, then submits a save job to a durable queue.
+
+In the [background booking example](https://github.com/openai/openai-agents-python/blob/main/examples/agent_patterns/background_booking.py), the queue accepts the job but the tool times out waiting for a reply. The tool still reports the confirmed booking. The application keeps the original event pending and retries only the save job. The worker uses the calendar ID and event ID as a unique database key. Both deliveries update the same row.
+
+A unique database key cannot prevent a second calendar event. Save one request ID and the approved booking details before calling the calendar. Reuse that ID for retries of the same booking. If the calendar cannot guarantee at most one event per request ID, [reconcile the outcome before retrying](human_in_the_loop.md#recovering-after-a-crash).
+
 ### Returning images or files from function tools
 
 In addition to returning text outputs, you can return one or many images or files as the output of a function tool. To do so, you can return any of:
@@ -31769,6 +31842,16 @@ def get_user_profile(user_id: str) -> str:
 
 If you are manually creating a `FunctionTool` object, then you must handle errors inside the `on_invoke_tool` function.
 
+### Preserve citations from a LangChain runnable
+
+Wrap the LangChain runnable that produces your answer and citations in one function tool. The [LangChain citations example](https://github.com/openai/openai-agents-python/blob/main/examples/agent_patterns/langchain_citations.py) passes the original question through [local context](context.md#local-context). The agent requires the retrieval tool. [`tool_use_behavior="stop_on_first_tool"`](agents.md#tool-use-behavior) returns the result without another model call.
+
+To use your chain, call `await ask(Search(question, rag_chain.astream, on_text), model)`. The tool forwards each new piece of answer text from [`astream`](https://reference.langchain.com/python/langchain-core/runnables/base/Runnable/astream) to the `on_text` preview callback. If the runnable returns one complete result, the callback receives the whole answer at once. [`Runner.run_streamed()`](streaming.md#choose-what-to-show-users) does not stream text from inside a function tool.
+
+The tool sets `failure_error_function=None` so retrieval errors reach the application before it parses the result. Show the final answer only after the run succeeds and the response matches your citation schema. Discard the preview if either step fails. A schema check cannot tell you whether a cited page supports the answer.
+
+If the runnable needs conversation history, pass that history in the runnable's input. An SDK [session](sessions/index.md) manages history for the agent. The example sends only the current question to the runnable.
+
 ## Agents as tools
 
 In some workflows, you may want a central agent to orchestrate a network of specialized agents, instead of handing off control. You can do this by modeling agents as tools.
@@ -31873,32 +31956,55 @@ See `examples/agent_patterns/agents_as_tools_structured.py` for a complete runna
 
 ### Custom output extraction
 
-In certain cases, you might want to modify the output of the tool-agents before returning it to the central agent. This may be useful if you want to:
+Pass `custom_output_extractor` to `Agent.as_tool()` to choose what the manager receives. Your async function takes the nested run result and returns a string as the tool output.
 
--   Extract a specific piece of information (e.g., a JSON payload) from the sub-agent's chat history.
--   Convert or reformat the agent’s final answer (e.g., transform Markdown into plain text or CSV).
--   Validate the output or provide a fallback value when the agent’s response is missing or malformed.
+The weather agent below calls a tool that returns a dictionary. [`ToolCallOutputItem.output`][agents.items.ToolCallOutputItem] holds the original value the tool returned.
 
-You can do this by supplying the `custom_output_extractor` argument to the `as_tool` method:
+The extractor checks tool results from newest to oldest. It returns the first JSON object it finds, whether the tool supplied a dictionary or JSON text. It skips malformed text, lists and values it cannot encode as JSON. If it finds no matching object, it returns `"{}"`.
 
 ```python
-async def extract_json_payload(run_result: RunResult) -> str:
-    # Scan the agent’s outputs in reverse order until we find a JSON-like message from a tool call.
+import json
+
+from agents import Agent, RunResult, RunResultStreaming, ToolCallOutputItem
+from agents.decorators import tool
+
+
+@tool
+def get_forecast(city: str) -> dict[str, str]:
+    """Return a sample forecast for a city."""
+    return {"city": city, "forecast": "sunny"}
+
+
+async def extract_json_payload(run_result: RunResult | RunResultStreaming) -> str:
     for item in reversed(run_result.new_items):
-        if isinstance(item, ToolCallOutputItem) and item.output.strip().startswith("{"):
-            return item.output.strip()
-    # Fallback to an empty JSON object if nothing was found
+        if not isinstance(item, ToolCallOutputItem):
+            continue
+        value = item.output
+        try:
+            if isinstance(value, str):
+                value = json.loads(value)
+            if isinstance(value, dict):
+                return json.dumps(value, allow_nan=False)
+        except (TypeError, ValueError):
+            continue
     return "{}"
 
 
+data_agent = Agent(
+    name="Weather agent",
+    instructions="Call get_forecast for the requested city.",
+    tools=[get_forecast],
+)
 json_tool = data_agent.as_tool(
-    tool_name="get_data_json",
-    tool_description="Run the data agent and return only its JSON payload",
+    tool_name="get_forecast_json",
+    tool_description="Return the forecast for a city as a JSON object.",
     custom_output_extractor=extract_json_payload,
 )
 ```
 
-Inside a custom extractor, the nested [`RunResult`][agents.result.RunResult] also exposes [`agent_tool_invocation`][agents.result.RunResultBase.agent_tool_invocation], which is useful when you need the outer tool name, call ID, or raw arguments while post-processing the nested result. See the [Results guide](results.md#agent-as-tool-metadata).
+Add `json_tool` to the manager's `tools` list. Here, `get_forecast` is the only tool in the nested run. If several tools return objects, use `call_id` to match each result to its [`ToolCallItem`][agents.items.ToolCallItem]. Check `tool_name` and validate the fields your application needs before sharing the data.
+
+For the outer tool's name, call ID or raw arguments, read [`agent_tool_invocation`][agents.result.RunResultBase.agent_tool_invocation] on the nested run result. See the [Results guide](results.md#agent-as-tool-metadata).
 
 ### Streaming nested agent runs
 
@@ -32212,9 +32318,29 @@ The current trace is tracked via a Python [`contextvar`](https://docs.python.org
 
 ## Creating spans
 
-You can use the various [`*_span()`][agents.tracing.create] methods to create a span. In general, you don't need to manually create spans. A [`custom_span()`][agents.tracing.custom_span] function is available for tracking custom span information.
+By default, [span helpers][agents.tracing.create] add spans to the active trace. Within a trace, the SDK nests new spans under the current span. It tracks the current span with a Python [`ContextVar`](https://docs.python.org/3/library/contextvars.html).
 
-Spans are automatically part of the current trace, and are nested under the nearest current span, which is tracked via a Python [`contextvar`](https://docs.python.org/3/library/contextvars.html).
+If no trace is active and you omit `parent`, the SDK skips the span you create with [`custom_span()`][agents.tracing.custom_span]. A run inside that span can produce an empty trace.
+
+To record both the custom span and the run, start the trace **before** you call `custom_span()`. If a trace is already active, create the span inside it.
+
+```python
+from agents import Agent, RunConfig, Runner, custom_span, trace
+
+
+async def run_with_span(agent: Agent, prompt: str):
+    with trace("Support workflow"):
+        with custom_span("Answer question"):
+            return await Runner.run(
+                agent,
+                prompt,
+                run_config=RunConfig(trace_include_sensitive_data=False),
+            )
+```
+
+This example turns off [sensitive data capture](#sensitive-data) for the run. The SDK still records the custom span's name and any data you pass to `custom_span()`.
+
+The runner uses the active trace's key. If you use a separate tracing key, pass it to `trace()` with `tracing={"api_key": tracing_key}`.
 
 ## Sensitive data
 
