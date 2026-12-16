@@ -428,6 +428,246 @@ Thanks for checking out ADK Go 2.0! We look forward to your
 [feedback](https://github.com/google/adk-go/issues/new).
 
 ================
+File: docs/2.0/adk-java.md
+================
+# ADK Java 2.0 release
+
+ADK Java 2.0 introduces powerful tools for building sophisticated AI agents,
+and helps you structure agents to execute challenging tasks with more control,
+predictability, and reliability. ADK Java 2.0 is built on the same RxJava-based
+stack as ADK Java 1.x, and includes the following key features:
+
+-   [**Graph-based workflows**](/graphs/#java): Build workflows that connect
+    agents, tools, and your own Java functions, with routing, parallel
+    branches, loops, retries, and human input.
+
+-   [**Dynamic workflows**](/graphs/dynamic/#java):
+    Use code-based logic for building more complex workflows including
+    iterative loops and complex decision-based branching, by calling
+    `Context.runNode` from a node.
+
+-   [**Collaborative workflows**](/workflows/collaboration/#java):
+    Build complex agent architectures with coordinator agents and multiple
+    subagents working together, by setting a subagent's mode with
+    `LlmAgent.Builder.mode(...)` to `AgentMode.TASK` or
+    `AgentMode.SINGLE_TURN`.
+
+!!! tip "ADK Java v2.0.0 GA release"
+
+    ADK Java 2.0 was released for general availability as of
+    December 14, 2026.
+
+For an overview of ADK 2.0 across all supported languages, see the
+[ADK 2.0 release page](/2.0/).
+
+## Adopting workflows
+
+Workflows run on the same `App`, runners, and web server as agents. Workflows
+run through the same `Runner`, and `runAsync` still returns a
+`Flowable<Event>`. To use a workflow as the entry point of your app, pass it to
+`App` as `rootNode` instead of `rootAgent`:
+
+```java
+// Agent-rooted app, unchanged from 1.x.
+App agentApp = App.builder().name("assistant").rootAgent(assistant).build();
+
+// Workflow-rooted app: pass the workflow as rootNode.
+Workflow pipeline =
+    Workflow.builder()
+        .name("pipeline")
+        // Nodes can be LlmAgents, FunctionNodes, tools via ToolNodes.asNode(), or nested workflows.
+        .edges(g -> g.fromStart().chain(triageAgent, lookupOrder, replyAgent))
+        .build();
+App workflowApp = App.builder().name("pipeline").rootNode(pipeline).build();
+
+// Both run the same way: via runAsync or the web server.
+Runner runner = Runner.builder().app(workflowApp).build();
+```
+
+An `LlmAgent` can also serve as the root node
+(`App.builder().name("assistant").rootNode(assistant).build()`), and any agent
+tree whose agents set a mode must be rooted this way or placed inside a workflow.
+
+## ADK Java 1.x compatibility with 2.x
+
+ADK Java 2.0 is designed to be compatible with agents developed with ADK Java
+1.x releases. Agent-rooted apps, such as those built with
+`App.builder().name(...).rootAgent(agent)` or `new InMemoryRunner(agent)`, run
+unchanged on 2.0. The breaking changes are limited to defaults that this
+release tightens for security: file URIs, code execution, agent configs, and
+the dev server.
+
+!!! warning "Breaking changes: ADK Java 1.x to 2.0 incompatibilities"
+
+    There are several known incompatibilities and breaking changes introduced
+    with ADK Java v2.0.0. Before upgrading, review these changes and take
+    mitigation steps, if necessary.
+
+### File URIs: blocked by default
+
+File URIs from callers and remote agents no longer reach the model by default.
+File parts with URIs in a caller's new message, in live content, or from an
+A2A peer now become text placeholders. References to the session's own
+artifacts remain allowed.
+
+**Migration action:** To allow trusted locations, call
+`fileUriPolicy(FileUriPolicy.allowPrefixes("gs://my-bucket/"))` on
+`App.Builder`, `Runner.Builder`, `AgentExecutorConfig.Builder`, or
+`RemoteA2AAgent.Builder`. To restore the previous behavior for `gs`, `http`,
+and `https` URIs and Gemini Files API names, use
+`FileUriPolicy.allowStandardUris()` only when every caller and remote
+agent is trusted with the agent's own credentials:
+
+```java
+App app =
+    App.builder()
+        .name("assistant")
+        .rootAgent(assistant)
+        .fileUriPolicy(FileUriPolicy.allowPrefixes("gs://my-bucket/"))
+        .build();
+```
+
+### Code execution: `ContainerCodeExecutor` strict sandbox
+
+`ContainerCodeExecutor` now runs each execution in a fresh, hardened container
+by default. The container has no network access, a read-only root filesystem
+with a 64 MiB `/tmp`, 512 MiB of memory, a limit of 128 processes, a 60-second
+timeout, and all Linux capabilities dropped. In ADK Java 1.x, executions shared
+one unrestricted container.
+
+**Migration action:** If your code needs network access, call
+`setNetworkEnabled(true)`. To restore the previous shared, unrestricted
+container for trusted code only, call `setStrictSandbox(false)`, which disables
+sandbox isolation and resource limits. Note that `setNetworkEnabled(true)`
+allows executed code to reach network endpoints, including cloud metadata
+services.
+
+### Agent configs: `config_path` confined to the agent directory
+
+In YAML agent configs, `config_path` values for `AgentTool` and `sub_agents`
+now reject:
+
+*   Absolute paths, including paths inside the agent directory.
+*   Relative paths that escape the parent directory.
+*   Symlinks whose target resolves outside the parent directory, such as Bazel
+    runfiles trees.
+
+In ADK Java 1.x, in-bounds absolute paths and escaping symlinks loaded without
+a warning. In-bounds symlinked config files now also resolve nested relative
+`config_path` values from the symlink target's canonical directory.
+
+**Migration action:** Replace absolute `config_path` values with paths relative
+to the parent config. Keep referenced YAML files, and any symlink targets,
+inside the agent directory.
+
+### Dev server: source directory and state defaults
+
+The dev server applies two stricter defaults:
+
+*   **Compiled agent loading:** `adk.agents.confine-to-source-dir` now defaults
+    to `true`, so `CompiledAgentLoader` skips compiled class directories whose
+    real path is outside `source-dir`, including symlinks and out-of-tree
+    build output directories.
+*   **Scoped state:** HTTP clients can no longer set `app:` or `user:` state.
+
+**Migration action:** To load compiled agents from outside `source-dir` in a
+trusted development environment, set
+`adk.agents.confine-to-source-dir=false`. Set `app:` and `user:` state from
+agent, tool, or callback code instead of from HTTP requests.
+
+### Event Schema & Custom Session Storage
+
+ADK Java 2.0 adds fields to the core `Event` and `EventActions` classes
+to support workflows and resumability. The recommended way to store events is
+in their JSON form: save `Event.toJson()` and restore it with
+`Event.fromJson(...)`. The built-in `VertexAiSessionService`,
+`FirestoreSessionService`, and `InMemorySessionService` need no upgrade, and
+neither does a custom session service that stores events as JSON.
+
+*   **Custom session storage:** If your custom `BaseSessionService` copies
+    event fields into columns or a fixed record one by one, it needs the fields
+    below only if your apps run workflows (`App.Builder.rootNode(...)`) or
+    resumable invocations (`ResumabilityConfig`). Without these fields,
+    workflows lose node outputs and routing decisions across turns, and paused
+    workflows restart from the beginning instead of resuming.
+
+Workflows and nodes, needed to run workflows:
+
+| Field | JSON (as written by `Event.toJson()`) | Suggested column type | Purpose |
+|---|---|---|---|
+| `Event.output()` | `output`: any JSON value | JSON, nullable | The value a node passes to its successors, separate from `content`. |
+| `Event.nodeInfo()` | `nodeInfo`: object with `path` (string), `outputFor` (string list, omitted when empty), and `messageAsOutput` (boolean, omitted when `false`) | JSON, nullable | Which node run emitted the event, such as `wf@1/a@1`, and which ancestors use its output as their own. |
+| `Event.isolationScope()` | `isolationScope`: string | Text, nullable | The isolated conversation, such as a delegated task, that the event belongs to. Treat it as an opaque value. |
+| `EventActions.route()` | `actions.route`: list of strings, integers, or booleans | JSON, nullable | The routes a node selected. An empty list is a decision to follow no route, distinct from an absent value. |
+
+Resumability, needed only when `ResumabilityConfig` marks invocations
+resumable:
+
+| Field | JSON (as written by `Event.toJson()`) | Suggested column type | Purpose |
+|---|---|---|---|
+| `EventActions.agentState()` | `actions.agentState`: JSON object | JSON, nullable | Checkpointed progress of an agent or workflow. An empty object is a checkpoint, distinct from an absent value. |
+| `EventActions.endOfAgent()` | `actions.endOfAgent`: boolean, omitted when `false` | Boolean, default `false` | Marks that an agent or workflow finished. |
+
+**Migration action:** To support workflows or resumability with a custom
+schema, switch to storing the whole event as JSON, or persist the fields above
+under the same JSON names and shapes that `Event.toJson()` writes. If your
+schema already stores `actions` as one JSON column, such as
+`event.actions().toJson()`, that column already holds `route`, `agentState`,
+and `endOfAgent`. For JSON columns, use `JSON` on PostgreSQL and not `JSONB`,
+which reorders keys and rewrites some floats. Use `LONGTEXT` on MySQL and MariaDB,
+and `TEXT` holding the JSON elsewhere. Store JSON values as written: keep
+integers as integers, since an integer route read back as `3.0` fails to parse,
+and keep empty lists and objects distinct from absent values.
+
+If you encounter additional ADK Java 1.x to ADK 2.0 incompatibilities, report
+them through the
+[issue tracker](https://github.com/google/adk-java/issues/new).
+
+### Installing ADK Java 1.x {#install-java}
+
+If you want to continue using ADK Java 1.x and are not yet ready to upgrade to
+ADK Java 2.0, pin your dependency to the 1.x release line:
+
+=== "Maven"
+
+    ```xml
+    <dependency>
+        <groupId>com.google.adk</groupId>
+        <artifactId>google-adk</artifactId>
+        <version>1.16.0</version>
+    </dependency>
+    ```
+
+=== "Gradle"
+
+    ```groovy
+    dependencies {
+        implementation 'com.google.adk:google-adk:1.16.0'
+    }
+    ```
+
+We expect 1.x users to upgrade to 2.x. Bug fixes are considered for backporting
+to the 1.x
+branch only when requested for a specific bug. To request a fix,
+[open an issue](https://github.com/google/adk-java/issues) describing the bug
+and the affected 1.x version.
+
+## Next steps
+
+Read the developer guides for building agents with ADK 2.0 features:
+
+-   [**Graph-based workflows**](/graphs/#java)
+-   [**Collaborative agents**](/workflows/collaboration/#java)
+-   [**Dynamic workflows**](/graphs/dynamic/#java)
+
+Check out these ADK Java 2.0 code samples for testing and inspiration:
+
+-   [**Workflow samples**](https://github.com/google/adk-java/tree/main/examples/workflows)
+
+Thanks for checking out ADK Java 2.0! We look forward to your
+[feedback](https://github.com/google/adk-java/issues/new).
+
+================
 File: docs/2.0/adk-kotlin.md
 ================
 # ADK Kotlin 2.0 release
@@ -969,13 +1209,13 @@ File: docs/2.0/index.md
 # Welcome to ADK 2.0
 
 <div class="language-support-tag">
-  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.0.0</span><span class="lst-typescript">TypeScript v2.0.0</span><span class="lst-go">Go v2.0.0</span><span class="lst-kotlin">Kotlin v2.0.0</span>
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.0.0</span><span class="lst-typescript">TypeScript v2.0.0</span><span class="lst-go">Go v2.0.0</span><span class="lst-java">Java v2.0.0</span><span class="lst-kotlin">Kotlin v2.0.0</span>
 </div>
 
 ADK 2.0 introduces powerful tools for building sophisticated AI agents, and
 helps you structure agents to execute challenging tasks with more control,
 predictability, and reliability. ADK 2.0 is available for Python, TypeScript,
-Go, and Kotlin, and includes the following key features:
+Go, Java, and Kotlin, and includes the following key features:
 
 -   [**Graph-based workflows**](/graphs/): Build deterministic agent
     workflows with more control over how tasks are routed and executed.
@@ -1000,6 +1240,7 @@ incompatibilities with 1.x, and explains how to migrate or stay on 1.x:
 -   [**ADK Python 2.0**](/2.0/adk-python/)
 -   [**ADK TypeScript 2.0**](/2.0/adk-typescript/)
 -   [**ADK Go 2.0**](/2.0/adk-go/)
+-   [**ADK Java 2.0**](/2.0/adk-java/)
 -   [**ADK Kotlin 2.0**](/2.0/adk-kotlin/)
 
 ## Next steps
@@ -1081,12 +1322,12 @@ File: docs/a2a/index.md
 # Agent2Agent (A2A) Protocol for ADK
 
 <div class="language-support-tag">
-  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python</span><span class="lst-go">Go</span><span class="lst-java">Java</span>
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python</span><span class="lst-typescript">TypeScript</span><span class="lst-go">Go</span><span class="lst-java">Java</span><span class="lst-kotlin">Kotlin</span>
 </div>
 
 With Agent Development Kit (ADK), you can build complex multi-agent systems where different agents need to collaborate and interact using [Agent2Agent (A2A) Protocol](https://a2a-protocol.org/)! This section provides a comprehensive guide to building powerful multi-agent systems where agents can communicate and collaborate securely and efficiently.
 
-!!! example "Experimental in Go and Java"
+!!! example "Experimental in Go, Java, and Kotlin"
     A2A support is experimental in ADK Go, ADK Java, and ADK Kotlin.
 
 Navigate through the guides below to learn about ADK's A2A capabilities:
@@ -1103,8 +1344,12 @@ Navigate through the guides below to learn about ADK's A2A capabilities:
 
   *   **[A2A Quickstart (Consuming) for Python](./quickstart-consuming.md)**
       * **[A2A Extension - V2 Implementation](./a2a-extension.md)**
+  *   **[A2A Quickstart (Consuming) for
+      TypeScript](./quickstart-consuming-typescript.md)**
   *   **[A2A Quickstart (Consuming) for Go](./quickstart-consuming-go.md)**
   *   **[A2A Quickstart (Consuming) for Java](./quickstart-consuming-java.md)**
+  *   **[A2A Quickstart (Consuming) for
+      Kotlin](./quickstart-consuming-kotlin.md)**
 
 
   [**Official Website for Agent2Agent (A2A) Protocol**](https://a2a-protocol.org/)
@@ -1663,7 +1908,7 @@ compile classpath as well, because `A2AAgent`'s `httpClient` parameter defaults
 to `JdkA2AHttpClient()`:
 
 ```kotlin title="build.gradle.kts"
-implementation("com.google.adk:google-adk-kotlin-a2a:2.0.0")
+implementation("com.google.adk:google-adk-kotlin-a2a:2.1.0")
 implementation("org.a2aproject.sdk:a2a-java-sdk-client:1.3.2.Final")
 ```
 
@@ -1766,6 +2011,211 @@ the other languages:
 
 - [**A2A Quickstart (Exposing) for Python**](./quickstart-exposing.md)
 - [**A2A Quickstart (Exposing) for Java**](./quickstart-exposing-java.md)
+
+================
+File: docs/a2a/quickstart-consuming-typescript.md
+================
+# Quickstart: Consuming a remote agent via A2A
+
+<div class="language-support-tag">
+  <span class="lst-supported">Supported in ADK</span><span class="lst-typescript">TypeScript v2.5.0</span>
+</div>
+
+This quickstart shows you how to consume a remote agent from an Agent
+Development Kit (ADK) TypeScript agent using the
+[Agent2Agent (A2A) protocol](https://a2a-protocol.org/). Use `RemoteA2AAgent`
+to treat a remote A2A service as a standard sub-agent inside your local ADK
+agent tree.
+
+## Overview
+
+This example builds a multi-agent system that rolls dice locally and checks
+prime numbers by calling a remote A2A agent:
+
+```text
+┌─────────────────┐    ┌──────────────────┐    ┌────────────────────┐
+│   Root Agent    │───▶│   Roll Agent     │    │   Remote Prime     │
+│   (Local)       │    │   (Local)        │    │   Agent            │
+│                 │    │                  │    │  (localhost:8001)  │
+│                 │───▶│                  │◀───│                    │
+└─────────────────┘    └──────────────────┘    └────────────────────┘
+```
+
+The sample consists of three agents:
+
+- **Root Agent** (`root_agent`): The local `LlmAgent` orchestrator that
+  delegates tasks to specialized sub-agents.
+- **Roll Agent** (`roll_agent`): A local sub-agent that rolls dice using a
+  function tool.
+- **Prime Agent** (`prime_agent`): A `RemoteA2AAgent` that delegates prime
+  number checks to a separate A2A server running on port 8001.
+
+## Set up the project
+
+A2A client support is built into `@google/adk`, so you do not need to install
+a separate A2A package. If you have not set up an ADK TypeScript environment
+yet, follow the [TypeScript Quickstart for ADK](../get-started/typescript.md)
+to install Node.js, initialize your project, and configure `GEMINI_API_KEY`
+in a `.env` file.
+
+Clone the repository and navigate to the
+[`a2a_basic` sample](https://github.com/google/adk-docs/tree/main/examples/typescript/snippets/a2a/a2a_basic),
+then install dependencies:
+
+```bash
+cd examples/typescript/snippets/a2a/a2a_basic
+npm install
+```
+
+The sample directory contains the following files:
+
+```text
+a2a_basic/
+├── remote_a2a/
+│   └── check_prime_agent.ts   # Remote agent exposed over A2A.
+├── agent.ts                   # Local root agent consuming the remote agent.
+├── callbacks.ts               # Request callback and metadata example.
+├── package.json
+└── tsconfig.json
+```
+
+## Expose and start the remote agent server
+
+To test consuming a remote agent locally, start a separate A2A server that
+hosts `check_prime_agent`. Because A2A is a wire protocol, the remote server
+can run in ADK Python, ADK TypeScript, ADK Go, ADK Java, or any
+A2A-compatible framework.
+
+The sample defines the remote prime-checking agent in
+`remote_a2a/check_prime_agent.ts`:
+
+```typescript title="a2a_basic/remote_a2a/check_prime_agent.ts"
+--8<-- "examples/typescript/snippets/a2a/a2a_basic/remote_a2a/check_prime_agent.ts"
+```
+
+Start the ADK API server with the `--a2a` flag on port 8001 to avoid
+conflicting with port 8000, which `adk web` uses by default:
+
+```bash
+npx adk api_server --a2a --port 8001 remote_a2a
+```
+
+!!! note "Local development only"
+
+    This command starts an unauthenticated local server on localhost for
+    testing. Configure authentication before exposing an A2A server beyond
+    your local machine.
+
+### Verify the remote agent card
+
+The A2A protocol requires each remote agent to publish an **agent card**
+describing its identity, capabilities, and RPC endpoints at
+`/.well-known/agent-card.json`. When you run `npx adk api_server --a2a`, ADK
+generates and serves this card automatically at
+`/a2a/APP_NAME/.well-known/agent-card.json`, where `APP_NAME` is the agent
+file or directory name, such as `check_prime_agent`.
+
+Verify that the card is reachable:
+
+```bash
+- **HTTP or HTTPS URL:** Pass the agent's base URL (such as
+  `http://localhost:8001/a2a/check_prime_agent/`); `RemoteA2AAgent` resolves
+  `.well-known/agent-card.json` relative to it lazily on first invocation. By
+```
+
+!!! note "A2A protocol version"
+
+    ADK TypeScript uses `@a2a-js/sdk` 0.3.x, which expects A2A 0.3 agent
+    cards that include top-level `url` and `preferredTransport` fields.
+
+## Connect to the remote agent
+
+Import `RemoteA2AAgent` from `@google/adk/a2a`, or from the top-level
+`@google/adk` package, configure `primeAgent` with the remote agent's `name`,
+`description`, and `agentCard`, and pass `primeAgent` into `subAgents` on
+your local `LlmAgent`:
+
+```typescript title="a2a_basic/agent.ts"
+--8<-- "examples/typescript/snippets/a2a/a2a_basic/agent.ts"
+```
+
+The `agentCard` property accepts three forms:
+
+- **HTTP or HTTPS URL:** Resolves the agent card lazily on first invocation
+  using `RemoteA2AAgent`. By default, fetched cards must serve RPC endpoints
+  over HTTPS, or HTTP on loopback hosts such as localhost, and share the
+  same origin as the card URL. Use `resolveAgentCardOptions` to relax these
+  checks for trusted internal deployments.
+- **Local file path or `file://` URL:** Reads the agent card JSON from disk.
+- **Pre-loaded `AgentCard` object:** Uses an in-memory card object directly
+  without making a network fetch.
+
+If you manage your own A2A client lifecycle or connection pool, pass a
+pre-initialized `client` instead of `agentCard`.
+
+## Run the consuming agent
+
+In a separate terminal from the `a2a_basic/` directory, start the ADK web
+interface:
+
+```bash
+npx adk web
+```
+
+Open http://localhost:8000 in your browser, select `agent` from the agent
+selector, and try these prompts:
+
+**Local dice rolling using `roll_agent`:**
+
+```text
+User: Roll a 6-sided die
+Agent: I rolled a 6-sided die and got 4.
+```
+
+**Remote prime checking delegated to `prime_agent` over A2A:**
+
+```text
+User: Is 7 a prime number?
+Agent: Yes, 7 is a prime number.
+```
+
+**Combined workflow using local `roll_agent` followed by remote `prime_agent`:**
+
+```text
+User: Roll a 10-sided die and check if the result is prime.
+Agent: I rolled a 7, and 7 is a prime number.
+```
+
+## Advanced configuration: callbacks and metadata
+
+Inspect or modify outgoing A2A requests and incoming A2A stream events using
+`beforeRequestCallbacks` and `afterRequestCallbacks`, and attach
+request-level metadata with `metadata`:
+
+```typescript title="a2a_basic/callbacks.ts"
+--8<-- "examples/typescript/snippets/a2a/a2a_basic/callbacks.ts:callbacks"
+```
+
+- **`beforeRequestCallbacks`**: Runs before sending each request to the
+  remote agent. Mutate `params` in place to adjust metadata or message
+  configuration, or return a rejected `Promise` to abort the request.
+- **`afterRequestCallbacks`**: Runs after each A2A response event arrives
+  and before ADK converts it to an ADK `Event`. Return a rejected `Promise`
+  to stop further processing.
+
+For all configuration options, including custom `client` and `clientFactory`
+overrides, `messageSendConfig`, and `resolveAgentCardOptions`, see the
+[`RemoteA2AAgentConfig` API
+reference](../api-reference/typescript/interfaces/RemoteA2AAgentConfig.html).
+
+## Next steps
+
+- [**Introduction to A2A**](./intro.md): Learn how A2A agent cards, tasks,
+  and message exchange work in ADK.
+- [**A2A protocol overview**](./index.md): Explore exposing and consuming
+  quickstarts across all supported ADK languages.
+- [**TypeScript Quickstart for ADK**](../get-started/typescript.md): Review
+  project setup, CLI commands, and local debugging for ADK TypeScript.
 
 ================
 File: docs/a2a/quickstart-consuming.md
@@ -3475,7 +3925,9 @@ decision model or your own custom classifier implementation without changing
 downstream code or workflow nodes. Dedicated decision models return
 classification answers without generating free-form text; built-in dedicated
 decision model implementations vary by language SDK, or you can implement the
-shared classifier interface directly.
+shared classifier interface directly. For example, the
+[TypeSafe Jev classifier model](/agents/models/classifiers/typesafe-jev/)
+is a dedicated decision model available for use with ADK agents.
 
 ### Classify structured inputs and tune generation settings
 
@@ -3650,9 +4102,412 @@ them.
 
 ## Next steps
 
+-   [TypeSafe Jev classifier model for ADK](/agents/models/classifiers/typesafe-jev/)
 -   [Build graph routes for agent workflows](/graphs/routes/)
 -   [AI Models for ADK agents](/agents/models/)
 -   [Data handling with workflow nodes and agents](/graphs/data-handling/)
+
+================
+File: docs/agents/models/classifiers/typesafe-jev.md
+================
+---
+catalog_title: TypeSafe
+catalog_description: Classify inputs and route workflows with TypeSafe decision models
+catalog_icon: /integrations/assets/adk.png
+catalog_tags: ["connectors"]
+---
+
+# TypeSafe Jev classifier model for ADK
+
+<div class="language-support-tag">
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.13.0</span><span class="lst-go">Go v2.7.0</span><span class="lst-preview">Experimental</span>
+</div>
+
+The TypeSafe classifier integration connects Agent Development Kit (ADK) agents to
+[TypeSafe](https://typesafe.ai)'s Jev decision models. A Jev
+model answers typed questions about an input, such as "Which team should handle
+this ticket?", and returns a probability for each possible answer.
+According to TypeSafe, Jev computes the answer in a single forward pass instead of
+generating text. The classifier implements the ADK classifier interface, 
+so you can call it directly or use it in a classifier node to route a graph
+workflow.
+
+!!! example "Experimental"
+    The TypeSafe classifier integration is an experimental release. It may have
+    limitations and is not recommended for production use. Its interface, and the
+    ADK classifier interface it implements, may change between releases.
+
+## Use cases
+
+-   **Triage:** Send a support ticket to the billing or technical team.
+-   **Gating:** Check whether a request describes an outage before you page an
+    on-call engineer.
+-   **Rating:** Place a message on an ordered scale, such as urgency from low to
+    high.
+
+## Prerequisites
+
+-   A TypeSafe API key, stored in the `TYPESAFE_API_KEY` environment variable:
+
+    ```bash
+    export TYPESAFE_API_KEY="YOUR_TYPESAFE_API_KEY"
+    ```
+
+-   ADK Python v2.13.0 or later, or ADK Go v2.7.0 or later. The classifier is
+    part of the core ADK package in both languages, so you don't need to install
+    anything else.
+
+## Classify an input
+
+The following example asks one `Choice` question about a support ticket and
+reads the chosen label and the probability of each label:
+
+=== "Python"
+
+    ```python
+    import asyncio
+
+    from google.adk.integrations.typesafe import TypesafeClassifier
+    from google.adk.labs.classifiers import Choice
+
+    classifier = TypesafeClassifier()  # Reads TYPESAFE_API_KEY.
+
+    async def main():
+        response = await classifier.classify(
+            input="My invoice was charged twice.",
+            questions={
+                "department": Choice(
+                    instructions="Which team should handle this support ticket?",
+                    criteria={
+                        "billing": "Invoices, refunds, or subscription charges",
+                        "technical": "Bugs, errors, outages, or API problems",
+                    },
+                ),
+            },
+        )
+        answer = response.answers["department"]
+        print(answer.choice)         # billing
+        print(answer.probabilities)  # {'billing': 0.97, 'technical': 0.03}
+
+    asyncio.run(main())
+    ```
+
+=== "Go"
+
+    ```go
+    import (
+        "context"
+        "fmt"
+
+        "google.golang.org/adk/v2/exp/classifier"
+        "google.golang.org/adk/v2/exp/classifier/typesafe"
+    )
+
+    func classifyTicket(ctx context.Context) error {
+        // Classify reads TYPESAFE_API_KEY on each call.
+        clf, err := typesafe.New(typesafe.Config{})
+        if err != nil {
+            return err
+        }
+
+        resp, err := clf.Classify(ctx, "My invoice was charged twice.",
+            map[string]classifier.Question{
+                "department": classifier.Choice{
+                    Instructions: "Which team should handle this support ticket?",
+                    Criteria: map[string]any{
+                        "billing":   "Invoices, refunds, or subscription charges",
+                        "technical": "Bugs, errors, outages, or API problems",
+                    },
+                },
+            })
+        if err != nil {
+            return err
+        }
+
+        answer := resp.Answers["department"].(classifier.ChoiceAnswer)
+        fmt.Println(answer.Choice)        // billing
+        fmt.Println(answer.Probabilities) // map[billing:0.97 technical:0.03]
+        return nil
+    }
+    ```
+
+The classifier sends every question in one request and returns one answer per
+question, under the name you gave it. To ask several questions about the same
+input, add them to the same call instead of making one call per question.
+
+## Use with agent
+
+To branch a [graph workflow](/graphs/routes/) on a classification, pass the
+TypeSafe classifier to a classifier node. The node asks one `Choice` or `Binary`
+question about its input, and the answer becomes the route: the chosen label
+for a `Choice`, or true or false for a `Binary`. The node outputs its
+unchanged input, so the next node receives the same data the classifier saw.
+
+=== "Python"
+
+    ```python
+    from google.adk import Workflow
+    from google.adk.agents import Agent
+    from google.adk.integrations.typesafe import TypesafeClassifier
+    from google.adk.labs.classifiers import Choice, ClassifierNode
+
+    triage = ClassifierNode(
+        name="triage",
+        classifier=TypesafeClassifier(),
+        question=Choice(
+            instructions="Which team should handle this support ticket?",
+            criteria={
+                "billing": "Invoices, refunds, or subscription charges",
+                "technical": "Bugs, errors, outages, or API problems",
+            },
+        ),
+    )
+
+    billing_agent = Agent(
+        model="gemini-flash-latest",
+        name="billing_agent",
+        instruction="You are a billing specialist.",
+    )
+    technical_agent = Agent(
+        model="gemini-flash-latest",
+        name="technical_agent",
+        instruction="You are a support engineer.",
+    )
+
+    root_agent = Workflow(
+        name="triage_workflow",
+        edges=[
+            ("START", triage),
+            (triage, {"billing": billing_agent, "technical": technical_agent}),
+        ],
+    )
+    ```
+
+=== "Go"
+
+    ```go
+    import (
+        "google.golang.org/adk/v2/agent"
+        "google.golang.org/adk/v2/agent/workflowagent"
+        "google.golang.org/adk/v2/exp/classifier"
+        "google.golang.org/adk/v2/exp/classifier/typesafe"
+        "google.golang.org/adk/v2/workflow"
+    )
+
+    func newTriageWorkflow() (agent.Agent, error) {
+        clf, err := typesafe.New(typesafe.Config{})
+        if err != nil {
+            return nil, err
+        }
+
+        triage, err := classifier.NewNode(classifier.NodeConfig{
+            Name:       "triage",
+            Classifier: clf,
+            Question: classifier.Choice{
+                Instructions: "Which team should handle this support ticket?",
+                Criteria: map[string]any{
+                    "billing":   "Invoices, refunds, or subscription charges",
+                    "technical": "Bugs, errors, outages, or API problems",
+                },
+            },
+        })
+        if err != nil {
+            return nil, err
+        }
+
+        billing := workflow.NewFunctionNode("billing",
+            func(_ agent.Context, ticket string) (string, error) {
+                return "Sent to billing: " + ticket, nil
+            }, workflow.NodeConfig{})
+        technical := workflow.NewFunctionNode("technical",
+            func(_ agent.Context, ticket string) (string, error) {
+                return "Sent to engineering: " + ticket, nil
+            }, workflow.NodeConfig{})
+
+        return workflowagent.New(workflowagent.Config{
+            Name: "triage_workflow",
+            Edges: []workflow.Edge{
+                {From: workflow.Start, To: triage},
+                {From: triage, To: billing, Route: workflow.StringRoute("billing")},
+                {From: triage, To: technical, Route: workflow.StringRoute("technical")},
+            },
+        })
+    }
+    ```
+
+The labels in `criteria` are also the routes, so each edge after the classifier
+node uses one of the labels. When ADK builds the workflow, it checks that every
+route is a label in the question and that every label has an edge, unless a
+default route or an unrouted edge catches the remaining labels.
+
+For a `Binary` question, set a threshold to control when the node routes to
+`true`. The default is 0.5, which routes to the more likely answer. Raise the
+threshold when a wrong `true` costs more than a wrong `false`, such as paging an
+on-call engineer. The node compares the threshold with the probability of
+`true` that the classifier returns. To let later nodes read the probabilities,
+set an answer key, and the node stores the full answer in session state under
+that key.
+
+=== "Python"
+
+    ```python
+    from google.adk.labs.classifiers import Binary, ClassifierNode
+
+    is_urgent = ClassifierNode(
+        name="is_urgent",
+        classifier=TypesafeClassifier(),
+        question=Binary(
+            instructions="Does this ticket describe an outage?",
+            criteria="The customer cannot use the product in production.",
+        ),
+        threshold=0.7,
+        answer_key="urgency_answer",
+    )
+    ```
+
+=== "Go"
+
+    ```go
+    threshold := 0.7
+    isUrgent, err := classifier.NewNode(classifier.NodeConfig{
+        Name:       "is_urgent",
+        Classifier: clf,
+        Question: classifier.Binary{
+            Instructions: "Does this ticket describe an outage?",
+            Criteria:     "The customer cannot use the product in production.",
+        },
+        Threshold: &threshold,
+        AnswerKey: "urgency_answer",
+    })
+    ```
+
+## Write questions for TypeSafe
+
+The classifier supports the three ADK question types. Each question type
+returns a different kind of answer:
+
+| Question | What it asks | Answer |
+| :--- | :--- | :--- |
+| `Choice` | Which one of two or more labels applies | The chosen label and the probability of each label |
+| `Binary` | Whether a statement is true | The probability that the statement is true |
+| `Score` | Where the input falls on an ordered scale, with one description per level starting at level 0 | The expected level and the probability of each level |
+
+A classifier node accepts only `Choice` and `Binary` questions, because a route
+must be one of a fixed set of values. To route on a scale, use a `Choice` with
+labels for the ranges you care about, such as `low` and `high`.
+
+Follow these guidelines to get useful answers from Jev:
+
+-   **Always set instructions.** Every question sent to TypeSafe needs
+    instructions that state what to decide. The classifier rejects a question
+    without instructions before it sends the request.
+-   **Describe each label.** In a `Choice`, map each label to a description of
+    when it applies. A description is optional, but it tells the model where
+    the boundary between similar labels lies. In a `Binary`, the criteria
+    describe what counts as true, and everything else counts as false.
+-   **Include the context the decision needs.** The classifier is stateless and
+    does not see the session history. If the decision depends on earlier turns,
+    include them in the input, as text or as JSON such as a list of role and
+    text objects.
+
+## Configuration
+
+You can configure the model, credentials, endpoint, timeout, and retries. Every
+option has a default.
+
+=== "Python"
+
+    Set these options as `TypesafeClassifier` constructor arguments.
+
+    | Option | Type | Default | Description |
+    | :--- | :--- | :--- | :--- |
+    | `model` | `str` | `"jev-latest"` | The Jev model, such as `"jev-latest"` or a pinned version like `"jev-1.13"`. |
+    | `api_key` | `str` | `TYPESAFE_API_KEY` | The TypeSafe API key. When unset, the classifier reads `TYPESAFE_API_KEY` on each call. |
+    | `base_url` | `str` | See description | The API base URL. Defaults to the base URL of `http_client`, then the `TYPESAFE_BASE_URL` environment variable, then `https://api.typesafe.ai`. |
+    | `timeout` | `float` | `30.0` | Seconds to wait for each request. With `http_client` set, defaults to the client's timeout. |
+    | `max_attempts` | `int` | `3` | Attempts per call, including the first. Must be at least 1. |
+    | `http_client` | `httpx.AsyncClient` | `None` | A client to send requests with, such as one configured with a proxy. When unset, each call opens and closes its own client. |
+
+=== "Go"
+
+    Set these options as `typesafe.Config` fields passed to `typesafe.New`.
+
+    | Option | Type | Default | Description |
+    | :--- | :--- | :--- | :--- |
+    | `Model` | `string` | `"jev-latest"` | The Jev model, such as `"jev-latest"` or a pinned version like `"jev-1.13"`. |
+    | `APIKey` | `string` | `TYPESAFE_API_KEY` | The TypeSafe API key. When empty, the classifier reads `TYPESAFE_API_KEY` on each call. |
+    | `BaseURL` | `string` | See description | The API base URL. Defaults to the `TYPESAFE_BASE_URL` environment variable, then `https://api.typesafe.ai`. |
+    | `Timeout` | `time.Duration` | `30s` | The timeout for each attempt, not for the whole call. With `HTTPClient` set, defaults to the client's timeout. |
+    | `MaxAttempts` | `int` | `3` | Attempts per call, including the first. Set `1` to turn off retries. |
+    | `HTTPClient` | `*http.Client` | Shared client | The client to send requests with. The default client doesn't follow redirects. |
+
+Pin a model version, such as `jev-1.13`, to control which model answers your
+questions. The response includes the model version that produced the answers
+when TypeSafe reports it. If you point the base URL at an endpoint other than
+TypeSafe, such as a proxy, set the API key explicitly so that the classifier 
+does not send the key in `TYPESAFE_API_KEY` to that endpoint.
+
+## Handle errors
+
+The classifier retries rate-limited responses with HTTP status 429, overloaded
+responses with HTTP status 529, timeouts, and dropped connections. It waits
+with exponential backoff between attempts, up to the maximum number of
+attempts. It does not retry other errors.
+
+=== "Python"
+
+    -   A `ValueError` reports a problem the classifier finds itself: a missing
+        API key, a question without instructions, input with non-text parts, or
+        a response that doesn't match the questions.
+    -   A `RuntimeError` reports an HTTP error from TypeSafe, including a 429 or
+        529 response that persists after the last attempt. The message includes
+        the status code and the start of the response body.
+    -   An `httpx` timeout or network exception reports a transport failure
+        that persists after the last attempt.
+
+=== "Go"
+
+    The `Classify` method returns errors that wrap sentinel values, so you can
+    check them with `errors.Is`. A non-2xx response from TypeSafe is a `*typesafe.APIError`
+    that carries the status code and request ID, without the response body.
+
+    ```go
+    _, err := clf.Classify(ctx, input, questions)
+    var apiErr *typesafe.APIError
+    switch {
+    case errors.Is(err, typesafe.ErrMissingAPIKey):
+        log.Fatal("set TYPESAFE_API_KEY")
+    case errors.Is(err, typesafe.ErrRateLimited), errors.Is(err, typesafe.ErrOverloaded):
+        // Retries are exhausted. Fall back or try again later.
+    case errors.As(err, &apiErr):
+        log.Printf("TypeSafe returned %d (request %s)", apiErr.StatusCode, apiErr.RequestID)
+    }
+    ```
+
+    The `typesafe` package also defines `ErrInvalidConfig`, `ErrAuthentication`,
+    `ErrBadRequest`, `ErrMalformedResponse`, and `ErrAPIStatus`. An invalid
+    question or input wraps `classifier.ErrInvalidQuestion` or
+    `classifier.ErrInvalidInput`.
+
+## Limitations
+
+-   **Text and JSON input only.** The classifier rejects images, files, and other
+    non-text content.
+-   **Instructions required.** Every question needs instructions, even though
+    the ADK question types make them optional.
+-   **One question per classifier node.** A node emits one route, so branching
+    on two independent questions takes two nodes.
+-   **External service.** Unless `base_url` points elsewhere, every call sends
+    the input to TypeSafe's servers and requires a TypeSafe API key. Check that
+    your data may leave your environment before sending it.
+
+## Additional resources
+
+-   [Build graph routes for agent workflows](/graphs/routes/)
+-   [`ClassifierNode` unit guide (Python)](https://github.com/google/adk-python/blob/v2.13.0/docs/guides/labs/classifiers/classifier_node/index.md)
+-   [Classifier routing sample (Python)](https://github.com/google/adk-python/tree/v2.13.0/contributing/samples/workflows/classifier_node)
+-   [`TypesafeClassifier` source (Python)](https://github.com/google/adk-python/tree/v2.13.0/src/google/adk/integrations/typesafe)
+-   [`typesafe` package source (Go)](https://github.com/google/adk-go/tree/v2.7.0/exp/classifier/typesafe)
 
 ================
 File: docs/agents/models/google-gemini/deferred-schedule.md
@@ -4638,7 +5493,7 @@ export ANTHROPIC_API_KEY="YOUR_ANTHROPIC_API_KEY"
     JVM-only.
 
     ```kotlin
-    implementation("com.google.adk:google-adk-kotlin-integrations-anthropic:2.0.0")
+    implementation("com.google.adk:google-adk-kotlin-integrations-anthropic:2.1.0")
     ```
 
     Create a `Claude` instance and pass it to your agent. When you omit
@@ -5211,6 +6066,351 @@ if __name__ == "__main__":
 ```
 
 ================
+File: docs/agents/models/fallback.md
+================
+# Set model fallback options for agents
+
+<div class="language-support-tag">
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.9.0</span><span class="lst-go">Go v2.9.0</span><span class="lst-preview">Experimental</span>
+</div>
+
+Model providers occasionally rate-limit requests or experience transient
+outages. Without a recovery path, a single HTTP `429` or `503` response can end an
+agent run. Model fallbacks let you configure an ordered sequence of models so
+Agent Development Kit (ADK) automatically moves to the next model when the
+current model returns a retriable error.
+
+Use model fallbacks to keep your agents responsive across common reliability
+scenarios:
+
+*   **Absorb rate limits and outages:** Move from a primary model to a backup
+    model when the primary returns an HTTP `429` (Too Many Requests) or `503`
+    (Service Unavailable) error.
+*   **Degrade gracefully by tier:** Pair a flagship reasoning model with a
+    backup model from a separate quota pool or tier during peak traffic.
+*   **Fail over across providers:** Configure a backup model from a different
+    provider, such as falling back from a Gemini model to a Claude model.
+
+Since a fallback model implements the standard ADK model interface, you pass
+it directly as your agent's model without changing your tools, sessions,
+callbacks, or workflows.
+
+!!! example "Experimental"
+
+    Model fallback support is an experimental release. It may have 
+    [limitations](#limitations) and is not recommended for production use.
+
+## Get started
+
+Configure a fallback model with your primary model first and one or more backup
+models after it, then pass the fallback model to your agent:
+
+=== "Python"
+
+    ```python
+    from google.adk.agents import LlmAgent
+    from google.adk.models import FallbackModel
+
+    root_agent = LlmAgent(
+        name="reliable_agent",
+        model=FallbackModel(
+            models=["gemini-pro-latest", "gemini-flash-latest"],
+        ),
+        instruction="You are a helpful assistant.",
+    )
+    ```
+
+=== "Go"
+
+    ```go
+    package main
+
+    import (
+    	"context"
+    	"log"
+    	"os"
+
+    	"google.golang.org/adk/v2/agent/llmagent"
+    	"google.golang.org/adk/v2/exp/fallbackmodel"
+    	"google.golang.org/adk/v2/model"
+    	"google.golang.org/adk/v2/model/gemini"
+    	"google.golang.org/genai"
+    )
+
+    func main() {
+    	ctx := context.Background()
+    	cfg := &genai.ClientConfig{APIKey: os.Getenv("GOOGLE_API_KEY")}
+
+    	primary, err := gemini.NewModel(ctx, "gemini-pro-latest", cfg)
+    	if err != nil {
+    		log.Fatalf("Failed to create primary model: %v", err)
+    	}
+    	backup, err := gemini.NewModel(ctx, "gemini-flash-latest", cfg)
+    	if err != nil {
+    		log.Fatalf("Failed to create backup model: %v", err)
+    	}
+
+    	llm, err := fallbackmodel.New(fallbackmodel.Config{
+    		Models: []model.LLM{primary, backup},
+    	})
+    	if err != nil {
+    		log.Fatalf("Failed to create fallback model: %v", err)
+    	}
+
+    	reliableAgent, err := llmagent.New(llmagent.Config{
+    		Name:        "reliable_agent",
+    		Model:       llm,
+    		Instruction: "You are a helpful assistant.",
+    	})
+    	if err != nil {
+    		log.Fatalf("Failed to create agent: %v", err)
+    	}
+    	_ = reliableAgent
+    }
+    ```
+
+When the primary model returns a retriable HTTP status code, ADK sends a clean
+request to the next model in the list without carrying over edits from the
+failed attempt.
+
+## Configure model fallbacks
+
+ADK tries each configured model in order, attempting each model once per turn.
+Each backup model receives the original request state, so provider-specific
+headers or settings from a failed attempt do not leak into subsequent calls.
+When you design your fallback chain, consider the following implementation
+decisions to get reliable results.
+
+### Customize retriable HTTP status codes
+
+By default, ADK fails over only when a provider error carries one of these HTTP
+status codes: `429` (Too Many Requests), `500` (Internal Server Error), `502`
+(Bad Gateway), `503` (Service Unavailable), or `504` (Gateway Timeout).
+ADK deliberately excludes HTTP `408` (Request Timeout) and errors without an
+HTTP status code—such as connection resets, DNS failures, or canceled
+contexts—from default failover. A timeout or dropped connection does not tell
+ADK whether the first provider already processed the request, so failing over
+automatically could execute the same prompt twice.
+
+You can narrow the status code set, for example by failing over only on `429`,
+or extend the defaults with provider-specific overload codes such as HTTP `529`:
+
+=== "Python"
+
+    Extend `FallbackModel.DEFAULT_STATUS_CODES` or pass a custom `frozenset` to
+    `retriable_status_codes`:
+
+    ```python
+    from google.adk.models import FallbackModel
+
+    model = FallbackModel(
+        models=["gemini-pro-latest", "gemini-flash-latest"],
+        retriable_status_codes=FallbackModel.DEFAULT_STATUS_CODES | {529},
+    )
+    ```
+
+=== "Go"
+
+    Append to `fallbackmodel.DefaultStatusCodes()`, which returns a fresh slice
+    on each call, and pass it in `RetriableStatusCodes`. You can also pass an
+    optional `Logger` to record each failover at `DEBUG` level:
+
+    ```go
+    import (
+    	"log/slog"
+
+    	"google.golang.org/adk/v2/exp/fallbackmodel"
+    	"google.golang.org/adk/v2/model"
+    	"google.golang.org/adk/v2/model/anthropicmodel"
+    )
+
+    func newFallbackModel(primary, backup model.LLM) (model.LLM, error) {
+    func newFallbackModel(primary, backup model.LLM) (model.LLM, error) {
+    	codes := append(fallbackmodel.DefaultStatusCodes(), anthropicmodel.StatusOverloaded)
+
+    	return fallbackmodel.New(fallbackmodel.Config{
+    		Models:               []model.LLM{primary, backup},
+    		RetriableStatusCodes: codes,
+    		Logger:               slog.Default(), // Ensure the handler level allows DEBUG logs.
+    	})
+    }
+    	})
+    }
+    ```
+
+### Combine per-model settings and cross-provider backups
+
+Model fallback tries each entry once and leaves single-model retries to the
+individual model's configuration. Keeping retries at the model layer avoids
+multiplying retry attempts across two independent layers.
+Pass configured model instances instead of plain model names whenever a primary
+or backup model needs its own retry policy, client settings, or provider class:
+
+=== "Python"
+
+    ```python
+    from google.adk.agents import LlmAgent
+    from google.adk.models import FallbackModel
+    from google.adk.models.google_llm import Gemini
+    from google.genai import types
+
+    root_agent = LlmAgent(
+        name="reliable_agent",
+        model=FallbackModel(
+            models=[
+                Gemini(
+                    model="gemini-pro-latest",
+                    retry_options=types.HttpRetryOptions(attempts=3),
+                ),
+                "gemini-flash-latest",
+            ],
+        ),
+        instruction="You are a helpful assistant.",
+    )
+    ```
+
+    You can also include [`LiteLlm`](litellm.md) instances as entries inside
+    `FallbackModel` to wrap providers accessed through LiteLLM.
+
+=== "Go"
+
+    ```go
+    import (
+    	"context"
+    	"os"
+
+    	"google.golang.org/adk/v2/agent"
+    	"google.golang.org/adk/v2/agent/llmagent"
+    	"google.golang.org/adk/v2/exp/fallbackmodel"
+    	"google.golang.org/adk/v2/model"
+    	"google.golang.org/adk/v2/model/anthropicmodel"
+    	"google.golang.org/adk/v2/model/gemini"
+    	"google.golang.org/genai"
+    )
+
+    func newCrossProviderAgent(ctx context.Context) (agent.Agent, error) {
+    	primary, err := gemini.NewModel(ctx, "gemini-pro-latest", &genai.ClientConfig{
+    		APIKey: os.Getenv("GOOGLE_API_KEY"),
+    	})
+    	if err != nil {
+    		return nil, err
+    	}
+
+    	maxRetries := 2
+    	backup, err := anthropicmodel.NewModel(ctx, "claude-sonnet-4-6", anthropicmodel.ClientConfig{
+    		APIKey:     os.Getenv("ANTHROPIC_API_KEY"),
+    		MaxRetries: &maxRetries,
+    	})
+    	if err != nil {
+    		return nil, err
+    	}
+
+    	llm, err := fallbackmodel.New(fallbackmodel.Config{
+    		Models: []model.LLM{primary, backup},
+    	})
+    	if err != nil {
+    		return nil, err
+    	}
+
+    	return llmagent.New(llmagent.Config{
+    		Name:        "reliable_agent",
+    		Model:       llm,
+    		Instruction: "You are a helpful assistant.",
+    	})
+    }
+    ```
+
+    In Go, construct each model explicitly, or use `model.NewLLM` if you have
+    registered name patterns, and pass the resulting `model.LLM` values in
+    `Config.Models`.
+
+If you need to choose between models dynamically per request based on input
+content or complexity—rather than failing over in a fixed order—use
+[Model routing](routing.md) where supported.
+
+### Handle failures when all models fail
+
+If every model in the fallback sequence fails, ADK propagates the last model's
+error to the agent flow. ADK also propagates errors that are not retriable, as
+well as any streaming error that occurs after a model has already yielded its
+first response chunk—because splicing output from two different models into a
+single turn would corrupt the response.
+
+Return a user-friendly message instead of ending the run with an error by
+intercepting the error in a [model error callback](/callbacks/types-of-callbacks/)
+or the equivalent [plugin](/plugins/) hook.
+
+## Configuration options
+
+The following options control the ordered model list, failover status codes, and
+optional diagnostics for each supported language.
+
+=== "Python"
+
+    Configure `google.adk.models.FallbackModel` with these fields:
+
+    | Option | Type | Default | Description |
+    | :--- | :--- | :--- | :--- |
+    | `models` | `list[str \| BaseLlm]` | Required | Ordered list of model names or `BaseLlm` instances to try. Must contain at least one entry; the first entry is the primary model. |
+    | `retriable_status_codes` | `frozenset[int]` | `FallbackModel.DEFAULT_STATUS_CODES` (`{429, 500, 502, 503, 504}`) | HTTP status codes that trigger failover to the next model. Pass an empty `frozenset()` to disable failover. |
+
+    ADK automatically derives the inherited `model` attribute from the first
+    entry of `models`; do not pass `model` to the `FallbackModel` constructor.
+    ADK logs each failover at the `WARNING` level on the `google_adk` logger.
+
+=== "Go"
+
+    Configure `google.golang.org/adk/v2/exp/fallbackmodel.Config` and pass it to
+    `fallbackmodel.New`:
+
+    | Option | Type | Default | Description |
+    | :--- | :--- | :--- | :--- |
+    | `Models` | `[]model.LLM` | Required | Ordered slice of `model.LLM` instances to try. Must contain at least one entry, and no entry may be `nil`; the first entry is the primary model. |
+    | `RetriableStatusCodes` | `[]int` | `fallbackmodel.DefaultStatusCodes()` (`429`, `500`, `502`, `503`, `504`) | HTTP status codes that trigger failover to the next model. When empty, ADK uses `DefaultStatusCodes()`. |
+    | `Logger` | `*slog.Logger` | `nil` | Optional structured logger that receives a `DEBUG` record on each failover (`model`, `status_code`, and `next_model`). When `nil`, ADK does not log fallback records. |
+
+    The returned `model.LLM` holds no per-call state and is safe for concurrent
+    use when the wrapped models are safe for concurrent use.
+
+## Limitations
+
+Consider these limitations when using model fallbacks:
+
+*   **Experimental status and feature flag:** The API may change in future
+    releases. In Python, `FallbackModel` is enabled by default, emits an
+    experimental warning on first construction, and raises an error if you set
+    the `ADK_DISABLE_FALLBACK_MODEL` environment variable.
+*   **Status-based failover only:** Errors without a recognized HTTP status
+    code—such as unreachable hosts, dropped sockets, DNS failures, and canceled
+    contexts—propagate without falling back. See
+    [Customize retriable HTTP status codes](#customize-retriable-http-status-codes).
+*   **No mid-stream failover:** Once a model yields its first response in a turn,
+    the turn stays with that model and later errors propagate.
+*   **Capabilities come from the primary model:** ADK builds each request using
+    the primary model's reported capabilities, and in Go its Google backend
+    variant, before calling any model. Keep backup models compatible with the
+    features your primary model requires, such as combining tools with an output
+    schema.
+*   **Live session constraints:** In Python, `FallbackModel.connect()` fails
+    over only while establishing a new live connection; errors after the
+    connection opens propagate, and session-resumption reconnects stay pinned to
+    the original model. In Go, the `fallbackmodel` package does not support live
+    sessions (`RunLive`).
+*   **Deferred model resolution in Python:** ADK resolves string entries in
+    `models` on first use, so a misspelled backup model name fails only when
+    failover reaches that entry. In Go, you construct all entries before calling
+    `fallbackmodel.New`.
+
+## Next steps
+
+*   [Route between models](routing.md) to dynamically choose models per request
+    using a routing function.
+*   [Google Gemini models](google-gemini/index.md) to configure Gemini models,
+    authentication, and client options.
+*   [Types of callbacks](/callbacks/types-of-callbacks/) to intercept model
+    errors with a model error callback.
+
+================
 File: docs/agents/models/google-gemma.md
 ================
 # Google Gemma models for ADK agents
@@ -5574,7 +6774,11 @@ ADK provides several mechanisms for model integration:
       *  [vLLM model hosting](/agents/models/vllm/)
       *  [LiteRT-LM model hosting](/agents/models/litert-lm/)
 
-3. **[Model routing](/agents/models/routing/):** For dynamically selecting
+3. **[Model fallbacks](/agents/models/fallback/):**
+   For trying an ordered sequence of models and automatically failing over to a
+   backup model when a request returns a retriable error.
+
+4. **[Model routing](/agents/models/routing/):** For dynamically selecting
    between multiple models at runtime using a router function, with automatic
    failover on error.
 
@@ -5892,8 +7096,8 @@ repositories {
 }
 
 dependencies {
-    implementation("com.google.adk:google-adk-kotlin-core:2.0.0")
-    implementation("com.google.adk:google-adk-kotlin-litertlm:2.0.0")
+    implementation("com.google.adk:google-adk-kotlin-core:2.1.0")
+    implementation("com.google.adk:google-adk-kotlin-litertlm:2.1.0")
     implementation("com.google.ai.edge.litertlm:litertlm-jvm:0.16.1")
     // other dependencies...
 }
@@ -16963,6 +18167,9 @@ unless you specify it as deployment setting, such as the `--with_ui` option for
     * `--a2a_agent_url`: A2A agent card URL as advertised in the public agent card. This flag is only valid when used with the --a2a flag.
     * `--api`: If included, deploys the ADK API server. Enabled by default.
     * `--webui`: If included, deploys the ADK dev UI alongside the agent API server. Enabled by default.
+* `--debug_api`: If included, enables the debug endpoints of the API server, which the ADK web interface needs for its Traces and agent structure panels. The debug endpoints expose trace data, which can include user data such as tool arguments, tool responses, and model requests and responses. Don't enable them on publicly accessible services. Requires `--api`. Disabled by default. Available in ADK Go v2.3.0 and later.
+    * `--pubsub`: If included, enables the Pub/Sub [trigger endpoint](/runtime/ambient-agents/). Disabled by default.
+    * `--eventarc`: If included, enables the Eventarc [trigger endpoint](/runtime/ambient-agents/). Disabled by default.
     * `--temp_dir`: Temp directory for build artifacts. Defaults to os.TempDir().
     * `--help`: Show the help message and exit.
 
@@ -22940,8 +24147,8 @@ across supported languages. For a guided introduction, start with the
     }
 
     dependencies {
-        implementation("com.google.adk:google-adk-kotlin-core:2.0.0")
-        ksp("com.google.adk:google-adk-kotlin-processor:2.0.0")
+        implementation("com.google.adk:google-adk-kotlin-core:2.1.0")
+        ksp("com.google.adk:google-adk-kotlin-processor:2.1.0")
     }
     ```
 
@@ -23353,8 +24560,8 @@ An ADK Kotlin agent project requires the following dependencies in your
 
 ```kotlin title="my_agent/build.gradle.kts (partial)"
 dependencies {
-    implementation("com.google.adk:google-adk-kotlin-core:2.0.0")
-    ksp("com.google.adk:google-adk-kotlin-processor:2.0.0")
+    implementation("com.google.adk:google-adk-kotlin-core:2.1.0")
+    ksp("com.google.adk:google-adk-kotlin-processor:2.1.0")
 }
 ```
 
@@ -23374,9 +24581,9 @@ dependencies {
     }
 
     dependencies {
-        implementation("com.google.adk:google-adk-kotlin-core:2.0.0")
-        implementation("com.google.adk:google-adk-kotlin-webserver:2.0.0")
-        ksp("com.google.adk:google-adk-kotlin-processor:2.0.0")
+        implementation("com.google.adk:google-adk-kotlin-core:2.1.0")
+        implementation("com.google.adk:google-adk-kotlin-webserver:2.1.0")
+        ksp("com.google.adk:google-adk-kotlin-processor:2.1.0")
     }
 
     kotlin {
@@ -23480,9 +24687,9 @@ to your `build.gradle.kts`:
 
 ```kotlin title="my_agent/build.gradle.kts (add to dependencies)"
 dependencies {
-    implementation("com.google.adk:google-adk-kotlin-core:2.0.0")
-    implementation("com.google.adk:google-adk-kotlin-webserver:2.0.0")
-    ksp("com.google.adk:google-adk-kotlin-processor:2.0.0")
+    implementation("com.google.adk:google-adk-kotlin-core:2.1.0")
+    implementation("com.google.adk:google-adk-kotlin-webserver:2.1.0")
+    ksp("com.google.adk:google-adk-kotlin-processor:2.1.0")
 }
 ```
 
@@ -25255,6 +26462,10 @@ Dynamic workflows in ADK can support parallel execution.
     ```go
     --8<-- "examples/go/snippets/graphs/dynamic/main.go:parallel-route"
     ```
+
+    To retry failed items, set `RetryConfig` in the `NodeConfig` of the
+    `ParallelWorker`, not the wrapped node. The `NewParallelWorker` function
+    returns an error if the wrapped node has its own `RetryConfig`.
 
     !!! tip "Tip: Resuming parallel nodes"
 
@@ -32836,7 +34047,7 @@ per-event-type views. The three HITL completion events have no dedicated views.
     core, so add the integrations artifact:
 
     ```kotlin title="build.gradle.kts"
-    implementation("com.google.adk:google-adk-kotlin-integrations:2.0.0")
+    implementation("com.google.adk:google-adk-kotlin-integrations:2.1.0")
     ```
 
     ```kotlin title="BigQueryAnalyticsExample.kt"
@@ -40359,6 +41570,269 @@ HTTPS endpoint with `create_webhook`.
 - [e2a documentation](https://e2a.dev)
 
 ================
+File: docs/integrations/elevenlabs-speech.md
+================
+---
+catalog_title: ElevenLabs Speech
+catalog_description: Stream real-time speech-to-text and text-to-speech in live agents
+catalog_icon: /integrations/assets/elevenlabs.png
+catalog_tags: ["connectors"]
+---
+
+# ElevenLabs speech integration for ADK
+
+<div class="language-support-tag">
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.14.0</span><span class="lst-preview">Experimental</span>
+</div>
+
+The `ElevenLabsSTT` and `ElevenLabsTTS` classes in Agent Development Kit (ADK)
+connect cascaded live voice agents to
+[ElevenLabs](https://elevenlabs.io/) speech models. In a
+[cascaded live architecture](/live/architectures/cascade/), `ElevenLabsSTT`
+streams incoming client audio to ElevenLabs Scribe v2 Realtime for speech
+recognition and voice activity detection (VAD), while `ElevenLabsTTS` streams
+model text replies through ElevenLabs text-to-speech to generate streamed PCM
+audio.
+
+!!! example "Experimental"
+    The ElevenLabs speech integration, including `ElevenLabsSTT` and
+    `ElevenLabsTTS`, is an experimental feature. Its API may change in future
+    releases. Do not use it in production.
+
+To give an agent tool-based access to ElevenLabs features such as voice cloning,
+sound effects, or batch transcription, see the
+[ElevenLabs Model Context Protocol (MCP) tool](/integrations/elevenlabs/)
+integration instead.
+
+## Use cases
+
+- **Real-time voice agents with any text model**: Pair ElevenLabs streaming
+  speech recognition and synthesis with any ADK-supported text LLM, keeping your
+  existing tools, instructions, and workflows unchanged.
+- **Custom voice selection and multilingual speech**: Pick voices from the
+  [ElevenLabs Voice Library](https://elevenlabs.io/app/voice-library) and switch
+  synthesis models to balance latency, quality, and language coverage.
+- **Live captions and barge-in**: Emit live partial transcripts while the user
+  speaks and cancel in-flight synthesis when the user interrupts the agent.
+- **Pre-synthesis text guardrails**: Wrap `ElevenLabsTTS` in a custom
+  `LiveEgress` transform to inspect or redact streamed model text before audio
+  synthesis begins.
+
+## Prerequisites
+
+- Python 3.11 or later with ADK v2.14.0 or later.
+- An [ElevenLabs account](https://elevenlabs.io/app/sign-up) and an
+  [ElevenLabs API key](https://elevenlabs.io/app/settings/api-keys) set in the
+  `ELEVENLABS_API_KEY` environment variable.
+- Credentials for the text LLM that acts as the `CascadeLive` reasoner, such as
+  a Gemini API key in `GOOGLE_API_KEY` or Google Cloud credentials. Because
+  `CascadeLive` calls standard text generation on the reasoner, you do not need
+  Gemini Live API access.
+
+## Installation
+
+Install ADK with the `elevenlabs` extra, which installs a compatible
+`elevenlabs` SDK version `>=2.22.1,<3`:
+
+```bash
+pip install "google-adk[elevenlabs]"
+```
+
+Export your ElevenLabs API key before running your agent:
+
+```bash
+export ELEVENLABS_API_KEY="YOUR_ELEVENLABS_API_KEY"
+```
+
+## Use with agent
+
+Pass `ElevenLabsSTT` and `ElevenLabsTTS` into `CascadeLive` and assign it to
+your agent's `model` parameter. Run the agent with `adk web` and click the audio
+button in ADK Web, or drive it programmatically with
+[`Runner.run_live()`](/live/sessions/#the-run_live-loop).
+
+Define a cascaded voice agent with a function tool:
+
+```python
+from google.adk.agents import Agent
+from google.adk.integrations.eleven_labs import ElevenLabsSTT, ElevenLabsTTS
+from google.adk.live import CascadeLive
+from google.genai import types
+
+
+def convert_temperature(value: float, from_unit: str) -> str:
+    """Convert a temperature between Celsius and Fahrenheit."""
+    unit = from_unit.strip().lower()
+    if unit in ("c", "celsius"):
+        converted = value * 9 / 5 + 32
+        return (
+            f"{value:g} degrees Celsius is {converted:.1f} degrees Fahrenheit."
+        )
+    if unit in ("f", "fahrenheit"):
+        converted = (value - 32) * 5 / 9
+        return (
+            f"{value:g} degrees Fahrenheit is {converted:.1f} degrees Celsius."
+        )
+    return f"I can convert Celsius and Fahrenheit, but not {from_unit}."
+
+
+root_agent = Agent(
+    name="elevenlabs_voice_agent",
+    model=CascadeLive(
+        model="gemini-flash-latest",
+        stt=ElevenLabsSTT(),
+        tts=ElevenLabsTTS(),
+    ),
+    instruction=(
+        "You are a helpful voice assistant. Keep answers to one or two short "
+        "sentences and end every sentence with punctuation. Write numbers, "
+        "symbols, and abbreviations as spoken words."
+    ),
+    tools=[convert_temperature],
+    generate_content_config=types.GenerateContentConfig(
+        thinking_config=types.ThinkingConfig(
+            thinking_level=types.ThinkingLevel.LOW
+        ),
+    ),
+)
+```
+
+For lower voice latency and cleaner synthesis, keep model thinking low in
+`generate_content_config` when using a model that supports `thinking_level`,
+and instruct the agent to end sentences with punctuation and spell out
+abbreviations. The same agent also works with `Runner.run_async()` for
+text-only requests, bypassing the speech transforms and calling the inner text
+model directly.
+
+### Customize voice, model, and VAD settings
+
+Pass keyword arguments to `ElevenLabsSTT` and `ElevenLabsTTS` to change the
+voice, synthesis model, output sample rate, or server-side VAD sensitivity:
+
+```python
+from google.adk.agents import Agent
+from google.adk.integrations.eleven_labs import ElevenLabsSTT, ElevenLabsTTS
+from google.adk.live import CascadeLive
+
+stt = ElevenLabsSTT(
+    model_id="scribe_v2_realtime",
+    language_code="en",
+    vad_silence_threshold_secs=1.0,
+    vad_threshold=0.5,
+)
+
+tts = ElevenLabsTTS(
+    # Replace with any voice ID from the ElevenLabs Voice Library.
+    voice_id="JBFqnCBsd6RMkjVDRZzb",
+    model_id="eleven_flash_v2_5",
+    sample_rate=24000,
+)
+
+root_agent = Agent(
+    name="elevenlabs_voice_agent",
+    model=CascadeLive(
+        model="gemini-flash-latest",
+        stt=stt,
+        tts=tts,
+    ),
+    instruction=(
+        "You are a helpful voice assistant. Keep answers to one or two short "
+        "sentences and end every sentence with punctuation. Write numbers, "
+        "symbols, and abbreviations as spoken words."
+    ),
+)
+```
+
+## Available transforms
+
+This integration exports two stream transform classes from
+`google.adk.integrations.eleven_labs`:
+
+| Class | Base class | Description |
+| --- | --- | --- |
+| `ElevenLabsSTT`{ style="white-space: nowrap" } | `LiveIngress`{ style="white-space: nowrap" } | Streams 16-bit mono PCM audio (`audio/pcm` or `audio/l16`) to ElevenLabs Scribe v2 Realtime over WebSocket using server-side VAD. Emits `UserSpeechStarted`, `PartialTranscript`, and `UserTurnFinished` events. |
+| `ElevenLabsTTS`{ style="white-space: nowrap" } | `LiveEgress`{ style="white-space: nowrap" } | Segments streamed LLM text into sentences and synthesizes raw 16-bit little-endian PCM audio via ElevenLabs streaming TTS. Emits `AudioChunk` and `AgentSpokenOutput` events, passes preceding sentence text for prosody continuity, and halts synthesis when canceled on barge-in. |
+
+## Configuration
+
+Configure credentials with an environment variable and customize recognition or
+synthesis behavior with constructor keyword arguments.
+
+### Environment variables
+
+Set the following environment variable unless you pass `api_key` directly:
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `ELEVENLABS_API_KEY`{ style="white-space: nowrap" } | Yes | ElevenLabs API key used by `ElevenLabsSTT` and `ElevenLabsTTS`. |
+
+### `ElevenLabsSTT` options
+
+All parameters are keyword-only:
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `model_id`{ style="white-space: nowrap" } | `str` | `"scribe_v2_realtime"`{ style="white-space: nowrap" } | ElevenLabs Scribe realtime model ID used for transcription. |
+| `language_code`{ style="white-space: nowrap" } | `str \| None`{ style="white-space: nowrap" } | `None` | Optional ISO-639-1 or ISO-639-3 language code hint. |
+| `vad_silence_threshold_secs`{ style="white-space: nowrap" } | `float` | `0.8` | Seconds of silence before server-side VAD commits and ends a user turn. Supported range: `0.3` to `3.0`. |
+| `vad_threshold`{ style="white-space: nowrap" } | `float` | `0.4` | Voice activity detection threshold. Supported range: `0.1` to `0.9`. |
+| `min_speech_duration_ms`{ style="white-space: nowrap" } | `int` | `100` | Minimum speech duration in milliseconds for VAD detection. |
+| `min_silence_duration_ms`{ style="white-space: nowrap" } | `int` | `100` | Minimum silence duration in milliseconds for VAD detection. |
+| `min_chunk_ms`{ style="white-space: nowrap" } | `int` | `100` | Minimum audio duration in milliseconds buffered before sending a chunk to ElevenLabs. |
+| `flush_timeout_secs`{ style="white-space: nowrap" } | `float` | `3.0` | Seconds to wait for a final committed transcript after closing the input audio stream. |
+| `api_key`{ style="white-space: nowrap" } | `str \| None`{ style="white-space: nowrap" } | `None` | Explicit ElevenLabs API key override. Defaults to `ELEVENLABS_API_KEY`. |
+
+Supported input PCM sample rates for `ElevenLabsSTT` are `8000`, `16000`,
+`22050`, `24000`, `44100`, and `48000` Hz. When `mime_type` omits a `rate`
+parameter, `ElevenLabsSTT` defaults to `16000` Hz.
+
+### `ElevenLabsTTS` options
+
+All parameters are keyword-only:
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `voice_id`{ style="white-space: nowrap" } | `str` | `"JBFqnCBsd6RMkjVDRZzb"`{ style="white-space: nowrap" } | ElevenLabs voice ID for synthesis, defaulting to the "George" voice. Browse voices in the [ElevenLabs Voice Library](https://elevenlabs.io/app/voice-library). |
+| `model_id`{ style="white-space: nowrap" } | `str` | `"eleven_flash_v2_5"`{ style="white-space: nowrap" } | ElevenLabs TTS model ID. See the [ElevenLabs models overview](https://elevenlabs.io/docs/overview/models) for other supported synthesis models. |
+| `sample_rate`{ style="white-space: nowrap" } | `int` | `24000` | Output PCM sample rate in Hz, emitted with MIME type `audio/pcm;rate=<sample_rate>`. Supported values: `8000`, `16000`, `22050`, `24000`, `32000`, `44100`, and `48000`. |
+| `max_sentence_chars`{ style="white-space: nowrap" } | `int` | `240` | Maximum characters buffered before forcing a split at the last word boundary, or at the limit when no space exists. Set to `0` or a negative value to disable length-based splitting. |
+| `api_key`{ style="white-space: nowrap" } | `str \| None`{ style="white-space: nowrap" } | `None` | Explicit ElevenLabs API key override. Defaults to `ELEVENLABS_API_KEY`. |
+
+## Limitations
+
+- **Silence-based turn detection**: The `ElevenLabsSTT` adapter uses server-side
+  VAD (`CommitStrategy.VAD`). A long mid-sentence pause can split an utterance
+  into two turns, and continuous background noise can prevent a turn from
+  committing. Tune `vad_silence_threshold_secs`, `vad_threshold`,
+  `min_speech_duration_ms`, and `min_silence_duration_ms` to match your audio
+  environment.
+- **Regex-based sentence splitting**: The `ElevenLabsTTS` adapter splits text on
+  Latin punctuation `.`, `!`, `?`, or `…` followed by optional quotes or
+  brackets and whitespace; on CJK terminators `。`, `！`, or `？` followed by
+  optional closing quotes or brackets once the next character arrives; on
+  newlines; or at `max_sentence_chars`. Abbreviations such as `Dr. Smith`
+  trigger an early split, and punctuation from scripts not covered by the regex
+  falls back to `max_sentence_chars` splitting.
+- **Per-segment STT connections**: Ending an audio segment closes the Scribe
+  WebSocket session, and the next audio frame opens a new connection, adding
+  connection setup latency when toggling the microphone repeatedly.
+- **Cascaded live considerations**: For general cascaded live limitations such
+  as acoustic echo cancellation (AEC) and avoiding speech during synchronous
+  tool calls, see [Cascaded
+  architecture](/live/architectures/cascade/#considerations-and-limitations).
+
+## Additional resources
+
+- [Cascaded architecture guide](/live/architectures/cascade/)
+- [ElevenLabs MCP tool for ADK](/integrations/elevenlabs/)
+- [Cascade live sample (Python)](https://github.com/google/adk-python/tree/main/contributing/samples/live/cascade)
+- [Cascade ElevenLabs sample README](https://github.com/google/adk-python/blob/main/contributing/samples/live/cascade/README_elevenlabs.md)
+- [ElevenLabs models overview](https://elevenlabs.io/docs/overview/models)
+- [ElevenLabs Scribe Realtime server-side streaming](https://elevenlabs.io/docs/eleven-api/guides/how-to/speech-to-text/realtime/server-side-streaming)
+- [ElevenLabs streaming text-to-speech API](https://elevenlabs.io/docs/api-reference/text-to-speech/stream)
+- [google-adk on PyPI](https://pypi.org/project/google-adk/)
+
+================
 File: docs/integrations/elevenlabs.md
 ================
 ---
@@ -41292,6 +42766,251 @@ files_retrieval = FilesRetrieval(
 
 - [Using VectorStoreIndex (LlamaIndex)](https://docs.llamaindex.ai/en/stable/module_guides/indexing/vector_store_index/)
 - [llama-index-embeddings-google-genai on PyPI](https://pypi.org/project/llama-index-embeddings-google-genai/)
+
+================
+File: docs/integrations/firecrawl.md
+================
+---
+catalog_title: Firecrawl
+catalog_description: Search, scrape, and interact with the web to give agents live context
+catalog_icon: /integrations/assets/firecrawl.png
+catalog_tags: ["mcp"]
+---
+
+# Firecrawl MCP tool for ADK
+
+<div class="language-support-tag">
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python</span><span class="lst-typescript">TypeScript</span>
+</div>
+
+The [Firecrawl MCP Server](https://github.com/firecrawl/firecrawl-mcp-server)
+connects your ADK agent to [Firecrawl](https://www.firecrawl.dev/), the context
+API to search, scrape, and interact with the web at scale. Search finds
+sources, Scrape turns pages into clean markdown or JSON, and Interact reaches
+information behind dynamic page actions. Your agent can call these tools using
+natural language, for example "Find the three most recent posts about agent
+memory and summarize each one".
+
+The hosted server runs at `https://mcp.firecrawl.dev/v2/mcp` over streamable
+HTTP. You can also run the server locally with `npx`.
+
+## Use cases
+
+- **Research with live sources**: Search the web for a topic, then scrape the
+  pages that matter into markdown the agent can read and cite.
+
+- **Structured data from a page**: Scrape a page and return JSON that matches
+  a schema you define, for example pricing tiers, product specs, or contact
+  details.
+
+- **Content behind page actions**: Open a live browser session to click
+  through menus, expand sections, or fill in forms, then read the content that
+  only appears after those actions.
+
+- **Whole-site ingestion**: Map a site's URLs and crawl the pages you need
+  into a knowledge base or retrieval index.
+
+## Prerequisites
+
+- For Python, install ADK with the MCP extra:
+  `pip install "google-adk[mcp]"`
+- For TypeScript, install ADK and the MCP SDK peer dependency:
+  `npm install @google/adk @modelcontextprotocol/sdk`
+- For the full tool set, create a
+  [Firecrawl account](https://www.firecrawl.dev/signin) and generate an API
+  key from the [Firecrawl dashboard](https://www.firecrawl.dev/app/api-keys)
+- For the local server, install Node.js 22 or later
+
+The hosted server also accepts connections without an API key. In that mode it
+exposes `firecrawl_search`, `firecrawl_scrape`, and `firecrawl_parse` with
+usage limits. To try it without a key, remove `headers` (Python) or
+`transportOptions` (TypeScript) from the Remote MCP Server sample. Send your
+API key as a Bearer token to unlock the
+full tool set.
+
+## Use with agent
+
+=== "Python"
+
+    === "Local MCP Server"
+
+        ```python
+        from google.adk.agents import Agent
+        from google.adk.tools.mcp_tool import McpToolset
+        from google.adk.tools.mcp_tool.mcp_session_manager import StdioConnectionParams
+        from mcp import StdioServerParameters
+
+        FIRECRAWL_API_KEY = "YOUR_FIRECRAWL_API_KEY"
+
+        root_agent = Agent(
+            model="gemini-flash-latest",
+            name="firecrawl_agent",
+            instruction="Help users research topics and read web pages",
+            tools=[
+                McpToolset(
+                    connection_params=StdioConnectionParams(
+                        server_params=StdioServerParameters(
+                            command="npx",
+                            args=[
+                                "-y",
+                                "firecrawl-mcp",
+                            ],
+                            env={
+                                "FIRECRAWL_API_KEY": FIRECRAWL_API_KEY,
+                            }
+                        ),
+                        timeout=30,
+                    ),
+                )
+            ],
+        )
+        ```
+
+    === "Remote MCP Server"
+
+        ```python
+        from google.adk.agents import Agent
+        from google.adk.tools.mcp_tool import McpToolset
+        from google.adk.tools.mcp_tool.mcp_session_manager import StreamableHTTPConnectionParams
+
+        FIRECRAWL_API_KEY = "YOUR_FIRECRAWL_API_KEY"
+
+        root_agent = Agent(
+            model="gemini-flash-latest",
+            name="firecrawl_agent",
+            instruction="Help users research topics and read web pages",
+            tools=[
+                McpToolset(
+                    connection_params=StreamableHTTPConnectionParams(
+                        url="https://mcp.firecrawl.dev/v2/mcp",
+                        headers={
+                            "Authorization": f"Bearer {FIRECRAWL_API_KEY}",
+                        },
+                    ),
+                )
+            ],
+        )
+        ```
+
+=== "TypeScript"
+
+    === "Local MCP Server"
+
+        ```typescript
+        import { LlmAgent, MCPToolset } from "@google/adk";
+
+        const FIRECRAWL_API_KEY = "YOUR_FIRECRAWL_API_KEY";
+
+        const rootAgent = new LlmAgent({
+            model: "gemini-flash-latest",
+            name: "firecrawl_agent",
+            instruction: "Help users research topics and read web pages",
+            tools: [
+                new MCPToolset({
+                    type: "StdioConnectionParams",
+                    serverParams: {
+                        command: "npx",
+                        args: ["-y", "firecrawl-mcp"],
+                        env: {
+                            FIRECRAWL_API_KEY: FIRECRAWL_API_KEY,
+                        },
+                    },
+                }),
+            ],
+        });
+
+        export { rootAgent };
+        ```
+
+    === "Remote MCP Server"
+
+        ```typescript
+        import { LlmAgent, MCPToolset } from "@google/adk";
+
+        const FIRECRAWL_API_KEY = "YOUR_FIRECRAWL_API_KEY";
+
+        const rootAgent = new LlmAgent({
+            model: "gemini-flash-latest",
+            name: "firecrawl_agent",
+            instruction: "Help users research topics and read web pages",
+            tools: [
+                new MCPToolset({
+                    type: "StreamableHTTPConnectionParams",
+                    url: "https://mcp.firecrawl.dev/v2/mcp",
+                    transportOptions: {
+                        requestInit: {
+                            headers: {
+                                Authorization: `Bearer ${FIRECRAWL_API_KEY}`,
+                            },
+                        },
+                    },
+                }),
+            ],
+        });
+
+        export { rootAgent };
+        ```
+
+## Available tools
+
+### Search and read
+
+Tool | Description
+---- | -----------
+`firecrawl_search` | Search web, news, or image sources and return ranked results with highlights
+`firecrawl_scrape` | Scrape one URL and return markdown, HTML, links, a screenshot, or JSON matching a schema
+`firecrawl_map` | List the URLs under a website without fetching each page
+
+### Crawl
+
+Tool | Description
+---- | -----------
+`firecrawl_crawl` | Crawl a website from a starting URL, bounded by paths, depth, and page limit, and return the collected pages
+`firecrawl_check_crawl_status` | Check the status, progress, and results of an existing crawl
+
+### Interact and research
+
+Tool | Description
+---- | -----------
+`firecrawl_interact` | Open a browser session on the live site to navigate, click, fill fields, or run browser code
+`firecrawl_interact_stop` | Stop a live interact session and release its resources
+`firecrawl_agent` | Start a research job that searches and reads across sources when the URLs are not known, and return its job ID
+`firecrawl_agent_status` | Check progress of a research job or fetch its final JSON result
+
+### Documents and developer sources
+
+Tool | Description
+---- | -----------
+`firecrawl_parse` | Parse a PDF, Word, spreadsheet, or other document file into markdown or JSON
+`firecrawl_developer_search` | Search public repositories, GitHub issues, merged pull requests, and code documentation for programming questions
+
+The hosted server can't read local files. For `firecrawl_parse`, it returns an
+upload command for the file instead, which the agent can't run with this
+toolset alone. Direct local-file parsing requires the Local MCP Server pointed
+at a self-hosted Firecrawl instance (`FIRECRAWL_API_URL`). For public document
+URLs, use `firecrawl_scrape` instead.
+
+The server also exposes tools for monitoring pages for changes, searching
+research papers, browsing data providers, checking credit usage, and sending
+feedback on results. See the
+[Firecrawl MCP tools reference](https://docs.firecrawl.dev/mcp-server/tools)
+for details on every tool.
+
+## Configuration
+
+The local server reads these environment variables:
+
+- `FIRECRAWL_API_KEY`: Your Firecrawl API key. Required for the Firecrawl
+  cloud API.
+- `FIRECRAWL_API_URL` (optional): Base URL of a
+  [self-hosted Firecrawl instance](https://docs.firecrawl.dev/contributing/self-host).
+  Leave it unset to use the Firecrawl cloud API.
+
+## Additional resources
+
+- [Firecrawl MCP Server Documentation](https://docs.firecrawl.dev/mcp-server)
+- [Firecrawl MCP Server Repository](https://github.com/firecrawl/firecrawl-mcp-server)
+- [Firecrawl Documentation](https://docs.firecrawl.dev/)
 
 ================
 File: docs/integrations/firestore-session-service.md
@@ -55843,8 +57562,8 @@ repositories {
 }
 
 dependencies {
-    implementation("com.google.adk:google-adk-kotlin-core:2.0.0")
-    implementation("com.google.adk:google-adk-kotlin-webserver:2.0.0")
+    implementation("com.google.adk:google-adk-kotlin-core:2.1.0")
+    implementation("com.google.adk:google-adk-kotlin-webserver:2.1.0")
 }
 
 kotlin {
@@ -62426,7 +64145,7 @@ Use the following command to run your agent in an ADK API server:
 
     ```kotlin title="build.gradle.kts (add to dependencies)"
     dependencies {
-        implementation("com.google.adk:google-adk-kotlin-webserver:2.0.0")
+        implementation("com.google.adk:google-adk-kotlin-webserver:2.1.0")
         // ...
     }
     application {
@@ -71946,7 +73665,9 @@ proceeding with a task.
 
 In Python, you wrap a function with `LongRunningFunctionTool`. In Java, you pass
 a Method name to `LongRunningFunctionTool.create()`. In TypeScript, you
-instantiate the `LongRunningFunctionTool` class.
+instantiate the `LongRunningFunctionTool` class. In Go, you set
+`IsLongRunning: true` in the `functiontool.Config` that you pass to
+`functiontool.New`.
 
 1. **Initiation:** When the LLM calls the tool, your function starts the
    long-running operation.
@@ -77793,12 +79514,11 @@ language. For detailed information on ADK releases, see these locations:
 *   [ADK Java release notes](https://github.com/google/adk-java/releases)
 *   [ADK Kotlin release notes](https://github.com/google/adk-kotlin/releases)
 
-!!! tip "ADK Go v2.0.0"
+!!! tip "ADK 2.0 release information"
 
-    ADK Go v2.0.0 introduces graph-based and dynamic workflow support, a new
-    `workflow` package, agent execution modes, and Human-in-the-Loop tool
-    confirmation. See the [ADK 2.0 release page](/2.0/) for the full feature
-    list and Go 1.x migration guidance.
+    ADK 2.0 introduces graph-based and dynamic workflow support, a new
+    workflow API, and agent execution modes. See the
+    [ADK 2.0 release page](/2.0/) for more details and migration guidance.
 
 
 

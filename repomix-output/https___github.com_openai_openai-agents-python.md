@@ -11,28 +11,28 @@ search:
 ---
 # 모델
 
-Agents SDK는 다음 두 가지 형태로 OpenAI 모델을 기본 지원합니다.
+Agents SDK는 두 가지 방식으로 OpenAI 모델을 기본 지원합니다.
 
--   **권장**: 새로운 [Responses API](https://platform.openai.com/docs/api-reference/responses)를 사용하여 OpenAI API를 호출하는 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel]
--   [Chat Completions API](https://platform.openai.com/docs/api-reference/chat)를 사용하여 OpenAI API를 호출하는 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]
+- **권장**: 새로운 [Responses API](https://platform.openai.com/docs/api-reference/responses)로 OpenAI API를 호출하는 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel]
+- [Chat Completions API](https://platform.openai.com/docs/api-reference/chat)로 OpenAI API를 호출하는 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]
 
 ## Decisions API {#decisions-api}
 
-에이전트 실행과 함께 분류를 수행하려면 [OpenAI Decisions API](https://developers.openai.com/api/docs/guides/decisions)를 사용합니다. `AsyncOpenAI.decisions.create()`를 직접 호출한 다음, 기존 Agents SDK 가드레일, 승인 콜백 또는 모델 선택 단계에서 답변을 사용합니다. Decisions는 Agents SDK `Model` 인터페이스를 구현하지 않습니다.
+에이전트 실행과 함께 분류가 필요한 경우 [OpenAI Decisions API](https://developers.openai.com/api/docs/guides/decisions)를 사용하세요. `AsyncOpenAI.decisions.create()`를 직접 호출한 뒤, 그 답변을 기존 Agents SDK 가드레일, 승인 콜백 또는 모델 선택 단계에서 사용합니다. Decisions는 Agents SDK의 `Model` 인터페이스를 구현하지 않습니다.
 
-네이티브 Decisions 클라이언트를 사용하려면 `openai>=3.26.0,<4`를 설치합니다. Agents SDK의 최소 종속성 버전만으로는 Decisions 리소스의 사용 가능 여부가 보장되지 않습니다. 사용자 지정 자격 증명이나 기본 URL을 포함하여 네이티브 클라이언트를 명시적으로 구성해야 합니다. `set_default_openai_client()` 같은 Agents SDK 기본값은 별도로 생성된 `AsyncOpenAI` 인스턴스를 구성하지 않습니다.
+네이티브 Decisions 클라이언트를 사용하려면 `openai>=3.26.0,<4`를 설치하세요. Agents SDK의 최소 의존성 버전만 충족한다고 해서 Decisions 리소스를 사용할 수 있는 것은 아닙니다. 커스텀 인증 정보나 기본 URL을 포함해 네이티브 클라이언트를 명시적으로 구성하세요. `set_default_openai_client()` 같은 Agents SDK 기본 설정은 별도로 생성한 `AsyncOpenAI` 인스턴스에 적용되지 않습니다.
 
-[실행 가능한 Decisions 예제](https://github.com/openai/openai-agents-python/tree/main/examples/decisions)는 세 가지 워크플로를 보여 줍니다.
+[실행 가능한 Decisions 코드 예제](https://github.com/openai/openai-agents-python/tree/main/examples/decisions)는 세 가지 워크플로를 보여 줍니다.
 
 | 워크플로 | 기존 SDK API | 애플리케이션의 책임 |
 | --- | --- | --- |
-| 초기 요청 확인 | `@input_guardrail(run_in_parallel=False)` | 조건자와 임계값을 선택하고, 에이전트가 시작되기 전에 거부를 처리합니다. |
-| 함수 도구 콘텐츠 검토 | `@tool_input_guardrail` 또는 호출 가능한 `needs_approval` | 콘텐츠 정책을 정의하고 호출을 거부할지 휴먼 승인을 요청할지 선택합니다. |
-| 실행 전 모델 선택 | `agent.clone(model=...)` | 선택 답변을 허용된 모델에 매핑하고 거부 시 대체 동작을 선택합니다. |
+| 최초 요청 검사 | `@input_guardrail(run_in_parallel=False)` | 판정 조건과 임곗값을 정하고, 에이전트가 시작되기 전에 거부 응답을 처리합니다. |
+| 함수 도구 콘텐츠 검토 | `@tool_input_guardrail` 또는 호출 가능한 `needs_approval` | 콘텐츠 정책을 정의하고 호출을 거부할지, 사람의 승인을 요청할지 정합니다. |
+| 실행 전 모델 선택 | `agent.clone(model=...)` | 선택형 답변을 허용된 모델에 매핑하고, 거부 시 사용할 대체 동작을 정합니다. |
 
-### 이름별 답변 조회 {#read-answers-by-name}
+### 이름으로 답변 읽기 {#read-answers-by-name}
 
-Decisions 요청에는 조건자, 선택, 점수 질문이 포함될 수 있습니다. 네이티브 응답에는 `answers` 목록이 포함됩니다. 질문 이름으로 답변을 인덱싱한 다음, 유형별 필드를 읽기 전에 각 답변의 `type`를 검사합니다.
+Decisions 요청에는 조건 판정형, 선택형, 점수형 질문을 포함할 수 있습니다. 네이티브 응답에는 `answers` 목록이 포함됩니다. 질문 이름을 키로 답변을 찾아 각 답변의 `type`를 확인한 뒤, 유형별 필드를 읽으세요.
 
 ```python
 from openai import AsyncOpenAI
@@ -57,52 +57,52 @@ async def is_support_request(client: AsyncOpenAI, text: str) -> bool:
     return answer.probability >= 0.8
 ```
 
-위 임계값은 예시일 뿐입니다. 애플리케이션에서 레이블이 지정된 예제를 사용해 임계값을 선택합니다. 거부는 하나의 질문에 적용되며, 같은 응답에 있는 다른 질문은 여전히 답변을 반환할 수 있습니다. 각 워크플로가 거부, 누락된 답변 또는 API 오류를 처리하는 방법을 별도로 결정합니다. 예제에서는 사용할 수 없는 분류기를 긍정 답변으로 취급하지 않고 API 오류를 전파합니다.
+위 임곗값은 예시입니다. 애플리케이션의 라벨링된 예시를 바탕으로 임곗값을 정하세요. 거부는 개별 질문에 적용되므로 같은 응답의 다른 질문에는 답변이 반환될 수 있습니다. 거부, 답변 누락 또는 API 오류를 어떻게 처리할지 워크플로별로 결정하세요. 코드 예제에서는 분류기를 사용할 수 없는 상황을 긍정 답변으로 간주하지 않고 API 오류를 전파합니다.
 
-### 통합 경계 정의 {#define-the-integration-boundary}
+### 통합 범위 정의 {#define-the-integration-boundary}
 
-입력 가드레일 예제는 단일 텍스트 요청을 받아 검사가 완료될 때까지 에이전트 실행을 차단합니다. 도구 예제는 공지 인수를 평가하고 게시를 시뮬레이션하기만 합니다. 이 예제의 분류기는 편집 검토 정책을 구현하며 사용자 권한을 판별하지 않습니다. 권한은 신뢰할 수 있는 애플리케이션 코드에서 별도로 적용해야 합니다.
+입력 가드레일 코드 예제는 단일 텍스트 요청을 받아 검사가 끝날 때까지 에이전트 실행을 차단합니다. 도구 코드 예제는 공지에 전달되는 인수를 평가하고 게시를 시뮬레이션만 합니다. 이 예제의 분류기는 편집 검토 정책을 구현하며 사용자 권한은 판단하지 않습니다. 권한은 신뢰할 수 있는 애플리케이션 코드에서 별도로 확인하고 적용하세요.
 
-호출 가능한 `needs_approval`을 사용할 때 인수 검증에 변환, 기본값 또는 애플리케이션 정의 검증이 필요하면 데코레이터로 정의한 함수 도구에 수동 승인이 필요합니다. 이 경우 SDK는 조건부 승인 콜백을 호출하지 않습니다. 명시적으로 승인하면 SDK는 해당 콜백을 다시 평가하지 않고 호출을 재개합니다. 도구 입력 가드레일은 별도의 검사이며 호출 직전에 다시 실행될 수 있습니다. [휴먼인더루프](../human_in_the_loop.md)와 [도구 가드레일](../guardrails.md#tool-guardrails)을 참조하세요.
+호출 가능한 `needs_approval`을 사용하면, 데코레이터가 적용된 함수 도구에서 인수를 검증할 때 변환, 기본값 적용 또는 애플리케이션 정의 검증이 필요한 경우 수동 승인이 요구됩니다. 이 경우 SDK는 조건부 승인 콜백을 호출하지 않습니다. 명시적으로 승인하면 SDK는 해당 콜백을 다시 평가하지 않고 호출을 재개합니다. 도구 입력 가드레일은 별도의 검사이며, 호출 직전에 다시 실행될 수 있습니다. [휴먼인더루프 (HITL)](../human_in_the_loop.md)와 [도구 가드레일](../guardrails.md#tool-guardrails)을 참조하세요.
 
-실행 전 라우팅은 시작 에이전트의 모델을 선택합니다. 핸드오프의 모델을 자동으로 선택하거나 재개된 실행을 다시 라우팅하지 않습니다. 사용할 분류 근거는 직접 제공해야 합니다. 이러한 텍스트 전용 방식은 서버에 보관된 기록을 가져오거나 임의의 대화 항목과 첨부 파일을 Decisions 입력으로 변환하지 않습니다.
+실행 전 라우팅은 시작 에이전트의 모델을 선택합니다. 핸드오프 시 모델을 자동으로 선택하거나 재개된 실행을 다시 라우팅하지는 않습니다. 분류에 사용할 근거는 직접 제공해야 합니다. 이 텍스트 전용 방법은 서버에 저장된 기록을 조회하거나 임의의 대화 항목과 첨부 파일을 Decisions 입력으로 변환하지 않습니다.
 
-직접 수행하는 Decisions 호출은 러너의 모델 어댑터 외부에 있습니다. 사용량 정보는 네이티브 응답에서 확인할 수 있으며 `RunResult.context_wrapper.usage` 또는 Agents SDK 생성 span에 자동으로 포함되지 않습니다. 예제처럼 `async with AsyncOpenAI() as client`를 사용하여 네이티브 클라이언트의 수명 주기를 관리합니다.
+Decisions를 직접 호출하면 러너의 모델 어댑터를 거치지 않습니다. 사용량은 네이티브 응답에서 확인할 수 있으며 `RunResult.context_wrapper.usage`나 Agents SDK 생성 스팬에 자동으로 포함되지 않습니다. 코드 예제와 같이 `async with AsyncOpenAI() as client`로 네이티브 클라이언트의 수명 주기를 관리하세요.
 
-## 모델 설정 선택 {#choosing-a-model-setup}
+## 모델 구성 선택 {#choosing-a-model-setup}
 
-설정에 맞는 가장 간단한 방식부터 시작하세요.
+환경에 맞는 가장 간단한 방법부터 시작하세요.
 
-| 수행하려는 작업 | 권장 방식 | 자세히 보기 |
+| 목적 | 권장 방법 | 자세히 알아보기 |
 | --- | --- | --- |
-| OpenAI 모델만 사용 | Responses 모델 경로에서 기본 OpenAI 제공자 사용 | [OpenAI 모델](#openai-models) |
-| WebSocket 전송을 통해 OpenAI Responses API 사용 | Responses 모델 경로를 유지하고 WebSocket 전송 활성화 | [Responses WebSocket 전송](#responses-websocket-transport) |
-| OpenAI가 호스팅하는 하위 에이전트 사용 | 실험적 호스티드 멀티 에이전트 모델 사용 | [호스티드 멀티 에이전트](#hosted-multi-agent-experimental) |
-| OpenAI 이외의 제공자 하나 사용 | 기본 제공 제공자 통합 지점으로 시작 | [OpenAI 이외의 모델](#non-openai-models) |
-| 에이전트마다 모델 또는 제공자 혼합 | 실행별 또는 에이전트별로 제공자를 선택하고 기능 차이 검토 | [하나의 워크플로에서 모델 혼합](#mixing-models-in-one-workflow) 및 [여러 제공자의 모델 혼합](#mixing-models-across-providers) |
-| 고급 OpenAI Responses 요청 설정 조정 | OpenAI Responses 경로에서 `ModelSettings` 사용 | [고급 OpenAI Responses 설정](#advanced-openai-responses-settings) |
-| OpenAI 이외의 제공자 또는 혼합 제공자 라우팅에 서드 파티 어댑터 사용 | 지원되는 베타 어댑터를 비교하고 배포할 제공자 경로 검증 | [서드 파티 어댑터](#third-party-adapters) |
+| OpenAI 모델만 사용 | 기본 OpenAI 프로바이더와 Responses 모델 경로 사용 | [OpenAI 모델](#openai-models) |
+| WebSocket 전송으로 OpenAI Responses API 사용 | Responses 모델 경로를 유지하고 WebSocket 전송 활성화 | [Responses WebSocket 전송](#responses-websocket-transport) |
+| OpenAI 호스티드 하위 에이전트 사용 | 실험적 호스티드 멀티 에이전트 모델 사용 | [호스티드 멀티 에이전트](#hosted-multi-agent-experimental) |
+| OpenAI 이외의 프로바이더 하나 사용 | 기본 제공 프로바이더 통합 방식부터 사용 | [OpenAI 이외의 모델](#non-openai-models) |
+| 에이전트별로 모델 또는 프로바이더 혼용 | 실행별 또는 에이전트별로 프로바이더를 선택하고 기능 차이 검토 | [한 워크플로에서 여러 모델 혼용](#mixing-models-in-one-workflow) 및 [여러 프로바이더의 모델 혼용](#mixing-models-across-providers) |
+| OpenAI Responses 고급 요청 설정 조정 | OpenAI Responses 경로에서 `ModelSettings` 사용 | [OpenAI Responses 고급 설정](#advanced-openai-responses-settings) |
+| OpenAI 이외의 프로바이더 또는 여러 프로바이더로 라우팅하는 서드파티 어댑터 사용 | 지원되는 베타 어댑터를 비교하고 배포할 프로바이더 경로 검증 | [서드파티 어댑터](#third-party-adapters) |
 
 ## OpenAI 모델 {#openai-models}
 
-OpenAI 모델만 사용하는 대부분의 앱에서는 기본 OpenAI 제공자와 문자열 모델 이름을 사용하고 Responses 모델 경로를 유지하는 방식을 권장합니다.
+OpenAI만 사용하는 대부분의 앱에서는 기본 OpenAI 프로바이더에 모델 이름을 문자열로 전달하고 Responses 모델 경로를 유지하는 것이 권장됩니다.
 
-[`Agent`][agents.agent.Agent]가 모델을 지정하지 않으면 Agents SDK는 비용에 민감한 대규모 에이전트 워크플로를 위해 기본적으로 `reasoning.effort="none"` 및 `verbosity="low"`과 함께 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)을 사용합니다. 최첨단 성능이 필요한 애플리케이션은 `model="gpt-6.2-sol"`을 명시적으로 설정하고 워크로드에 적합한 `model_settings`를 선택할 수 있습니다.
+[`Agent`][agents.agent.Agent]에서 모델을 지정하지 않으면, Agents SDK는 비용에 민감한 대규모 에이전트 워크플로를 위해 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)을 `reasoning.effort="none"` 및 `verbosity="low"`과 함께 기본으로 사용합니다. 최고 수준의 모델 성능이 필요한 애플리케이션은 `model="gpt-6.2-sol"`을 명시적으로 설정하고 워크로드에 적합한 `model_settings`를 선택할 수 있습니다.
 
-저장된 OpenAI 프롬프트를 사용하여 모델을 선택하거나 설정을 구성했다면 `Agent.model` 및 `Agent.model_settings`를 명시적으로 설정합니다. instructions와 실행 입력은 애플리케이션 코드에서 구성합니다. [저장된 프롬프트에서 마이그레이션](../agents.md#prompt-templates)을 참조하세요.
+저장된 OpenAI 프롬프트로 모델을 선택하거나 모델 설정을 구성했다면 `Agent.model`과 `Agent.model_settings`를 명시적으로 설정하세요. 지침과 실행 입력은 애플리케이션 코드에서 구성하세요. [저장된 프롬프트에서 마이그레이션](../agents.md#prompt-templates)을 참조하세요.
 
-`gpt-6.2-sol` 같은 다른 모델로 전환하려면 에이전트를 구성하는 두 가지 방법이 있습니다.
+`gpt-6.2-sol` 같은 다른 모델로 전환하려면 다음 두 가지 방법으로 에이전트를 구성할 수 있습니다.
 
 ### 기본 모델 {#default-model}
 
-먼저, 사용자 지정 모델을 설정하지 않은 모든 에이전트에서 특정 모델을 일관되게 사용하려면 에이전트를 실행하기 전에 `OPENAI_DEFAULT_MODEL` 환경 변수를 설정합니다.
+첫째, 커스텀 모델을 설정하지 않은 모든 에이전트에 특정 모델을 일관되게 사용하려면 에이전트를 실행하기 전에 `OPENAI_DEFAULT_MODEL` 환경 변수를 설정하세요.
 
 ```bash
 export OPENAI_DEFAULT_MODEL=gpt-6.2-sol
 python3 my_awesome_agent.py
 ```
 
-두 번째로, `RunConfig`을 통해 실행의 기본 모델을 설정할 수 있습니다. 에이전트에 모델을 설정하지 않으면 이 실행의 모델이 사용됩니다.
+둘째, `RunConfig`으로 실행의 기본 모델을 설정할 수 있습니다. 에이전트에 모델을 설정하지 않으면 해당 실행의 모델이 사용됩니다.
 
 ```python
 from agents import Agent, RunConfig, Runner
@@ -121,7 +121,7 @@ result = await Runner.run(
 
 #### GPT-5 모델 {#gpt-5-models}
 
-이 방식으로 `gpt-5.6-sol` 같은 GPT-5 모델을 사용하면 SDK가 기본 `ModelSettings`를 적용합니다. 여기에는 대부분의 사용 사례에 가장 적합한 설정이 지정됩니다. 기본 모델의 추론 노력을 조정하려면 직접 설정한 `ModelSettings`을 전달합니다.
+이 방식으로 `gpt-5.6-sol` 같은 GPT-5 모델을 사용하면 SDK는 기본 `ModelSettings`를 적용합니다. SDK는 대부분의 사용 사례에 가장 적합한 설정을 사용합니다. 기본 모델의 추론 강도를 조정하려면 원하는 `ModelSettings`을 전달하세요.
 
 ```python
 from openai.types.shared import Reasoning
@@ -137,9 +137,9 @@ my_agent = Agent(
 )
 ```
 
-지연 시간을 줄이려면 GPT-5 모델에서 `reasoning.effort="none"`을 사용하는 것이 좋습니다.
+GPT-5 모델에서 지연 시간을 줄이려면 `reasoning.effort="none"`을 사용하는 것이 좋습니다.
 
-GPT-5.6은 기존 `reasoning` 설정을 통해 추론 모드, 대화 턴 간에 유지되는 추론 컨텍스트 및 `"max"` 노력 수준도 지원합니다. 이러한 제어 기능은 Responses API 경로에서 사용할 수 있습니다.
+GPT-5.6은 기존 `reasoning` 설정을 통해 추론 모드, 대화 턴 간 추론 컨텍스트 유지, `"max"` 강도 수준도 지원합니다. 이 설정은 Responses API 경로에서 사용할 수 있습니다.
 
 ```python
 from openai.types.shared import Reasoning
@@ -158,36 +158,36 @@ agent = Agent(
 )
 ```
 
-`reasoning.mode` 및 `reasoning.context`는 Responses 전용 설정입니다. Chat Completions는 `reasoning.effort`만 사용하며 지원되는 노력 수준은 모델과 API 표면에 따라 달라집니다. GPT-5.6의 `"max"` 노력 수준에는 Responses API를 사용합니다. Chat Completions 어댑터는 경고와 함께 모드와 컨텍스트를 무시합니다. 해당 경고를 오류로 전환하려면 OpenAI 제공자에서 `strict_feature_validation=True`을 설정합니다.
+`reasoning.mode`와 `reasoning.context`는 Responses 전용 설정입니다. Chat Completions는 `reasoning.effort`만 사용하며, 지원되는 강도 수준은 모델과 API에 따라 다릅니다. GPT-5.6에서 `"max"` 강도를 사용하려면 Responses API를 사용하세요. Chat Completions 어댑터는 모드와 컨텍스트를 무시하고 경고를 표시합니다. 이 경고를 오류로 처리하려면 OpenAI 프로바이더에 `strict_feature_validation=True`을 설정하세요.
 
-`context="all_turns"`를 사용할 때는 `previous_response_id`, 서버 측 Responses API 대화 또는 다음 요청에 이전 추론 항목을 포함하는 방식으로 대화를 유지합니다. 상태 비저장 `store=False` 호출에서는 응답에 `reasoning.encrypted_content`를 요청한 다음 해당 추론 항목을 다음 요청의 입력에 포함합니다.
+`context="all_turns"`를 사용할 때는 `previous_response_id`이나 서버 측 Responses API 대화로 대화를 유지하거나, 다음 요청에 이전 추론 항목을 포함하세요. 무상태 `store=False` 호출에서는 응답에 `reasoning.encrypted_content`를 포함하도록 요청한 다음, 해당 추론 항목을 다음 요청의 입력으로 전달하세요.
 
 #### ComputerTool 모델 선택 {#computertool-model-selection}
 
-에이전트에 [`ComputerTool`][agents.tool.ComputerTool]이 포함되어 있으면 실제 Responses 요청에 적용되는 모델에 따라 SDK가 전송할 컴퓨터 도구 페이로드가 결정됩니다. 에이전트가 `model`를 설정하지 않으면 일반적인 SDK 모델 선택 우선순위가 적용됩니다. 현재 SDK의 기본 제공 기본값인 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)은 GA 기본 제공 `computer` 도구를 지원합니다. `OPENAI_DEFAULT_MODEL` 또는 `RunConfig.model`이 이 기본값을 재정의한다면 컴퓨터 사용을 지원하는 모델을 선택합니다. 컴퓨터 사용 워크로드에 대해 다른 기능 및 비용 프로필을 선택하려면 에이전트에 `model`를 설정합니다. 예를 들어 `model="gpt-6.2-sol"`은 GPT-6.2 Sol을 선택합니다. 명시적인 `computer-use-preview` 요청은 이전 `computer_use_preview` 페이로드를 유지합니다.
+에이전트에 [`ComputerTool`][agents.tool.ComputerTool]이 포함되어 있으면 실제 Responses 요청에 적용되는 모델이 SDK가 전송할 컴퓨터 도구 페이로드를 결정합니다. 에이전트에서 `model`를 설정하지 않으면 SDK의 일반적인 모델 선택 우선순위가 적용됩니다. 현재 SDK에 내장된 기본 모델인 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)은 정식 출시된 내장 `computer` 도구를 지원합니다. `OPENAI_DEFAULT_MODEL` 또는 `RunConfig.model`이 이 기본값을 재정의하는 경우 컴퓨터 사용을 지원하는 모델을 선택하세요. 컴퓨터 사용 워크로드에 다른 성능과 비용 특성을 적용하려면 에이전트에 `model`를 설정하세요. 예를 들어 `model="gpt-6.2-sol"`은 GPT-6.2 Sol을 선택합니다. `computer-use-preview`을 명시한 요청에는 기존 `computer_use_preview` 페이로드가 유지됩니다.
 
-[`ComputerTool`][agents.tool.ComputerTool]이 등록된 경우 `tool_choice="computer"`, `"computer_use"` 및 `"computer_use_preview"`은 실제 요청 모델과 일치하는 기본 제공 선택기로 정규화됩니다. 등록된 `ComputerTool`이 없으면 이러한 문자열은 계속 일반 함수 이름처럼 동작합니다.
+[`ComputerTool`][agents.tool.ComputerTool]이 등록되어 있으면 `tool_choice="computer"`, `"computer_use"`, `"computer_use_preview"`은 실제 요청에 적용되는 모델에 맞는 내장 선택자로 정규화됩니다. `ComputerTool`이 등록되어 있지 않으면 이 문자열들은 계속 일반 함수 이름으로 동작합니다.
 
-컴퓨터 도구 페이로드와 제공자 팩터리에 관한 자세한 내용은 [도구](../tools.md#computertool-and-the-responses-computer-tool)를 참조하세요.
+컴퓨터 도구 페이로드와 프로바이더 팩터리에 대한 자세한 내용은 [도구](../tools.md#computertool-and-the-responses-computer-tool)를 참조하세요.
 
 #### GPT-5 이외의 모델 {#non-gpt-5-models}
 
-GPT-6.2 Sol에서 SDK는 기본적으로 텍스트 상세도를 낮게 설정하고 API가 추론 노력을 선택하도록 합니다. 노력을 명시적으로 설정하려면 `ModelSettings(reasoning=Reasoning(effort="low"))`을 전달합니다. SDK는 GPT-5 이상 추론 모델 계열에 속하지 않는 모델에 일반 `ModelSettings`를 사용합니다.
+GPT-6.2 Sol의 경우 SDK는 기본적으로 텍스트 상세도를 낮게 설정하고 추론 강도는 API가 선택하도록 합니다. 강도를 명시적으로 설정하려면 `ModelSettings(reasoning=Reasoning(effort="low"))`을 전달하세요. GPT-5 및 그 이후의 추론 모델 계열에 속하지 않는 모델에는 SDK가 일반 `ModelSettings`를 사용합니다.
 
 ### Responses 전용 도구 기능 {#responses-only-tool-features}
 
 다음 도구 기능은 OpenAI Responses 모델에서만 지원됩니다.
 
--   [`ToolSearchTool`][agents.tool.ToolSearchTool]
--   [`tool_namespace()`][agents.tool.tool_namespace]
--   `@function_tool(defer_loading=True)` 및 기타 지연 로딩 Responses 도구 표면
--   [`ProgrammaticToolCallingTool`][agents.tool.ProgrammaticToolCallingTool], `allowed_callers` 및 `tool_choice="programmatic_tool_calling"`
+- [`ToolSearchTool`][agents.tool.ToolSearchTool]
+- [`tool_namespace()`][agents.tool.tool_namespace]
+- `@function_tool(defer_loading=True)` 및 기타 지연 로딩을 지원하는 Responses 도구 인터페이스
+- [`ProgrammaticToolCallingTool`][agents.tool.ProgrammaticToolCallingTool], `allowed_callers`, `tool_choice="programmatic_tool_calling"`
 
-이러한 기능은 Chat Completions 모델과 Responses 이외의 백엔드에서 거부됩니다. 지연 로딩 도구를 사용할 때는 에이전트에 `ToolSearchTool()`을 추가하고, 단순 네임스페이스 이름이나 지연 전용 함수 이름을 강제하는 대신 모델이 `auto` 또는 `required` 도구 선택을 통해 도구를 로드하도록 합니다. 설정 세부 정보와 현재 제약 사항은 [호스티드 도구 검색](../tools.md#hosted-tool-search) 및 [프로그래매틱 도구 호출](../tools.md#programmatic-tool-calling)을 참조하세요.
+이 기능들은 Chat Completions 모델과 Responses 이외의 백엔드에서는 사용할 수 없습니다. 지연 로딩 도구를 사용할 때는 에이전트에 `ToolSearchTool()`을 추가하세요. 네임스페이스 이름만 지정하거나 지연 로딩 전용 함수 이름을 강제하는 대신, 도구 선택에 `auto` 또는 `required`을 사용해 모델이 도구를 로드하도록 하세요. 설정 방법과 현재 제약 사항은 [호스티드 도구 검색](../tools.md#hosted-tool-search)과 [프로그래밍 방식 도구 호출](../tools.md#programmatic-tool-calling)을 참조하세요.
 
 ### Responses WebSocket 전송 {#responses-websocket-transport}
 
-기본적으로 OpenAI Responses API 요청은 HTTP 전송을 사용합니다. OpenAI Responses 제공자 경로를 사용할 때 WebSocket 전송을 선택적으로 활성화할 수 있습니다.
+기본적으로 OpenAI Responses API 요청은 HTTP 전송을 사용합니다. OpenAI Responses 프로바이더 경로에서는 WebSocket 전송을 활성화할 수 있습니다.
 
 #### 기본 설정 {#basic-setup}
 
@@ -197,13 +197,13 @@ from agents import set_default_openai_responses_transport
 set_default_openai_responses_transport("websocket")
 ```
 
-이는 기본 OpenAI 제공자가 모델 이름을 해석할 때 생성되는 OpenAI Responses 모델에 영향을 줍니다(`"gpt-6.2-sol"` 같은 문자열 모델 이름 포함).
+이 설정은 기본 OpenAI 프로바이더가 모델 이름을 해석해 반환하는 OpenAI Responses 모델에 적용됩니다. 여기에는 `"gpt-6.2-sol"` 같은 문자열 모델 이름도 포함됩니다.
 
-전송 방식은 SDK가 모델 이름을 모델 인스턴스로 해석할 때 선택됩니다. 구체적인 [`Model`][agents.models.interface.Model] 객체를 전달하면 해당 전송 방식은 이미 고정되어 있습니다. [`OpenAIResponsesWSModel`][agents.models.openai_responses.OpenAIResponsesWSModel]은 WebSocket을 사용하고, [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel]은 HTTP를 사용하며, [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]은 Chat Completions를 계속 사용합니다. `RunConfig(model_provider=...)`를 전달하면 전역 기본값 대신 해당 제공자가 전송 방식을 제어합니다.
+전송 방식은 SDK가 모델 이름을 모델 인스턴스로 해석할 때 선택됩니다. 구체적인 [`Model`][agents.models.interface.Model] 객체를 전달하면 전송 방식은 이미 정해져 있습니다. [`OpenAIResponsesWSModel`][agents.models.openai_responses.OpenAIResponsesWSModel]은 WebSocket을 사용하고, [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel]은 HTTP를 사용하며, [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]은 계속 Chat Completions를 사용합니다. `RunConfig(model_provider=...)`를 전달하면 전역 기본값 대신 해당 프로바이더가 전송 방식을 결정합니다.
 
-#### 제공자 또는 실행 수준 설정 {#provider-or-run-level-setup}
+#### 프로바이더 또는 실행 수준 설정 {#provider-or-run-level-setup}
 
-제공자별 또는 실행별로 WebSocket 전송을 구성할 수도 있습니다.
+WebSocket 전송은 프로바이더별 또는 실행별로 구성할 수도 있습니다.
 
 ```python
 from agents import Agent, OpenAIProvider, RunConfig, Runner
@@ -224,7 +224,7 @@ result = await Runner.run(
 )
 ```
 
-SDK의 OpenAI 통합을 통해 라우팅하는 제공자는 선택적 에이전트 등록 구성도 받을 수 있습니다. 이는 OpenAI 설정에서 하네스 ID 같은 제공자 수준 등록 메타데이터가 필요한 경우를 위한 고급 옵션입니다.
+SDK의 OpenAI 통합을 통해 라우팅하는 프로바이더는 선택적 에이전트 등록 구성도 받습니다. 이 고급 옵션은 OpenAI 환경에서 하네스 ID와 같은 프로바이더 수준의 등록 메타데이터를 요구할 때 사용합니다.
 
 ```python
 from agents import (
@@ -250,14 +250,14 @@ result = await Runner.run(
 
 #### `MultiProvider`를 사용한 고급 라우팅 {#advanced-routing-with-multiprovider}
 
-접두사 기반 모델 라우팅이 필요하다면(예: 하나의 실행에서 `openai/...` 및 `any-llm/...` 모델 이름 혼합) [`MultiProvider`][agents.MultiProvider]를 사용하고 여기에서 `openai_use_responses_websocket=True`를 설정합니다.
+접두사 기반 모델 라우팅이 필요하다면(예: 한 번의 실행에서 `openai/...`과 `any-llm/...` 모델 이름을 함께 사용하는 경우) [`MultiProvider`][agents.MultiProvider]를 사용하고 여기에 `openai_use_responses_websocket=True`를 설정하세요.
 
-`MultiProvider`은 두 가지 기존 기본 동작을 유지합니다.
+`MultiProvider`은 기존의 두 가지 기본 동작을 유지합니다.
 
--   `openai/...`은 OpenAI 제공자의 별칭으로 취급되므로 `openai/gpt-4.1`는 모델 `gpt-4.1`으로 라우팅됩니다.
--   알 수 없는 접두사는 그대로 전달되지 않고 `UserError`를 발생시킵니다.
+- `openai/...`은 OpenAI 프로바이더의 별칭으로 처리되므로 `openai/gpt-6.2-sol`는 모델 `gpt-6.2-sol`으로 라우팅됩니다.
+- 알 수 없는 접두사는 그대로 전달되지 않고 `UserError`를 발생시킵니다.
 
-OpenAI 제공자가 리터럴 네임스페이스 모델 ID를 요구하는 OpenAI 호환 엔드포인트를 가리키도록 할 때는 통과 동작을 명시적으로 활성화합니다. WebSocket이 활성화된 설정에서는 `MultiProvider`에도 `openai_use_responses_websocket=True`를 유지합니다.
+OpenAI 프로바이더가 네임스페이스가 포함된 모델 ID를 그대로 받아야 하는 OpenAI 호환 엔드포인트를 가리키는 경우, 해당 ID를 그대로 전달하도록 명시적으로 설정하세요. WebSocket을 활성화한 구성에서는 `openai_use_responses_websocket=True`도 `MultiProvider`에 유지하세요.
 
 ```python
 from agents import Agent, MultiProvider, RunConfig, Runner
@@ -273,7 +273,7 @@ provider = MultiProvider(
 agent = Agent(
     name="Assistant",
     instructions="Be concise.",
-    model="openai/gpt-4.1",
+    model="openai/gpt-6.2-sol",
 )
 
 result = await Runner.run(
@@ -283,31 +283,31 @@ result = await Runner.run(
 )
 ```
 
-백엔드가 리터럴 `openai/...` 문자열을 요구할 때 `openai_prefix_mode="model_id"`을 사용합니다. 백엔드가 `openrouter/openai/gpt-4.1-mini` 같은 다른 네임스페이스 모델 ID를 요구할 때 `unknown_prefix_mode="model_id"`를 사용합니다. 이러한 옵션은 WebSocket 전송 외부의 `MultiProvider`에서도 동작합니다. 이 예제에서는 이 섹션에서 설명하는 전송 설정의 일부이므로 WebSocket을 계속 활성화합니다. 같은 옵션은 [`responses_websocket_session()`][agents.responses_websocket_session]에서도 사용할 수 있습니다.
+백엔드에서 `openai/...` 문자열을 그대로 요구하면 `openai_prefix_mode="model_id"`을 사용하세요. 백엔드에서 `openrouter/openai/gpt-6.2-sol` 같은 다른 네임스페이스 포함 모델 ID를 요구하면 `unknown_prefix_mode="model_id"`를 사용하세요. 이러한 옵션은 WebSocket 전송을 사용하지 않는 경우에도 `MultiProvider`에서 동작합니다. 이 코드 예제에서는 이 절에서 설명하는 전송 구성의 일부이므로 WebSocket을 활성화한 상태로 유지합니다. 동일한 옵션은 [`responses_websocket_session()`][agents.responses_websocket_session]에서도 사용할 수 있습니다.
 
-`MultiProvider`을 통해 라우팅하면서 동일한 제공자 수준 등록 메타데이터가 필요하면 `openai_agent_registration=OpenAIAgentRegistrationConfig(...)`를 전달합니다. 그러면 기반 OpenAI 제공자에 전달됩니다.
+`MultiProvider`을 통해 라우팅할 때 동일한 프로바이더 수준 등록 메타데이터가 필요하면 `openai_agent_registration=OpenAIAgentRegistrationConfig(...)`를 전달하세요. 해당 값은 내부 OpenAI 프로바이더로 전달됩니다.
 
-사용자 지정 OpenAI 호환 엔드포인트나 프록시를 사용하는 경우 WebSocket 전송에는 호환되는 WebSocket `/responses` 엔드포인트도 필요합니다. 이러한 설정에서는 `websocket_base_url`을 명시적으로 설정해야 할 수 있습니다.
+커스텀 OpenAI 호환 엔드포인트나 프록시를 사용하는 경우, WebSocket 전송에는 호환되는 WebSocket `/responses` 엔드포인트도 필요합니다. 이러한 구성에서는 `websocket_base_url`을 명시적으로 설정해야 할 수 있습니다.
 
 #### 참고 사항 {#notes}
 
--   이는 [Realtime API](../realtime/guide.md)가 아니라 WebSocket 전송을 통한 Responses API입니다. Chat Completions에는 적용되지 않습니다. OpenAI 이외의 제공자에는 해당 제공자가 Responses WebSocket `/responses` 엔드포인트를 지원하는 경우에만 적용됩니다.
--   환경에 `websockets` 패키지가 아직 없다면 설치합니다.
--   WebSocket 전송을 활성화한 직후 [`Runner.run_streamed()`][agents.run.Runner.run_streamed]를 직접 사용할 수 있습니다. 여러 턴과 중첩된 에이전트 도구 호출에서 동일한 WebSocket 연결을 재사용하려는 멀티턴 워크플로에는 [`responses_websocket_session()`][agents.responses_websocket_session] 도우미를 권장합니다. [에이전트 실행](../running_agents.md) 가이드와 [`examples/basic/stream_ws.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/stream_ws.py)을 참조하세요.
--   긴 추론 턴이나 지연 시간이 급증하는 네트워크에서는 `responses_websocket_options`를 사용하여 WebSocket 연결 유지 동작을 사용자 지정합니다. 지연된 pong 프레임을 허용하려면 `ping_timeout`을 늘리거나, ping을 활성화된 상태로 유지하면서 하트비트 시간 제한을 비활성화하려면 `ping_timeout=None`를 설정합니다. WebSocket 지연 시간보다 안정성이 더 중요하다면 HTTP/SSE 전송을 사용하세요.
--   기본적으로 SDK는 수신 메시지 크기 제한을 비활성화합니다(`max_size=None`). 프록시 뒤에서 실행되거나 메모리가 제한된 컨테이너에 있는 장기 실행 에이전트 프로세스에서는 메시지당 메모리 사용량을 제한하도록 `responses_websocket_options={"max_size": 8 * 1024 * 1024}`을 설정합니다.
--   [Responses API WebSocket 서비스](https://developers.openai.com/api/docs/guides/websocket-mode)는 각 연결에서 한 번에 하나의 응답을 처리하며 각 연결을 60분으로 제한합니다. 이 제한 이후에는 새 연결을 열고, 병렬 실행이 필요하면 여러 연결을 사용합니다.
--   서비스는 연결 로컬 메모리에 가장 최근 응답만 유지합니다. 실패한 `4xx` 또는 `5xx` 턴은 `previous_response_id`가 참조하는 응답을 해당 메모리에서 제거합니다. 다시 연결한 후에도 저장된 응답이 있다면 계속 진행할 수 있지만 `store=False` 및 ZDR 흐름에는 지속되는 대체 수단이 없습니다. `previous_response_id=None`로 새 체인을 시작하고 전체 입력 컨텍스트를 보내거나, 로컬에서 관리하는 세션 상태로 해당 컨텍스트를 재구성합니다.
+- 이는 WebSocket으로 전송하는 Responses API이며 [Realtime API](../realtime/guide.md)가 아닙니다. Chat Completions에는 적용되지 않습니다. OpenAI 이외의 프로바이더에는 해당 프로바이더가 Responses WebSocket `/responses` 엔드포인트를 지원하는 경우에만 적용됩니다.
+- 환경에 `websockets` 패키지가 설치되어 있지 않으면 설치하세요.
+- WebSocket 전송을 활성화하면 [`Runner.run_streamed()`][agents.run.Runner.run_streamed]를 바로 사용할 수 있습니다. 여러 턴과 중첩된 Agents-as-tools 호출에서 동일한 WebSocket 연결을 재사용하려면 [`responses_websocket_session()`][agents.responses_websocket_session] 헬퍼를 사용하는 것이 좋습니다. [에이전트 실행](../running_agents.md) 가이드와 [`examples/basic/stream_ws.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/stream_ws.py)을 참조하세요.
+- 추론 턴이 길거나 네트워크 지연이 급증하는 환경에서는 `responses_websocket_options`로 WebSocket 연결 유지 동작을 조정하세요. 지연된 pong 프레임을 허용하려면 `ping_timeout`을 늘리고, ping은 계속 보내면서 하트비트 타임아웃을 비활성화하려면 `ping_timeout=None`를 설정하세요. WebSocket의 낮은 지연 시간보다 안정성이 중요하면 HTTP/SSE 전송을 사용하세요.
+- SDK는 기본적으로 수신 메시지 크기 제한을 비활성화합니다(`max_size=None`). 프록시 뒤에서 오래 실행되는 에이전트 프로세스나 메모리가 제한된 컨테이너에서는 `responses_websocket_options={"max_size": 8 * 1024 * 1024}`을 설정해 메시지당 메모리 사용량을 제한하세요.
+- [Responses API WebSocket 서비스](https://developers.openai.com/api/docs/guides/websocket-mode)는 연결당 한 번에 응답 하나를 처리하며 각 연결을 60분으로 제한합니다. 제한에 도달하면 새 연결을 열고, 병렬 실행이 필요하면 여러 연결을 사용하세요.
+- 서비스는 연결별 메모리에 가장 최근 응답만 유지합니다. `4xx` 또는 `5xx` 턴이 실패하면 `previous_response_id`가 참조하는 응답이 해당 메모리에서 제거됩니다. 다시 연결한 뒤에도 저장된 응답을 사용할 수 있으면 그 응답에서 이어갈 수 있지만, `store=False` 및 ZDR 흐름에서는 대신 사용할 영구 저장 응답이 없습니다. `previous_response_id=None`로 새 체인을 시작해 전체 입력 컨텍스트를 보내거나, 로컬에서 관리하는 세션 상태로 컨텍스트를 재구성하세요.
 
 ### 호스티드 멀티 에이전트(실험적) {#hosted-multi-agent-experimental}
 
-OpenAI Responses API 호스티드 멀티 에이전트 베타를 사용하면 GPT-5.6 루트 모델이 서버에서 호스팅되는 하위 에이전트를 생성하고 조정할 수 있습니다. Agents SDK는 일반적인 `Runner`를 계속 사용할 수 있습니다. 호스티드 오케스트레이션은 서비스에서 유지되고 개발자가 정의한 함수 도구는 애플리케이션에서 실행됩니다.
+OpenAI Responses API의 호스티드 멀티 에이전트 베타에서는 GPT-5.6 루트 모델이 서버에 호스팅되는 하위 에이전트를 생성하고 조율할 수 있습니다. Agents SDK는 기존 `Runner`를 계속 사용할 수 있습니다. 호스티드 오케스트레이션은 서비스에서 이루어지며, 개발자가 정의한 함수 도구는 애플리케이션에서 실행됩니다.
 
-이 통합은 실험적이며 활성 호스티드 에이전트에 `response.inject`으로 로컬 함수 출력을 반환할 수 있도록 Responses WebSocket 전송을 사용합니다. `client.beta.responses.connect`를 노출하는 `openai[realtime]` 버전 2.45.0 이상의 빌드가 필요합니다. 인터페이스와 베타 항목 스키마는 정식 출시 전에 변경될 수 있습니다.
+이 통합은 실험적이며, `response.inject`을 사용해 로컬 함수의 출력을 활성 호스티드 에이전트에 반환할 수 있도록 Responses WebSocket 전송을 사용합니다. `client.beta.responses.connect`를 노출하는 `openai[realtime]` 버전 2.45.0 이상의 빌드가 필요합니다. 인터페이스와 베타 항목 스키마는 정식 출시 전에 변경될 수 있습니다.
 
 #### 모델 구성 {#configure-the-model}
 
-실험적 모듈에서 모델을 가져와 SDK `Agent`에 할당합니다.
+실험적 모듈에서 모델을 가져와 SDK의 `Agent`에 지정하세요.
 
 ```python
 from agents import Agent
@@ -320,13 +320,13 @@ agent = Agent(
 )
 ```
 
-`OpenAIHostedMultiAgentModel`을 생성하면 `multi_agent.enabled`이 활성화되고 `OpenAI-Beta: responses_multi_agent=v1` WebSocket 헤더가 전송됩니다. `openai_client`을 제공하지 않으면 모델은 기본 OpenAI 클라이언트를 사용합니다. `max_concurrent_subagents`을 생략하면 서비스 기본값이 사용됩니다.
+`OpenAIHostedMultiAgentModel`을 생성하면 `multi_agent.enabled`이 활성화되고 WebSocket 헤더 `OpenAI-Beta: responses_multi_agent=v1`가 전송됩니다. `openai_client`을 제공하지 않으면 모델은 기본 OpenAI 클라이언트를 사용합니다. `max_concurrent_subagents`을 생략하면 서비스 기본값이 사용됩니다.
 
 #### 로컬 함수 도구 {#local-function-tools}
 
-모든 호스티드 에이전트는 요청에 구성된 모델과 도구를 공유합니다. 어떤 호스티드 에이전트가 함수를 호출할지는 Responses API가 결정합니다. 일반 SDK 러너는 함수를 로컬에서 실행하고 동일한 호출 ID가 있는 `function_call_output`를 활성 WebSocket 응답에 삽입합니다. 이를 통해 서비스는 원래 호스티드 호출자를 재개할 수 있습니다. 함수 실행에는 러너의 일반 가드레일, 훅 및 실패 변환이 계속 적용됩니다. SDK 도구 승인 인터럽션(중단 처리)은 지원되지 않습니다. `needs_approval` 설정이 `False`가 아닌 함수 도구는 요청을 전송하기 전에 거부됩니다.
+모든 호스티드 에이전트는 요청에 구성된 모델과 도구를 공유합니다. 어떤 호스티드 에이전트가 함수를 호출할지는 Responses API가 결정합니다. 일반 SDK 러너는 함수를 로컬에서 실행하고 동일한 호출 ID가 포함된 `function_call_output`를 활성 WebSocket 응답에 삽입합니다. 그러면 서비스가 원래 호출한 호스티드 에이전트의 실행을 재개할 수 있습니다. 함수 실행에는 여전히 러너의 일반 가드레일, 훅, 실패 변환이 적용됩니다. SDK 도구 승인 인터럽션(중단 처리)은 지원되지 않습니다. `needs_approval` 설정이 `False`가 아닌 함수 도구는 요청을 보내기 전에 거부됩니다.
 
-도구에 호출자별 로깅이나 권한 부여가 필요할 때 `get_hosted_agent_metadata()`를 사용합니다.
+도구가 호출자를 구분해 로그를 기록하거나 권한을 확인해야 하는 경우 `get_hosted_agent_metadata()`를 사용하세요.
 
 ```python
 from typing import Any
@@ -344,50 +344,50 @@ def lookup_document(ctx: ToolContext[Any], section: str) -> str:
     return f"Contents for {section}"
 ```
 
-호스티드 에이전트 이름은 관찰용 메타데이터일 뿐 로컬 라우팅 메커니즘이 아닙니다. SDK가 제공한 호출 ID로 출력을 라우팅합니다. 부수 효과가 있는 도구에서는 해당 호출 ID를 멱등성 키로 사용하고, 도구 실행 전이나 도중에 애플리케이션 코드에서 필요한 권한을 적용합니다. 이 모델에는 `needs_approval`을 사용하지 마세요. 도구 인수와 출력은 Responses API 경계를 통과합니다.
+호스티드 에이전트 이름은 관측용 메타데이터이며 로컬 라우팅에 사용하는 값이 아닙니다. SDK가 제공한 호출 ID로 출력을 라우팅하세요. 부수 효과를 일으키는 도구에서는 해당 호출 ID를 멱등성 키로 사용하고, 필요한 권한은 도구 실행 전이나 실행 중에 애플리케이션 코드에서 확인하고 적용하세요. 이 모델과 함께 `needs_approval`을 사용하지 마세요. 도구 인수와 출력은 Responses API 경계를 넘어 전달됩니다.
 
 #### 출력 및 스트리밍 동작 {#output-and-streaming-behavior}
 
-`/root`에 귀속되고 단계가 `final_answer`인 메시지만 일반 최종 메시지가 됩니다. 실험적 어댑터는 상위 수준 `RunResult`에서 하위 에이전트 메시지와 호스티드 오케스트레이션 레코드를 필터링합니다. SDK는 이러한 레코드를 로컬 함수로 실행하지 않습니다.
+`/root`에 속하고 단계가 `final_answer`인 메시지만 일반 최종 메시지가 됩니다. 실험적 어댑터는 상위 수준의 `RunResult`에서 하위 에이전트 메시지와 호스티드 오케스트레이션 기록을 제외합니다. SDK는 이러한 기록을 로컬 함수로 실행하지 않습니다.
 
-raw 스트리밍은 호스티드 출력 항목과 `response.inject.created` 확인 응답을 포함한 베타 Responses 이벤트를 계속 노출합니다. 어댑터는 함수 호출이 준비되면 하나의 활성 제공자 응답을 SDK에 표시되는 논리적 모델 턴으로 나눈 다음, 러너가 출력을 생성하면 같은 제공자 응답을 재개합니다. raw 호스티드 항목이나 `ToolContext`와 함께 `get_hosted_agent_metadata()`을 사용하여 해당 항목 또는 도구 호출이 귀속된 호스티드 에이전트를 식별합니다.
+가공되지 않은 스트리밍 데이터에는 호스티드 출력 항목과 `response.inject.created` 확인 응답을 비롯해 베타 Responses 이벤트가 계속 노출됩니다. 어댑터는 함수 호출이 준비되면 하나의 활성 프로바이더 응답을 SDK에서 볼 수 있는 논리적 모델 턴으로 나눕니다. 그런 다음 러너가 출력을 생성하면 동일한 프로바이더 응답을 재개합니다. 가공되지 않은 호스티드 항목이나 `ToolContext`에 `get_hosted_agent_metadata()`을 사용하면 해당 항목이나 도구 호출이 어느 호스티드 에이전트에 속하는지 확인할 수 있습니다.
 
 #### SDK 오케스트레이션과의 관계 {#relationship-to-sdk-orchestration}
 
-호스티드 멀티 에이전트는 SDK 핸드오프 및 Agents-as-tools와 별개입니다.
+호스티드 멀티 에이전트는 SDK의 핸드오프 및 Agents-as-tools와 별개입니다.
 
--   호스티드 멀티 에이전트는 OpenAI 서비스에서 하위 에이전트를 생성합니다. 애플리케이션은 해당 하위 에이전트를 생성하거나 예약하지 않습니다.
--   SDK 핸드오프는 활성 로컬 SDK `Agent`를 변경합니다. 모든 호스티드 에이전트가 동일한 핸드오프 도구를 받아 소유권 충돌이 발생하므로 이 실험적 모델을 사용할 때는 핸드오프가 거부됩니다.
--   Agents-as-tools는 계속 사용할 수 있지만, 사용하면 중첩된 클라이언트 측 및 서버 측 오케스트레이션이 생성됩니다. 추가 지연 시간, 비용 및 도구 노출을 신중히 평가하세요.
+- 호스티드 멀티 에이전트는 OpenAI 서비스에서 하위 에이전트를 생성합니다. 애플리케이션은 해당 하위 에이전트를 생성하거나 스케줄링하지 않습니다.
+- SDK 핸드오프는 현재 활성화된 로컬 SDK `Agent`을 변경합니다. 이 실험적 모델에서는 모든 호스티드 에이전트가 동일한 핸드오프 도구를 받아 실행 주체가 충돌할 수 있으므로 핸드오프가 거부됩니다.
+- Agents-as-tools는 계속 사용할 수 있지만, 이를 사용하면 클라이언트 측과 서버 측 오케스트레이션이 중첩됩니다. 그에 따른 지연 시간, 비용, 도구 노출 범위를 신중하게 검토하세요.
 
 #### 현재 제한 사항 {#current-limitations}
 
-실험적 모델은 `reasoning.summary`, `max_tool_calls` 및 호출자가 제공하는 `multi_agent` 또는 `betas` 재정의를 거부합니다. 베타에서는 Responses `/compact` 엔드포인트를 지원하지 않습니다. 다만 서비스가 각 호스티드 에이전트 컨텍스트를 독립적으로 자동 압축하므로 명시적 `context_management.compact_threshold`는 사용할 수 있습니다.
+실험적 모델은 `reasoning.summary`와 `max_tool_calls`, 그리고 호출자가 제공한 `multi_agent` 또는 `betas` 재정의를 거부합니다. 베타에서는 Responses의 `/compact` 엔드포인트를 지원하지 않습니다. 다만 서비스가 각 호스티드 에이전트의 컨텍스트를 독립적으로 자동 압축하므로 `context_management.compact_threshold`를 명시적으로 사용할 수 있습니다.
 
-하나의 `OpenAIHostedMultiAgentModel` 인스턴스는 한 번에 최대 하나의 활성 호스티드 응답을 소유합니다. 로컬 함수 출력을 기다리는 동안 실행이 중단되면 `await model.close()`을 호출하여 해당 WebSocket을 해제합니다. 현재는 진행 중인 호스티드 응답을 다른 프로세스나 이벤트 루프에서 복원할 수 없습니다.
+`OpenAIHostedMultiAgentModel` 인스턴스 하나는 한 번에 활성 호스티드 응답을 최대 하나만 관리합니다. 로컬 함수 출력을 기다리는 도중 실행을 중단했다면 `await model.close()`을 호출해 해당 WebSocket을 해제하세요. 진행 중인 호스티드 응답을 다른 프로세스나 이벤트 루프에서 복원하는 기능은 현재 지원되지 않습니다.
 
-기반 Responses API 베타 동작은 [OpenAI 멀티 에이전트 가이드](https://developers.openai.com/api/docs/guides/tools-multi-agent)를 참조하세요. 비스트리밍 및 스트리밍 SDK 사용법은 [`examples/agent_patterns/hosted_multi_agent_beta.py`](https://github.com/openai/openai-agents-python/tree/main/examples/agent_patterns/hosted_multi_agent_beta.py)를 참조하세요.
+Responses API 베타의 기본 동작은 [OpenAI 멀티 에이전트 가이드](https://developers.openai.com/api/docs/guides/tools-multi-agent)를 참조하세요. SDK의 비스트리밍 및 스트리밍 사용 방법은 [`examples/agent_patterns/hosted_multi_agent_beta.py`](https://github.com/openai/openai-agents-python/tree/main/examples/agent_patterns/hosted_multi_agent_beta.py)를 참조하세요.
 
 ## OpenAI 이외의 모델 {#non-openai-models}
 
-OpenAI 이외의 제공자가 필요하면 SDK의 기본 제공 제공자 통합 지점부터 시작합니다. 대부분의 설정에서는 서드 파티 어댑터를 추가하지 않아도 충분합니다. 각 패턴의 예제는 [examples/model_providers](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/)에 있습니다.
+OpenAI 이외의 프로바이더가 필요하면 SDK가 기본으로 제공하는 프로바이더 통합 방식부터 사용하세요. 대부분의 환경에서는 서드파티 어댑터를 추가하지 않아도 이 방식으로 충분합니다. 각 패턴의 코드 예제는 [examples/model_providers](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/)에 있습니다.
 
-### OpenAI 이외의 제공자 통합 방식 {#ways-to-integrate-non-openai-providers}
+### OpenAI 이외의 프로바이더 통합 방법 {#ways-to-integrate-non-openai-providers}
 
-| 접근 방식 | 사용 시점 | 범위 |
+| 방법 | 사용 시점 | 적용 범위 |
 | --- | --- | --- |
-| [`set_default_openai_client`][agents.set_default_openai_client] | 하나의 OpenAI 호환 엔드포인트를 대부분 또는 모든 에이전트의 기본값으로 사용해야 할 때 | 전역 기본값 |
-| [`ModelProvider`][agents.models.interface.ModelProvider] | 하나의 사용자 지정 제공자를 단일 실행에 적용해야 할 때 | 실행별 |
-| [`Agent.model`][agents.agent.Agent.model] | 에이전트마다 다른 제공자 또는 구체적인 모델 객체가 필요할 때 | 에이전트별 |
-| 서드 파티 어댑터 | 기본 제공 경로로는 제공되지 않는 제공자 지원 범위 또는 라우팅이 어댑터를 통해 필요할 때 | [서드 파티 어댑터](#third-party-adapters) 참조 |
+| [`set_default_openai_client`][agents.set_default_openai_client] | 하나의 OpenAI 호환 엔드포인트를 대부분의 에이전트 또는 모든 에이전트의 기본값으로 사용해야 할 때 | 전역 기본값 |
+| [`ModelProvider`][agents.models.interface.ModelProvider] | 하나의 커스텀 프로바이더를 단일 실행에 적용해야 할 때 | 실행별 |
+| [`Agent.model`][agents.agent.Agent.model] | 에이전트마다 다른 프로바이더나 구체적인 모델 객체가 필요할 때 | 에이전트별 |
+| 서드파티 어댑터 | 기본 제공 방식으로는 지원되지 않는 프로바이더나 라우팅이 필요할 때 | [서드파티 어댑터](#third-party-adapters) 참조 |
 
-다음 기본 제공 경로로 다른 LLM 제공자를 통합할 수 있습니다.
+다음과 같은 기본 제공 방식으로 다른 LLM 프로바이더를 통합할 수 있습니다.
 
-1. [`set_default_openai_client`][agents.set_default_openai_client]은 `AsyncOpenAI` 인스턴스를 LLM 클라이언트로 전역에서 사용하려는 경우 유용합니다. LLM 제공자에 OpenAI 호환 API 엔드포인트가 있고 `base_url` 및 `api_key`를 설정할 수 있는 경우에 사용합니다. 구성 가능한 예제는 [examples/model_providers/custom_example_global.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_global.py)를 참조하세요.
-2. [`ModelProvider`][agents.models.interface.ModelProvider]은 `Runner.run` 수준에 있습니다. 이를 통해 "이 실행의 모든 에이전트에 사용자 지정 모델 제공자를 사용"하도록 지정할 수 있습니다. 구성 가능한 예제는 [examples/model_providers/custom_example_provider.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_provider.py)를 참조하세요.
-3. [`Agent.model`][agents.agent.Agent.model]를 사용하면 특정 Agent 인스턴스에 모델을 지정할 수 있습니다. 따라서 에이전트마다 서로 다른 제공자를 조합할 수 있습니다. 구성 가능한 예제는 [examples/model_providers/custom_example_agent.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_agent.py)를 참조하세요.
+1. [`set_default_openai_client`][agents.set_default_openai_client]는 `AsyncOpenAI` 인스턴스를 전역 LLM 클라이언트로 사용하려는 경우 유용합니다. LLM 프로바이더에 OpenAI 호환 API 엔드포인트가 있고 `base_url`과 `api_key`를 설정할 수 있을 때 이 방식을 사용합니다. 구성을 변경할 수 있는 코드 예제는 [examples/model_providers/custom_example_global.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_global.py)를 참조하세요.
+2. [`ModelProvider`][agents.models.interface.ModelProvider]는 `Runner.run` 수준에서 설정합니다. 이를 통해 해당 실행의 모든 에이전트에 커스텀 모델 프로바이더를 적용할 수 있습니다. 구성을 변경할 수 있는 코드 예제는 [examples/model_providers/custom_example_provider.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_provider.py)를 참조하세요.
+3. [`Agent.model`][agents.agent.Agent.model]을 사용하면 특정 Agent 인스턴스에 모델을 지정할 수 있습니다. 이렇게 하면 에이전트마다 다른 프로바이더를 조합할 수 있습니다. 구성을 변경할 수 있는 코드 예제는 [examples/model_providers/custom_example_agent.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_agent.py)를 참조하세요.
 
-`platform.openai.com`의 API 키가 없는 경우 `set_tracing_disabled()`를 통해 트레이싱을 비활성화하거나 [다른 트레이싱 프로세서](../tracing.md)를 설정하는 것이 좋습니다.
+`platform.openai.com`에서 발급받은 API 키가 없다면 `set_tracing_disabled()`로 트레이싱을 비활성화하거나 [다른 트레이싱 프로세서](../tracing.md)를 설정하는 것이 좋습니다.
 
 ``` python
 from agents import Agent, AsyncOpenAI, OpenAIChatCompletionsModel, set_tracing_disabled
@@ -402,19 +402,19 @@ agent = Agent(name="Helping Agent", instructions="You are a Helping Agent", mode
 
 !!! note
 
-    이 예제에서는 아직 많은 LLM 제공자가 Responses API를 지원하지 않으므로 Chat Completions API/모델을 사용합니다. LLM 제공자가 Responses API를 지원한다면 Responses 사용을 권장합니다.
+    많은 LLM 프로바이더가 아직 Responses API를 지원하지 않으므로 이 코드 예제에서는 Chat Completions API와 모델을 사용합니다. 사용하는 LLM 프로바이더가 Responses API를 지원한다면 Responses를 권장합니다.
 
-## 하나의 워크플로에서 모델 혼합 {#mixing-models-in-one-workflow}
+## 한 워크플로에서 여러 모델 혼용 {#mixing-models-in-one-workflow}
 
-단일 워크플로 내에서 각 에이전트에 서로 다른 모델을 사용해야 할 수 있습니다. 예를 들어 분류에는 더 작고 빠른 모델을 사용하고 복잡한 작업에는 더 크고 성능이 뛰어난 모델을 사용할 수 있습니다. [`Agent`][agents.Agent]를 구성할 때 다음 중 하나로 특정 모델을 선택할 수 있습니다.
+하나의 워크플로에서 에이전트마다 다른 모델을 사용해야 할 수 있습니다. 예를 들어 초기 분류에는 더 작고 빠른 모델을, 복잡한 작업에는 더 크고 성능이 뛰어난 모델을 사용할 수 있습니다. [`Agent`][agents.Agent]를 구성할 때는 다음 방법 중 하나로 특정 모델을 선택할 수 있습니다.
 
-1. 모델 이름 전달
-2. 임의의 모델 이름과 해당 이름을 Model 인스턴스에 매핑할 수 있는 [`ModelProvider`][agents.models.interface.ModelProvider] 전달
-3. [`Model`][agents.models.interface.Model] 구현 직접 제공
+1. 모델 이름을 전달합니다.
+2. 임의의 모델 이름과 함께 해당 이름을 Model 인스턴스에 매핑할 수 있는 [`ModelProvider`][agents.models.interface.ModelProvider]를 전달합니다.
+3. [`Model`][agents.models.interface.Model] 구현을 직접 제공합니다.
 
 !!! note
 
-    SDK는 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 및 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 형태를 모두 지원하지만, 두 형태에서 지원하는 기능과 도구 집합이 다르므로 각 워크플로에서는 하나의 모델 형태만 사용하는 것이 좋습니다. 워크플로에서 여러 모델 형태를 혼합해야 한다면 사용하는 모든 기능이 양쪽 모두에서 제공되는지 확인하세요.
+    SDK는 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel]과 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 두 모델 유형을 모두 지원하지만, 두 유형이 지원하는 기능과 도구가 다르므로 워크플로마다 하나의 모델 유형을 사용하는 것이 좋습니다. 여러 모델 유형을 혼용해야 하는 워크플로라면 사용하는 모든 기능이 두 유형에서 모두 지원되는지 확인하세요.
 
 ```python
 import asyncio
@@ -431,7 +431,7 @@ english_agent = Agent(
     name="English agent",
     instructions="You only speak English",
     model=OpenAIChatCompletionsModel(  # (2)!
-        model="gpt-5-nano", openai_client=AsyncOpenAI()
+        model="gpt-6.2-sol", openai_client=AsyncOpenAI()
     ),
 )
 
@@ -439,7 +439,7 @@ triage_agent = Agent(
     name="Triage agent",
     instructions="Handoff to the appropriate agent based on the language of the request.",
     handoffs=[spanish_agent, english_agent],
-    model="gpt-6.2-sol",
+    model="gpt-6-luna",
 )
 
 
@@ -452,47 +452,50 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-1.  OpenAI 모델 이름을 직접 설정합니다.
-2.  [`Model`][agents.models.interface.Model] 구현을 제공합니다.
+1. OpenAI 모델 이름을 직접 설정합니다.
+2. [`Model`][agents.models.interface.Model] 구현을 제공합니다.
 
-에이전트에 사용되는 모델을 추가로 구성하려면 temperature 같은 선택적 모델 구성 매개변수를 제공하는 [`ModelSettings`][agents.model_settings.ModelSettings]를 전달할 수 있습니다.
+에이전트에 사용할 모델을 추가로 구성하려면 temperature와 같은 선택적 모델 구성 매개변수를 제공하는 [`ModelSettings`][agents.model_settings.ModelSettings]를 전달할 수 있습니다.
+
+`gpt-6-luna`에서 커스텀 temperature를 사용하려면 추론 강도를 `"none"`으로 설정하세요.
 
 ```python
+from openai.types.shared import Reasoning
 from agents import Agent, ModelSettings
 
 english_agent = Agent(
     name="English agent",
     instructions="You only speak English",
-    model="gpt-4.1",
-    model_settings=ModelSettings(temperature=0.1),
+    model="gpt-6-luna",
+    model_settings=ModelSettings(temperature=0.1, reasoning=Reasoning(effort="none")),
 )
 ```
 
-## 고급 OpenAI Responses 설정 {#advanced-openai-responses-settings}
+## OpenAI Responses 고급 설정 {#advanced-openai-responses-settings}
 
-OpenAI Responses 경로에서 더 세밀한 제어가 필요하면 `ModelSettings`부터 사용합니다.
+OpenAI Responses 경로에서 더 세밀한 제어가 필요하면 `ModelSettings`부터 사용하세요.
 
-### 일반적인 고급 `ModelSettings` 옵션 {#common-advanced-modelsettings-options}
+### 주요 고급 `ModelSettings` 옵션 {#common-advanced-modelsettings-options}
 
-OpenAI Responses API를 사용할 때 여러 요청 필드에 대응하는 `ModelSettings` 필드가 이미 직접 제공되므로 이러한 필드에는 `extra_args`가 필요하지 않습니다.
+OpenAI Responses API를 사용할 때 여러 요청 필드가 이미 `ModelSettings`에 직접 제공되므로 해당 필드에는 `extra_args`을 사용할 필요가 없습니다.
 
 - `parallel_tool_calls`: 같은 턴에서 여러 도구 호출을 허용하거나 금지합니다.
-- `truncation`: 컨텍스트가 초과될 때 실패하는 대신 Responses API가 가장 오래된 대화 항목을 제거하도록 `"auto"`을 설정합니다.
-- `store`: 생성된 응답을 나중에 가져올 수 있도록 서버 측에 저장할지 제어합니다. 이는 응답 ID에 의존하는 후속 워크플로와 `store=False`일 때 로컬 입력으로 대체해야 할 수 있는 세션 압축 흐름에 중요합니다.
-- `context_management`: `compact_threshold`를 사용하는 Responses 압축 같은 서버 측 컨텍스트 처리를 구성합니다.
-- `prompt_cache_retention`: 이전 모델 계열의 연장된 보존을 구성합니다. 예를 들면
-  `"24h"`를 사용합니다.
-- `prompt_cache_options`: 암시적 또는 명시적 프롬프트 캐싱을 선택하고 GPT-5.6의 경우 `"30m"` 캐시 TTL을 구성합니다.
-- `response_include`: `web_search_call.action.sources`, `file_search_call.results` 또는 `reasoning.encrypted_content` 같은 더 풍부한 응답 페이로드를 요청합니다.
-- `top_logprobs`: 출력 텍스트에 대한 상위 토큰 logprob를 요청합니다. SDK는 `message.output_text.logprobs`도 자동으로 추가합니다.
-- `retry`: 모델 호출에 러너 관리형 재시도 설정을 선택적으로 활성화합니다. [러너 관리형 재시도](#runner-managed-retries)를 참조하세요.
+- `truncation`: `"auto"`을 설정하면 컨텍스트 한도를 초과할 경우 Responses API가 실패하는 대신 가장 오래된 대화 항목부터 제거할 수 있습니다.
+- `store`: 생성된 응답을 나중에 조회할 수 있도록 서버에 저장할지 제어합니다. 응답 ID를 사용하는 후속 워크플로와 `store=False`일 때 로컬 입력을 대신 사용해야 할 수 있는 세션 압축 흐름에 영향을 줍니다.
+- `context_management`: `compact_threshold`를 사용하는 Responses 압축과 같은 서버 측 컨텍스트 처리를 구성합니다.
+- `prompt_cache_retention`: 이전 모델 계열의 연장 보존을 구성합니다. 예를 들어
+  `"24h"`을 사용할 수 있습니다.
+- `prompt_cache_options`: 암시적 프롬프트 캐싱과 명시적 프롬프트 캐싱 중 하나를 선택합니다. 명시적 캐싱을 지원하는 GPT-5.6 이상 모델에서는 캐시 TTL을 `"30m"`로 설정할 수 있습니다.
+- `response_include`: `web_search_call.action.sources`, `file_search_call.results`, `reasoning.encrypted_content`와 같이 더 풍부한 응답 페이로드를 요청합니다.
+- `top_logprobs`: 확률이 가장 높은 토큰들의 로그 확률을 요청하려면 추론을 비활성화할 수 있는 모델을 선택하고 `reasoning={"effort": "none"}`을 설정합니다. SDK는 `message.output_text.logprobs`도 자동으로 추가합니다.
+- `retry`: 모델 호출에 러너 관리형 재시도 설정을 활성화합니다. [러너 관리형 재시도](#runner-managed-retries)를 참조하세요.
 
 ```python
 from agents import Agent, ModelSettings
 
 research_agent = Agent(
     name="Research agent",
-    model="gpt-5.6-sol",
+    model="gpt-6.1-terra",
     model_settings=ModelSettings(
         parallel_tool_calls=False,
         truncation="auto",
@@ -500,12 +503,13 @@ research_agent = Agent(
         context_management=[{"type": "compaction", "compact_threshold": 200000}],
         prompt_cache_options={"mode": "explicit", "ttl": "30m"},
         response_include=["web_search_call.action.sources"],
+        reasoning={"effort": "none"},
         top_logprobs=5,
     ),
 )
 ```
 
-명시적 프롬프트 캐싱을 사용할 때 재사용 가능한 접두사가 끝나는 콘텐츠 부분에 중단점을 추가합니다. 동일한 `ModelSettings.prompt_cache_options` 필드가 Responses 및 Chat Completions 요청에 그대로 전달되며, Chat Completions 변환기는 텍스트, 이미지, 오디오 및 파일 콘텐츠 부분의 중단점을 유지합니다.
+명시적 프롬프트 캐싱을 사용하려면 재사용할 접두부가 끝나는 콘텐츠 부분에 중단점을 추가하세요. Responses와 Chat Completions 요청에는 동일한 `ModelSettings.prompt_cache_options` 필드가 그대로 전달되며, Chat Completions 변환기는 텍스트, 이미지, 오디오, 파일 콘텐츠 부분의 중단점을 보존합니다.
 
 ```python
 from agents import Runner
@@ -531,37 +535,42 @@ result = await Runner.run(
 )
 ```
 
-레거시 보존 제어를 사용하는 이전 모델 계열에서는 `prompt_cache_retention`를 계속 사용할 수
-있습니다. 직접 지정한 `ModelSettings` 필드와 `extra_args`의 동일한 키를
-함께 사용하지 마세요.
+기존 보존 제어 방식을 사용하는 이전 모델 계열에서는 `prompt_cache_retention`을 계속 사용할 수 있습니다.
+`ModelSettings`을 직접 지정할 때 `extra_args` 안에 동일한 키를 설정하지 마세요.
 
-`store=False`을 설정하면 Responses API는 해당 응답을 나중에 서버 측에서 가져올 수 있도록 보관하지 않습니다. 이는 상태 비저장 또는 데이터 무보존 방식의 흐름에 유용하지만, 원래 응답 ID를 재사용할 기능은 대신 로컬에서 관리하는 상태에 의존해야 한다는 의미이기도 합니다. 예를 들어 [`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession]은 마지막 응답이 저장되지 않은 경우 기본 `"auto"` 압축 경로를 입력 기반 압축으로 전환합니다. [세션 가이드](../sessions/index.md#openai-responses-compaction-sessions)를 참조하세요.
+`store=False`을 설정하면 Responses API는 나중에 서버 측에서 조회할 수 있도록 해당 응답을 저장하지 않습니다. 이는 무상태 또는 제로 데이터 보존 방식의 흐름에 유용하지만, 응답 ID를 재사용하는 기능은 로컬에서 관리하는 상태를 대신 사용해야 합니다. 예를 들어 [`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession]은 마지막 응답이 저장되지 않았으면 기본 `"auto"` 압축 경로를 입력 기반 압축으로 전환합니다. [세션 가이드](../sessions/index.md#openai-responses-compaction-sessions)를 참조하세요.
 
-서버 측 압축은 [`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession]과 다릅니다. `context_management=[{"type": "compaction", "compact_threshold": ...}]`는 각 Responses API 요청과 함께 전송되며, 렌더링된 컨텍스트가 임계값을 넘으면 API가 응답의 일부로 압축 항목을 생성할 수 있습니다. `OpenAIResponsesCompactionSession`은 턴 사이에 독립형 `responses.compact` 엔드포인트를 호출하고 로컬 세션 기록을 다시 작성합니다.
+서버 측 압축은 [`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession]과 다릅니다. `context_management=[{"type": "compaction", "compact_threshold": ...}]`는 각 Responses API 요청과 함께 전송되며, 구성된 컨텍스트가 임곗값을 넘으면 API가 응답의 일부로 압축 항목을 내보낼 수 있습니다. `OpenAIResponsesCompactionSession`는 턴 사이에 독립된 `responses.compact` 엔드포인트를 호출하고 로컬 세션 기록을 다시 작성합니다.
 
 ### `extra_args` 전달 {#passing-extra_args}
 
-SDK가 아직 최상위 수준에서 직접 노출하지 않는 제공자별 또는 최신 요청 필드가 필요할 때 `extra_args`을 사용합니다.
+프로바이더 전용 요청 필드나 SDK가 아직 최상위 수준에 노출하지 않는 최신 요청 필드가 필요한 경우 `extra_args`을 사용하세요.
 
-OpenAI 모델을 사용할 때 `extra_args`은 Responses API와 Chat Completions API 모두에 선택적 매개변수를 전달할 수 있습니다(예: `user` 및 `service_tier`). 지원되는 모델에서 [고속 모드](https://developers.openai.com/api/docs/guides/fast-mode)를 사용하려면 `extra_args={"service_tier": "fast"}`을 설정합니다. `"priority"`도 동일하게 동작합니다. 직접 지정한 `ModelSettings` 필드로 동일한 요청 필드를 함께 설정하지 마세요.
+OpenAI 모델을 사용할 때는 `extra_args`를 통해 선택적 매개변수(예: `user`, `service_tier`)를 Responses API와 Chat Completions API에 모두 전달할 수 있습니다. 지원되는 모델에서 [빠른 모드](https://developers.openai.com/api/docs/guides/fast-mode)를 사용하려면 `extra_args={"service_tier": "fast"}`를 설정하세요. `"priority"`도 여전히 같은 효과를 냅니다. 동일한 요청 필드를 `ModelSettings`의 직접 필드로 중복 설정하지 마세요.
 
 ```python
+from openai.types.shared import Reasoning
 from agents import Agent, ModelSettings
 
 english_agent = Agent(
     name="English agent",
     instructions="You only speak English",
-    model="gpt-4.1",
+    model="gpt-6-luna",
     model_settings=ModelSettings(
         temperature=0.1,
+        reasoning=Reasoning(effort="none"),
         extra_args={"service_tier": "flex", "user": "user_12345"},
     ),
 )
 ```
 
-## 모델 호출 시간 제한 {#model-call-timeouts}
+[백그라운드 모드](https://developers.openai.com/api/docs/guides/background)를 사용하려면 Responses API를 직접 호출하세요. `OpenAIResponsesModel`는 `extra_args={"background": True}`을 전달하지만, `Runner.run()`은 완료 여부를 폴링하지 않습니다. API가 `queued` 또는 `in_progress`를 반환하면 요청이 계속 처리되는 중에도 실행이 빈 `final_output`을 반환할 수 있습니다.
 
-각 모델 호출 시도의 시간을 제한하려면 [`ModelSettings.timeout`][agents.model_settings.ModelSettings.timeout]을 양의 초 단위 값으로 설정합니다. 시간 제한은 스트리밍 및 비스트리밍 호출에 적용되며 전송 대기를 포함한 전체 시도를 포괄합니다. 전체 에이전트 실행, 함수 도구 실행 또는 재시도 백오프는 제한하지 않습니다.
+이미 백그라운드 응답을 시작했고 실행이 [`result.last_response_id`][agents.result.RunResultBase.last_response_id]를 반환했다면, 다른 요청을 제출하기 전에 응답 상태를 확인하세요. 동일한 `AsyncOpenAI` 클라이언트로 `await client.responses.retrieve(result.last_response_id)`을 호출하세요. 응답을 조회해도 에이전트 실행이 재개되지는 않습니다.
+
+## 모델 호출 타임아웃 {#model-call-timeouts}
+
+모델 호출 시도마다 시간 제한을 적용하려면 [`ModelSettings.timeout`][agents.model_settings.ModelSettings.timeout]를 양수인 초 단위 값으로 설정하세요. 이 타임아웃은 스트리밍 및 비스트리밍 호출 모두에 적용되며, 전송 대기 시간을 포함한 전체 호출 시도에 적용됩니다. 에이전트 실행 전체, 함수 도구 실행 또는 재시도 백오프의 시간은 제한하지 않습니다.
 
 ```python
 from agents import Agent, ModelSettings
@@ -572,13 +581,17 @@ agent = Agent(
 )
 ```
 
-시도가 제한을 초과하면 SDK는 해당 시도를 취소하고 정리가 끝날 때까지 기다린 후 [`ModelTimeoutError`][agents.exceptions.ModelTimeoutError]를 발생시킵니다. 러너 관리형 재시도가 활성화되어 있으면 SDK는 `context.normalized.is_timeout`가 `True`으로 설정된 시간 제한 실패를 재시도 정책에 전달합니다. 예를 들어 `retry_policies.network_error()`은 이 분류와 일치합니다. 허용된 각 재시도에는 새로운 시도별 시간 제한이 적용됩니다. SDK는 재시도 전에 일반적인 [재실행 안전 규칙](#safety-boundaries)을 계속 적용합니다.
+호출 시도가 제한 시간을 초과하면 SDK는 해당 시도를 취소하고 정리가 끝날 때까지 기다린 뒤 [`ModelTimeoutError`][agents.exceptions.ModelTimeoutError]를 발생시킵니다. 러너 관리형 재시도가 활성화되어 있으면 SDK는 `context.normalized.is_timeout`을 `True`로 설정해 타임아웃 실패를 재시도 정책에 전달합니다. 예를 들어 `retry_policies.network_error()`은 이 분류와 일치합니다. 허용된 재시도마다 새 타임아웃이 적용됩니다. SDK는 재시도 전에 여전히 일반적인 [재실행 안전 규칙](#safety-boundaries)을 적용합니다.
 
 ## 러너 관리형 재시도 {#runner-managed-retries}
 
-재시도는 런타임 전용이며 선택적으로 활성화해야 합니다. `ModelSettings(retry=...)`을 설정하고 재시도 정책에서 재시도를 선택하지 않으면 SDK는 일반 모델 요청을 재시도하지 않습니다.
+실패한 모델 호출을 러너가 재시도하도록 하려면 `ModelSettings(retry=...)`에 정책을 설정하세요. 이 정책은 런타임에만 적용됩니다. [재시도가 안전할](#safety-boundaries) 경우 러너는 이전 턴의 도구를 다시 실행하지 않고 해당 호출을 반복할 수 있습니다.
 
-Responses WebSocket 전송에서 `retry_policies.provider_suggested()`는 응답 전 과부하 프레임과 코드가 없는 `server_error` 프레임을 재시도 제안으로 인식합니다. 이것만으로 재시도가 활성화되지는 않습니다. 여전히 `ModelRetrySettings`이 필요하며 일반적인 재실행 안전 검사도 적용됩니다. 응답 이벤트가 하나라도 이미 도착했다면 SDK는 요청을 재실행하지 않습니다.
+[OpenAI Python 클라이언트](https://github.com/openai/openai-python#retries)도 기본적으로 요청 한도 초과 오류(429)를 비롯한 일부 HTTP 요청을 재시도합니다. 무상태 모델 호출의 첫 번째 시도에서는 러너가 오류를 받기 전에 클라이언트가 재시도할 수 있습니다. 이러한 요청은 `ModelRetrySettings.max_retries`에 포함되지 않습니다.
+
+이러한 오류에 대한 재시도를 러너에서만 제어하려면 모델에 전달하는 `AsyncOpenAI` 또는 `AsyncAzureOpenAI` 클라이언트에서 `max_retries=0`을 설정하세요. 아래 코드 예제에서는 `retry_policies.retry_after()`를 사용하여 서버가 요청한 대기 시간을 따르고, 대기 시간이 지정되지 않은 응답에는 백오프를 적용합니다.
+
+Responses WebSocket 전송에서 `retry_policies.provider_suggested()`는 응답 전 과부하 프레임과 코드가 없는 `server_error` 프레임을 재시도 권고로 인식합니다. 이 동작만으로 재시도가 활성화되지는 않습니다. 여전히 `ModelRetrySettings`이 필요하며 일반적인 재실행 안전 검사도 적용됩니다. 응답 이벤트가 하나라도 이미 도착했다면 SDK는 그 요청을 재실행하지 않습니다.
 
 ```python
 from agents import Agent, ModelRetrySettings, ModelSettings, retry_policies
@@ -606,92 +619,92 @@ agent = Agent(
 )
 ```
 
-`ModelRetrySettings`에는 세 개의 필드가 있습니다.
+`ModelRetrySettings`에는 세 가지 필드가 있습니다.
 
 <div class="field-table" markdown="1">
 
 | 필드 | 유형 | 참고 사항 |
 | --- | --- | --- |
 | `max_retries` | `int | None` | 최초 요청 이후 허용되는 재시도 횟수입니다. |
-| `backoff` | `ModelRetryBackoffSettings | dict | None` | 정책이 명시적 지연 시간을 반환하지 않고 재시도할 때의 기본 지연 전략입니다. `backoff.max_delay`은 계산된 백오프 지연 시간만 제한합니다. 정책이 반환하는 명시적 지연 시간이나 retry-after 힌트는 제한하지 않습니다. |
+| `backoff` | `ModelRetryBackoffSettings | dict | None` | 정책이 대기 시간을 명시적으로 반환하지 않고 재시도를 결정할 때 적용하는 기본 대기 전략입니다. `backoff.max_delay`은 이렇게 계산된 백오프 대기 시간에만 상한을 적용합니다. 정책이 명시적으로 반환한 대기 시간이나 retry-after 힌트에는 상한을 적용하지 않습니다. |
 | `policy` | `RetryPolicy | None` | 재시도 여부를 결정하는 콜백입니다. 이 필드는 런타임 전용이며 직렬화되지 않습니다. |
 
 </div>
 
-재시도 정책은 다음 정보가 포함된 [`RetryPolicyContext`][agents.retry.RetryPolicyContext]를 받습니다.
+재시도 정책에는 다음 정보를 담은 [`RetryPolicyContext`][agents.retry.RetryPolicyContext]가 전달됩니다.
 
-- `attempt` 및 `max_retries`: 시도를 고려한 결정을 내리는 데 사용합니다.
-- `stream`: 스트리밍 동작과 비스트리밍 동작을 분기하는 데 사용합니다.
-- `error`: raw 검사에 사용합니다.
-- `normalized`: `status_code`, `retry_after`, `error_code`, `is_network_error`, `is_timeout` 및 `is_abort` 같은 정보입니다.
-- `provider_advice`: 기반 모델 어댑터가 재시도 지침을 제공할 수 있을 때 사용합니다.
-- `response_started`, `replay_safety` 및 `stateful_request`: 정책 실행 전에 캡처되는 안정적인 재실행 안전 정보입니다. `replay_safety`은 `"safe"`, `"unsafe"` 또는 `"unknown"`이며, 요청에서 `previous_response_id` 또는 `conversation_id`를 사용할 때 `stateful_request`은 true입니다.
+- 시도 횟수를 고려한 결정을 내리는 데 사용할 수 있는 `attempt`과 `max_retries`
+- 스트리밍과 비스트리밍 동작을 구분하는 데 사용할 수 있는 `stream`
+- 가공되지 않은 정보를 직접 검사할 수 있는 `error`
+- `status_code`, `retry_after`, `error_code`, `is_network_error`, `is_timeout`, `is_abort`과 같은 `normalized` 정보
+- 내부 모델 어댑터에서 재시도 지침을 제공할 수 있는 경우의 `provider_advice`
+- 정책 실행 전에 확정된 재실행 안전성 정보인 `response_started`, `replay_safety`, `stateful_request`. `replay_safety`는 `"safe"`, `"unsafe"`, `"unknown"` 중 하나이며, 요청이 `previous_response_id` 또는 `conversation_id`을 사용하면 `stateful_request`은 참입니다.
 
 정책은 다음 중 하나를 반환할 수 있습니다.
 
-- 간단한 재시도 결정을 위한 `True` / `False`
-- 지연 시간을 재정의하거나 진단 사유를 첨부하거나 범위가 좁게 제한된 안전하지 않은 재실행을 명시적으로 승인하려는 경우 [`RetryDecision`][agents.retry.RetryDecision]
+- 단순한 재시도 결정을 위한 `True` / `False`
+- 대기 시간을 재정의하거나, 진단 사유를 첨부하거나, 안전하지 않은 재실행을 제한된 범위에서 명시적으로 승인하기 위한 [`RetryDecision`][agents.retry.RetryDecision]
 
-SDK는 `retry_policies`에 즉시 사용할 수 있는 도우미를 제공합니다.
+SDK는 `retry_policies`에서 바로 사용할 수 있는 헬퍼를 제공합니다.
 
-| 도우미 | 동작 |
+| 헬퍼 | 동작 |
 | --- | --- |
 | `retry_policies.never()` | 항상 재시도하지 않습니다. |
-| `retry_policies.provider_suggested()` | 제공자의 재시도 권고가 있으면 따릅니다. |
-| `retry_policies.network_error()` | 일시적인 전송 및 시간 제한 실패와 일치합니다. |
-| `retry_policies.http_status([...])` | 선택된 HTTP 상태 코드와 일치합니다. |
-| `retry_policies.retry_after()` | retry-after 힌트가 있을 때만 해당 지연 시간을 사용해 재시도합니다. 이 도우미는 retry-after 값을 명시적 정책 지연 시간으로 취급하므로 `backoff.max_delay`가 이를 제한하지 않습니다. |
-| `retry_policies.any(...)` | 중첩된 정책 중 하나라도 재시도를 선택하면 재시도합니다. |
-| `retry_policies.all(...)` | 중첩된 모든 정책이 재시도를 선택할 때만 재시도합니다. |
+| `retry_policies.provider_suggested()` | 프로바이더가 재시도 지침을 제공하면 이를 따릅니다. |
+| `retry_policies.network_error()` | 일시적인 전송 실패와 타임아웃 실패에 일치합니다. |
+| `retry_policies.http_status([...])` | 지정된 HTTP 상태 코드에 일치합니다. |
+| `retry_policies.retry_after()` | retry-after 힌트가 있을 때만 해당 대기 시간을 사용해 재시도합니다. 이 헬퍼는 retry-after 값을 정책에서 명시한 대기 시간으로 처리하므로 `backoff.max_delay`이 상한을 적용하지 않습니다. |
+| `retry_policies.any(...)` | 중첩된 정책 중 하나라도 재시도를 허용하면 재시도합니다. |
+| `retry_policies.all(...)` | 중첩된 모든 정책이 재시도를 허용할 때만 재시도합니다. |
 
-정책을 조합할 때 제공자가 구분할 수 있는 경우 제공자의 거부와 재실행 안전 승인을 유지하므로 `provider_suggested()`를 첫 번째 구성 요소로 사용하는 것이 가장 안전합니다.
+정책을 조합할 때는 `provider_suggested()`을 기본 요소로 사용하는 것이 가장 안전합니다. 프로바이더가 재실행을 거부할 경우와 안전하다고 승인할 경우를 구분할 수 있다면 그 판단을 그대로 유지하기 때문입니다.
 
 ##### 안전 경계 {#safety-boundaries}
 
-일부 실패는 절대 재시도되지 않습니다.
+다음 실패는 재시도하지 않습니다.
 
 - 중단 오류
-- 출력이 이미 시작되어 재실행이 안전하지 않은 스트리밍 실행
-- 제공자가 재실행을 별도로 안전하다고 표시하지 않은 경우, 프로그래매틱 도구 호출 요청을 포함하여 별도의 로컬 부수 효과 재실행 거부가 있는 요청
+- 재실행이 안전하지 않은 방식으로 출력이 이미 시작된 스트리밍 실행
+- 프로그래밍 방식 도구 호출 요청을 비롯해 로컬 부수 효과에 대한 별도의 재실행 거부가 있는 요청. 단, 프로바이더가 별도로 재실행이 안전하다고 표시한 경우는 제외합니다.
 
-제공자가 안전하지 않다고 표시한 실패도 기본적으로 차단됩니다. 별도의 로컬 부수 효과 거부가 없는 비스트리밍 요청에서는 애플리케이션이 `RetryDecision(retry=True, approve_unsafe_replay=True)`을 반환하여 제공자 측 재실행 위험을 수용할 수 있습니다. 이 승인을 부여하기 전에 `context.response_started`, `context.replay_safety` 및 `context.stateful_request`를 확인하고, 제공자 측 작업을 반복해도 괜찮을 때만 승인합니다. 일반적인 `RetryDecision(retry=True)`은 재실행 보호를 우회하지 않으며 `approve_unsafe_replay=True`은 스트리밍 재시도나 로컬 부수 효과를 승인할 수 없습니다.
+프로바이더에서 안전하지 않다고 표시한 실패도 기본적으로 차단됩니다. 로컬 부수 효과에 대한 별도의 거부가 없는 비스트리밍 요청이라면 애플리케이션은 `RetryDecision(retry=True, approve_unsafe_replay=True)`를 반환해 프로바이더 측 재실행 위험을 감수할 수 있습니다. 승인하기 전에 `context.response_started`, `context.replay_safety`, `context.stateful_request`를 확인하고, 프로바이더 측 작업을 반복해도 괜찮은 경우에만 승인하세요. 일반 `RetryDecision(retry=True)`은 재실행 보호를 우회할 수 없으며, `approve_unsafe_replay=True`은 스트리밍 재시도나 로컬 부수 효과를 승인할 수 없습니다.
 
-`previous_response_id` 또는 `conversation_id`을 사용하는 상태 유지 후속 요청은 재실행 안전 여부를 알 수 없으면 차단 방식으로 실패합니다. 이러한 요청에는 `network_error()` 또는 `http_status([500])` 같은 비제공자 조건자만으로 충분하지 않습니다. 일반적으로 `retry_policies.provider_suggested()`을 통해 제공자의 재실행 안전 승인을 포함하거나, 위에서 설명한 것처럼 제공자가 안전하지 않다고 표시한 비스트리밍 실패를 명시적으로 승인합니다.
+`previous_response_id` 또는 `conversation_id`를 사용하는 상태 유지형 후속 요청은 재실행 안전성이 확인되지 않으면 재시도를 차단합니다. 이러한 요청에는 `network_error()` 또는 `http_status([500])`처럼 프로바이더의 판단을 사용하지 않는 조건만으로는 충분하지 않습니다. 일반적으로 `retry_policies.provider_suggested()`를 통해 프로바이더가 재실행이 안전하다고 승인한 경우를 정책에 포함하세요. 또는 위에서 설명한 대로 프로바이더가 안전하지 않다고 표시한 비스트리밍 실패를 명시적으로 승인하세요.
 
-##### 러너 및 에이전트 병합 동작 {#runner-and-agent-merge-behavior}
+##### 러너와 에이전트 설정의 병합 동작 {#runner-and-agent-merge-behavior}
 
-러너 수준과 에이전트 수준 `ModelSettings` 사이에서 `retry`이 심층 병합됩니다.
+러너 수준과 에이전트 수준의 `ModelSettings` 사이에서 `retry`은 깊은 병합 방식으로 결합됩니다.
 
-- 에이전트는 `retry.max_retries`만 재정의하면서 러너의 `policy`을 계속 상속할 수 있습니다.
-- 에이전트는 `retry.backoff`의 일부만 재정의하면서 러너의 다른 백오프 필드를 유지할 수 있습니다.
-- `policy`는 런타임 전용이므로 직렬화된 `ModelSettings`은 `max_retries` 및 `backoff`를 유지하지만 콜백 자체는 생략합니다.
+- 에이전트는 `retry.max_retries`만 재정의하고 러너의 `policy`을 그대로 상속할 수 있습니다.
+- 에이전트는 `retry.backoff`의 일부만 재정의하고 러너의 다른 동급 백오프 필드는 유지할 수 있습니다.
+- `policy`은 런타임 전용이므로 직렬화된 `ModelSettings`에는 `max_retries`과 `backoff`은 유지되지만 콜백 자체는 포함되지 않습니다.
 
-더 자세한 예제는 [`examples/basic/retry.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry.py) 및 [어댑터 기반 재시도 예제](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry_litellm.py)를 참조하세요.
+더 자세한 코드 예제는 [`examples/basic/retry.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry.py)와 [어댑터를 사용하는 재시도 코드 예제](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry_litellm.py)를 참조하세요.
 
-## OpenAI 이외의 제공자 문제 해결 {#troubleshooting-non-openai-providers}
+## OpenAI 이외의 프로바이더 문제 해결 {#troubleshooting-non-openai-providers}
 
-### 트레이싱 클라이언트 오류 401 {#tracing-client-error-401}
+### 트레이싱 클라이언트 401 오류 {#tracing-client-error-401}
 
-트레이싱 관련 오류가 발생하는 이유는 trace가 OpenAI 서버에 업로드되지만 OpenAI API 키가 없기 때문입니다. 다음 세 가지 방법으로 해결할 수 있습니다.
+트레이싱 관련 오류가 발생하는 이유는 트레이스가 OpenAI 서버에 업로드되는데 OpenAI API 키가 없기 때문입니다. 다음 세 가지 방법으로 해결할 수 있습니다.
 
-1. 트레이싱 완전히 비활성화: [`set_tracing_disabled(True)`][agents.set_tracing_disabled]
-2. 트레이싱용 OpenAI 키 설정: [`set_tracing_export_api_key(...)`][agents.set_tracing_export_api_key]. 이 API 키는 trace 업로드에만 사용되며 [platform.openai.com](https://platform.openai.com/)에서 발급된 키여야 합니다.
-3. OpenAI 이외의 trace 프로세서 사용. [트레이싱 문서](../tracing.md#custom-tracing-processors)를 참조하세요.
+1. 트레이싱을 완전히 비활성화합니다: [`set_tracing_disabled(True)`][agents.set_tracing_disabled].
+2. 트레이싱용 OpenAI 키를 설정합니다: [`set_tracing_export_api_key(...)`][agents.set_tracing_export_api_key]. 이 API 키는 트레이스 업로드에만 사용되며 [platform.openai.com](https://platform.openai.com/)에서 발급받아야 합니다.
+3. OpenAI 이외의 트레이스 프로세서를 사용합니다. [트레이싱 문서](../tracing.md#custom-tracing-processors)를 참조하세요.
 
 ### Responses API 지원 {#responses-api-support}
 
-SDK는 기본적으로 Responses API를 사용하지만 아직 많은 다른 LLM 제공자가 이를 지원하지 않습니다. 따라서 404 또는 이와 유사한 문제가 발생할 수 있습니다. 다음 두 가지 방법으로 해결할 수 있습니다.
+SDK는 기본적으로 Responses API를 사용하지만, 다른 많은 LLM 프로바이더는 아직 이를 지원하지 않습니다. 이로 인해 404 오류나 유사한 문제가 발생할 수 있습니다. 다음 두 가지 방법으로 해결할 수 있습니다.
 
-1. [`set_default_openai_api("chat_completions")`][agents.set_default_openai_api]를 호출합니다. 환경 변수를 통해 `OPENAI_API_KEY` 및 `OPENAI_BASE_URL`을 설정하는 경우 사용할 수 있습니다.
-2. [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]을 사용합니다. 예제는 [여기](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/)에서 확인할 수 있습니다.
+1. [`set_default_openai_api("chat_completions")`][agents.set_default_openai_api]를 호출하세요. 이 방법은 `OPENAI_API_KEY`과 `OPENAI_BASE_URL`을 환경 변수로 설정하는 경우에 사용할 수 있습니다.
+2. [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]을 사용하세요. 코드 예제는 [여기](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/)에서 확인할 수 있습니다.
 
 ### Chat Completions 호환성 옵션 {#chat-completions-compatibility-options}
 
-Chat Completions 실행을 시작할 때 `conversation_id` 및 `previous_response_id`를 생략하고 `auto_previous_response_id=False`를 유지합니다. 그렇지 않으면 러너가 일치하는 호출 없이 도구 결과를 전송할 수 있습니다. 재개 시 이러한 기본값은 `RunState`에 저장된 설정을 변경하지 않습니다.
+Chat Completions 실행을 시작할 때는 `conversation_id`와 `previous_response_id`을 생략하고 `auto_previous_response_id=False`을 유지하세요. 그렇지 않으면 러너가 대응하는 호출 없이 도구 결과를 보낼 수 있습니다. 실행을 재개할 때는 이러한 기본값이 `RunState`에 저장된 설정을 변경하지 않습니다.
 
-[실행 간 기록을 유지](../running_agents.md#choose-a-memory-strategy)하려면 세션을 사용하거나 다음 사용자 메시지와 함께 `result.to_input_list()`을 전달합니다. `call_model_input_filter`에서 데이터를 수정하는 경우 러너가 이전 항목을 포함할 때마다 이를 확인합니다.
+[실행 간에 기록을 유지](../running_agents.md#choose-a-memory-strategy)하려면 세션을 사용하거나 다음 사용자 메시지와 함께 `result.to_input_list()`을 전달하세요. `call_model_input_filter`에서 데이터를 가리는 경우 러너가 이전 항목을 포함할 때마다 해당 항목을 확인하세요.
 
-OpenAI Chat Completions 어댑터는 명시적 대화 ID, 응답 ID 또는 레거시 `prompt` 구성을 무시할 때 경고합니다. 텍스트가 없는 도구 결과를 교체할 때도 경고합니다. 이러한 경우 오류를 발생시키려면 `strict_feature_validation=True`을 설정합니다. `auto_previous_response_id=True`만 있으면 새로운 실행에는 검증할 응답 ID가 없습니다.
+OpenAI Chat Completions 어댑터는 명시적인 대화 ID, 응답 ID 또는 기존 `prompt` 구성을 무시할 때 경고를 표시합니다. 텍스트가 없는 도구 결과를 대체할 때도 경고를 표시합니다. 이러한 경우에 오류를 발생시키려면 `strict_feature_validation=True`을 설정하세요. `auto_previous_response_id=True`만 설정한 경우 새 실행에는 검증할 응답 ID가 없습니다.
 
 ```python
 from agents import Agent, OpenAIProvider, RunConfig, Runner
@@ -709,15 +722,15 @@ result = await Runner.run(
 )
 ```
 
-[`MultiProvider`][agents.MultiProvider]를 사용한다면 대신 `openai_strict_feature_validation=True`을 전달합니다.
+[`MultiProvider`][agents.MultiProvider]를 사용하는 경우에는 대신 `openai_strict_feature_validation=True`를 전달하세요.
 
-OpenAI Chat Completions API는 오디오 출력을 반환할 수 있지만 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]은 현재 오디오 출력을 Agents SDK 실행 항목으로 변환하지 않습니다. 비스트리밍 메시지나 스트리밍 델타에 오디오 출력이 포함되어 있으면 어댑터는 부분적이거나 빈 결과를 반환하는 대신 `AgentsException("Audio is not currently supported")`를 발생시킵니다. SDK에서 관리하는 오디오 워크플로에는 [실시간 에이전트](../realtime/guide.md) 또는 [음성 에이전트](../voice/quickstart.md)를 사용하세요.
+OpenAI Chat Completions API는 오디오 출력을 반환할 수 있지만, [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]은 현재 오디오 출력을 Agents SDK 실행 항목으로 변환하지 않습니다. 비스트리밍 메시지나 스트리밍 델타에 오디오 출력이 포함되면 어댑터는 부분 결과나 빈 결과를 반환하는 대신 `AgentsException("Audio is not currently supported")`을 발생시킵니다. SDK에서 관리하는 오디오 워크플로에는 [실시간 에이전트](../realtime/guide.md) 또는 [음성 에이전트](../voice/quickstart.md)를 사용하세요.
 
-스트리밍 또는 비스트리밍 Chat Completions 응답이 어시스턴트 텍스트, 도구 호출 또는 거부를 생성하기 전에 `finish_reason="length"`으로 끝나면 어댑터는 [`ModelBehaviorError`][agents.exceptions.ModelBehaviorError]를 발생시킵니다. SDK는 이 빈 결과를 콘텐츠 정책에 따른 거부가 아니라 토큰 또는 추론 예산 소진으로 취급하므로 모델 거부 핸들러가 실행되지 않습니다.
+스트리밍 또는 비스트리밍 Chat Completions 응답이 어시스턴트 텍스트, 도구 호출, 거부 응답을 생성하지 않은 채 `finish_reason="length"`로 끝나면 어댑터는 [`ModelBehaviorError`][agents.exceptions.ModelBehaviorError]를 발생시킵니다. SDK는 이 빈 결과를 콘텐츠 정책에 따른 거부가 아니라 토큰 또는 추론 예산 소진으로 처리하므로 모델 거부 처리기는 실행되지 않습니다.
 
 일부 제공자는 텍스트, 거부 또는 도구 호출 없이 `finish_reason="content_filter:<reason>"`을 반환합니다. 이러한 응답을 거부로 인식하려면 `OpenAIChatCompletionsModel`에서 `recognize_extended_content_filter=True`를 설정합니다. 누락된 메시지가 있는 단독 `content_filter`도 처리하며 버퍼링된 스트림을 포함한 스트리밍에도 적용됩니다. 기본적으로 어댑터는 빈 메시지 또는 빈 스트림이 있는 단독 `content_filter`에 대해서만 거부를 생성합니다.
 
-SDK가 함수 호출을 생성하기 전에 전체 인수가 도착할 때까지 기다리려면 `buffer_streamed_tool_calls=True`을 설정합니다. 그러면 SDK는 Chat Completions 스트림이 종료될 때 호출을 생성합니다.
+SDK가 함수 호출을 내보내기 전에 전체 인수를 수신할 때까지 기다리도록 하려면 `buffer_streamed_tool_calls=True`를 설정하세요. 그러면 SDK는 Chat Completions 스트림이 끝날 때 호출을 내보냅니다.
 
 ```python
 from agents import OpenAIProvider
@@ -728,19 +741,19 @@ provider = OpenAIProvider(
 )
 ```
 
-[`MultiProvider`][agents.MultiProvider]에서는 `openai_buffer_streamed_tool_calls=True`를 사용합니다.
+[`MultiProvider`][agents.MultiProvider]를 사용하는 경우 `openai_buffer_streamed_tool_calls=True`을 사용하세요.
 
-SDK는 각 도구 호출의 `index`을 사용하여 인수 조각을 올바른 호출과 일치시킵니다. 제공자가 인덱스를 생략하면 SDK가 서로 다른 호출의 인수를 결합할 수 있습니다. 버퍼링을 활성화하면 대신 응답을 거부할 수 있습니다. 제공자가 스트리밍 없이 완전한 호출을 반환한다면 같은 모델에서 `await Runner.run(agent, prompt)`을 사용합니다.
+SDK는 각 도구 호출의 `index`를 사용해 인수 조각을 올바른 호출에 연결합니다. 프로바이더가 인덱스를 생략하면 SDK가 서로 다른 호출의 인수를 합칠 수 있습니다. 버퍼링을 활성화하면 대신 해당 응답을 거부할 수 있습니다. 프로바이더가 스트리밍 없이 완전한 호출을 반환한다면 동일한 모델에 `await Runner.run(agent, prompt)`을 사용하세요.
 
-### 이후 턴에서 누락된 도구 결과 {#missing-tool-results-on-later-turns}
+### 이후 턴에서 도구 결과 누락 {#missing-tool-results-on-later-turns}
 
-Chat Completions 요청에서 저장된 도구 결과가 누락되면 `await session.get_items()`을 사용하여 `function_call` 항목의 `call_id` 값을 비교합니다. 여러 턴에서 서로 다른 호출이 같은 ID를 공유하면 러너가 이전 결과를 생략하고 최신 호출을 잘못된 사용자 메시지 아래에 전송할 수 있습니다.
+Chat Completions 요청에서 저장된 도구 결과가 누락되면 `await session.get_items()`를 사용해 `function_call` 항목의 `call_id` 값을 비교하세요. 서로 다른 턴의 호출이 같은 ID를 공유하면 러너가 이전 결과를 누락하고 최신 호출을 잘못된 사용자 메시지에 연결해 보낼 수 있습니다.
 
-제공자 또는 게이트웨이는 대화의 각 새 호출에 고유 ID를 할당하고 같은 호출을 재실행할 때는 원래 ID를 유지해야 합니다. 제공자나 게이트웨이를 업데이트해도 기존 세션 기록은 변경되지 않습니다.
+프로바이더 또는 게이트웨이는 대화에서 새 호출마다 고유 ID를 부여하고 동일한 호출을 재실행할 때는 원래 ID를 유지해야 합니다. 프로바이더나 게이트웨이를 업데이트해도 기존 세션 기록은 변경되지 않습니다.
 
 ### structured outputs 지원 {#structured-outputs-support}
 
-일부 모델 제공자는 [structured outputs](https://platform.openai.com/docs/guides/structured-outputs)를 지원하지 않습니다. 이 경우 다음과 같은 오류가 발생할 수 있습니다.
+일부 모델 프로바이더는 [structured outputs](https://platform.openai.com/docs/guides/structured-outputs)를 지원하지 않습니다. 이로 인해 다음과 같은 오류가 발생할 수 있습니다.
 
 ```
 
@@ -748,47 +761,47 @@ BadRequestError: Error code: 400 - {'error': {'message': "'response_format.type'
 
 ```
 
-이는 일부 모델 제공자의 한계입니다. JSON 출력은 지원하지만 출력에 사용할 `json_schema`을 지정할 수는 없습니다. 이 문제를 해결하고 있지만, JSON 스키마 출력을 지원하는 제공자를 사용하는 것이 좋습니다. 그렇지 않으면 잘못된 형식의 JSON으로 인해 앱이 자주 중단될 수 있습니다.
+이는 일부 모델 프로바이더의 제약입니다. JSON 출력은 지원하지만 출력에 사용할 `json_schema`을 지정할 수 없습니다. 이 문제를 해결하고 있지만, 형식이 잘못된 JSON 때문에 앱이 자주 중단될 수 있으므로 JSON 스키마 출력을 지원하는 프로바이더를 사용하는 것이 좋습니다.
 
-## 여러 제공자의 모델 혼합 {#mixing-models-across-providers}
+## 여러 프로바이더의 모델 혼용 {#mixing-models-across-providers}
 
-모델 제공자 간 기능 차이를 인지하지 않으면 오류가 발생할 수 있습니다. 예를 들어 OpenAI는 structured outputs, 멀티모달 입력, 호스티드 파일 검색 및 웹 검색을 지원하지만 다른 많은 제공자는 이러한 기능을 지원하지 않습니다. 다음 제한 사항에 유의하세요.
+모델 프로바이더별 기능 차이를 파악하지 않으면 오류가 발생할 수 있습니다. 예를 들어 OpenAI는 structured outputs, 멀티모달 입력, 호스티드 파일 검색과 웹 검색을 지원하지만, 다른 많은 프로바이더는 이러한 기능을 지원하지 않습니다. 다음 제한 사항에 유의하세요.
 
--   이해하지 못하는 제공자에는 지원되지 않는 `tools`를 보내지 않습니다
--   텍스트 전용 모델을 호출하기 전에 멀티모달 입력을 필터링합니다
--   구조화된 JSON 출력을 지원하지 않는 제공자는 간혹 잘못된 JSON을 생성할 수 있다는 점에 유의합니다.
+- `tools`을 지원하지 않는 프로바이더에 해당 값을 보내지 마세요.
+- 텍스트 전용 모델을 호출하기 전에 멀티모달 입력을 걸러내세요.
+- 구조화된 JSON 출력을 지원하지 않는 프로바이더는 때때로 유효하지 않은 JSON을 생성한다는 점에 유의하세요.
 
-## 서드 파티 어댑터 {#third-party-adapters}
+## 서드파티 어댑터 {#third-party-adapters}
 
-SDK의 기본 제공 제공자 통합 지점만으로 충분하지 않을 때만 서드 파티 어댑터를 사용하세요. 이 SDK에서 OpenAI 모델만 사용한다면 Any-LLM 또는 LiteLLM 대신 기본 제공 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 경로를 사용하는 것이 좋습니다. 서드 파티 어댑터는 OpenAI 모델을 OpenAI 이외의 제공자와 결합해야 하거나 어댑터에서만 제공하는 제공자 지원 범위 또는 라우팅이 필요한 경우에 사용합니다. 어댑터는 SDK와 업스트림 모델 제공자 사이에 또 다른 호환성 계층을 추가하므로 기능 지원과 요청 의미 체계가 제공자마다 다를 수 있습니다. 현재 SDK에는 Any-LLM과 LiteLLM이 최선 노력 방식의 베타 어댑터 통합으로 포함되어 있습니다.
+SDK의 기본 제공 프로바이더 통합 방식으로 충분하지 않을 때만 서드파티 어댑터를 사용하세요. 이 SDK에서 OpenAI 모델만 사용한다면 Any-LLM이나 LiteLLM 대신 기본 제공 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 경로를 권장합니다. 서드파티 어댑터는 OpenAI 모델과 OpenAI 이외의 모델을 함께 사용해야 하거나, 어댑터에서만 제공하는 프로바이더 지원 범위 또는 라우팅 기능이 필요할 때 사용합니다. 어댑터는 SDK와 업스트림 모델 프로바이더 사이에 호환성 계층을 추가하므로, 지원 기능과 요청 처리 방식이 프로바이더마다 다를 수 있습니다. 현재 SDK에서는 Any-LLM과 LiteLLM을 동작이 보장되지 않는 베타 어댑터 통합으로 제공합니다.
 
 ### Any-LLM {#any-llm}
 
-Any-LLM 지원은 Any-LLM에서 관리하는 제공자 지원 범위 또는 라우팅이 필요한 경우를 위해 최선 노력 방식의 베타로 포함됩니다.
+Any-LLM의 프로바이더 지원 범위나 라우팅이 필요한 경우를 위해 Any-LLM 통합을 동작이 보장되지 않는 베타 기능으로 제공합니다.
 
-업스트림 제공자 경로에 따라 Any-LLM은 Responses API, Chat Completions 호환 API 또는 제공자별 호환성 계층을 사용할 수 있습니다.
+업스트림 프로바이더 경로에 따라 Any-LLM은 Responses API, Chat Completions 호환 API 또는 프로바이더별 호환성 계층을 사용할 수 있습니다.
 
-Any-LLM이 필요하면 `openai-agents[any-llm]`를 설치한 다음 [`examples/model_providers/any_llm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_auto.py) 또는 [`examples/model_providers/any_llm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_provider.py)에서 시작합니다. [`MultiProvider`][agents.MultiProvider]와 함께 `any-llm/...` 모델 이름을 사용하거나, `AnyLLMModel`를 직접 인스턴스화하거나, 실행 범위에서 `AnyLLMProvider`을 사용할 수 있습니다. 모델 표면을 명시적으로 고정해야 한다면 `AnyLLMModel`을 생성할 때 `api="responses"` 또는 `api="chat_completions"`를 전달합니다.
+Any-LLM이 필요하면 `openai-agents[any-llm]`을 설치한 다음 [`examples/model_providers/any_llm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_auto.py) 또는 [`examples/model_providers/any_llm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_provider.py)를 참고해 시작하세요. [`MultiProvider`][agents.MultiProvider]에 `any-llm/...` 모델 이름을 사용하거나, `AnyLLMModel`를 직접 인스턴스화하거나, 실행 범위에서 `AnyLLMProvider`을 사용할 수 있습니다. 모델의 API 인터페이스를 명시적으로 고정해야 한다면 `AnyLLMModel`를 생성할 때 `api="responses"` 또는 `api="chat_completions"`을 전달하세요.
 
-Any-LLM Chat Completions 경로에서 [`ModelSettings.extra_body`][agents.model_settings.ModelSettings.extra_body]는 중첩된 `extra_body` 인수로 유지됩니다. Agents SDK는 해당 매핑을 Any-LLM의 최상위 호출 인수에 병합하지 않으므로 제공자별 요청 본문 필드는 `extra_body` 매핑 내부에 유지합니다.
+Any-LLM의 Chat Completions 경로에서 [`ModelSettings.extra_body`][agents.model_settings.ModelSettings.extra_body]는 중첩된 `extra_body` 인수로 유지됩니다. Agents SDK는 이 매핑을 Any-LLM의 최상위 호출 인수에 병합하지 않으므로, 프로바이더별 요청 본문 필드는 `extra_body` 매핑 안에 유지하세요.
 
-Any-LLM은 서드 파티 어댑터 계층이므로 제공자 종속성과 기능 차이는 SDK가 아니라 Any-LLM 업스트림에서 정의합니다. 업스트림 제공자가 사용량 메트릭을 반환하면 자동으로 전파되지만 스트리밍 Chat Completions 백엔드는 사용량 청크를 생성하기 전에 `ModelSettings(include_usage=True)`이 필요할 수 있습니다. structured outputs, 도구 호출, 사용량 보고 또는 Responses별 동작에 의존한다면 배포하려는 정확한 제공자 백엔드를 검증하세요.
+Any-LLM은 서드파티 어댑터 계층이므로 프로바이더 의존성과 지원되지 않는 기능은 SDK가 아니라 업스트림에서 결정됩니다. 업스트림 프로바이더가 사용량 지표를 반환하면 해당 지표는 자동으로 전달됩니다. 다만 스트리밍 Chat Completions 백엔드가 사용량 청크를 내보내려면 `ModelSettings(include_usage=True)`이 필요할 수 있습니다. structured outputs, 도구 호출, 사용량 보고 또는 Responses 전용 동작에 의존하는 경우 실제로 배포할 프로바이더 백엔드를 검증하세요.
 
 ### LiteLLM {#litellm}
 
-LiteLLM 지원은 LiteLLM별 제공자 지원 범위 또는 라우팅이 필요한 경우를 위해 최선 노력 방식의 베타로 포함됩니다.
+LiteLLM 전용 프로바이더 지원이나 라우팅이 필요한 경우를 위해 LiteLLM 통합을 동작이 보장되지 않는 베타 기능으로 제공합니다.
 
-LiteLLM이 필요하면 `openai-agents[litellm]`을 설치한 다음 [`examples/model_providers/litellm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_auto.py) 또는 [`examples/model_providers/litellm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_provider.py)에서 시작합니다. `litellm/...` 모델 이름을 사용하거나 [`LitellmModel`][agents.extensions.models.litellm_model.LitellmModel]을 직접 인스턴스화할 수 있습니다.
+LiteLLM이 필요하면 `openai-agents[litellm]`를 설치한 다음 [`examples/model_providers/litellm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_auto.py) 또는 [`examples/model_providers/litellm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_provider.py)를 참고해 시작하세요. `litellm/...` 모델 이름을 사용하거나 [`LitellmModel`][agents.extensions.models.litellm_model.LitellmModel]을 직접 인스턴스화할 수 있습니다.
 
-LiteLLM 어댑터를 통해 접근하는 일부 제공자는 기본적으로 SDK 사용량 메트릭을 채우지 않습니다. 사용량 보고가 필요하면 `ModelSettings(include_usage=True)`을 전달하고, structured outputs, 도구 호출, 사용량 보고 또는 어댑터별 라우팅 동작에 의존한다면 배포하려는 정확한 제공자 백엔드를 검증하세요.
+LiteLLM 어댑터를 통해 사용하는 일부 제공업체는 기본적으로 SDK 사용량 메트릭을 채우지 않습니다. 사용량 보고가 필요하면 `ModelSettings(include_usage=True)`를 전달합니다. structured outputs, 도구 호출, 사용량 보고 또는 어댑터별 라우팅 동작에 의존하는 경우에는 실제로 배포할 제공업체 백엔드를 검증합니다.
 
-LiteLLM이 응답 객체에 대한 Pydantic 직렬화 경고를 생성한다면 LiteLLM 어댑터를 가져오기 전에 SDK의 호환성 패치를 선택적으로 활성화할 수 있습니다.
+LiteLLM이 응답 객체에 대해 Pydantic 직렬화 경고를 표시하는 경우, LiteLLM 어댑터를 가져오기 전에 SDK의 호환성 패치를 활성화할 수 있습니다.
 
 ```bash
 export OPENAI_AGENTS_ENABLE_LITELLM_SERIALIZER_PATCH=true
 ```
 
-이 패치는 기본적으로 비활성화되어 있으며 `1` 또는 `true` 값에 대해서만 활성화됩니다. 비공개 LiteLLM 로깅 도우미를 래핑하여 특정 유형의 LiteLLM 응답 직렬화 경고를 억제하므로 일반적인 직렬화 설정이 아니라 제한적인 해결 방법으로 취급해야 합니다. 비공개 LiteLLM API에 의존하므로 LiteLLM을 업그레이드할 때 다시 검증하고 업스트림 경고가 더 이상 발생하지 않으면 환경 변수를 제거하세요.
+이 패치는 기본적으로 비활성화되어 있으며 값이 `1` 또는 `true`인 경우에만 활성화됩니다. LiteLLM의 비공개 로깅 헬퍼를 래핑하여 특정 유형의 응답 직렬화 경고를 억제하므로, 범용 직렬화 설정이 아니라 특정 문제를 위한 우회책으로 사용하세요. 비공개 LiteLLM API에 의존하므로 LiteLLM을 업그레이드할 때 다시 검증하고, 업스트림에서 경고가 더 이상 발생하지 않으면 환경 변수를 제거하세요.
 
 ================
 File: docs/ko/models/litellm.md
@@ -816,53 +829,53 @@ search:
 ---
 # 실시간 에이전트 가이드
 
-이 가이드에서는 OpenAI Agents SDK의 실시간 계층이 OpenAI Realtime API에 어떻게 매핑되는지, 그리고 Python SDK가 여기에 어떤 추가 동작을 제공하는지 설명합니다.
+이 가이드에서는 OpenAI Agents SDK의 실시간 계층이 OpenAI Realtime API와 어떻게 대응하는지, 그리고 Python SDK가 어떤 동작을 추가로 제공하는지 설명합니다.
 
 !!! note "시작하기"
 
-    기본 Python 경로를 사용하려면 먼저 [빠른 시작](quickstart.md)을 읽어보세요. 애플리케이션에서 서버 측 WebSocket과 SIP 중 무엇을 사용할지 결정하고 있다면 [실시간 전송](transport.md)을 읽어보세요. 브라우저 WebRTC 전송은 Python SDK에 포함되지 않습니다.
+    기본 Python 방식으로 시작하려면 먼저 [빠른 시작](quickstart.md)을 읽으세요. 앱에서 서버 측 WebSocket과 SIP 중 어느 것을 사용할지 결정하려면 [실시간 전송](transport.md)을 읽으세요. 브라우저 WebRTC 전송은 Python SDK에 포함되지 않습니다.
 
 ## 개요 {#overview}
 
-실시간 에이전트는 Realtime API에 대한 장기 연결을 유지하므로 모델이 텍스트와 오디오를 점진적으로 처리하고, 오디오 출력을 스트리밍하고, 도구를 호출하며, 매 턴마다 새 요청을 다시 시작하지 않고도 인터럽션(중단 처리)을 처리할 수 있습니다.
+실시간 에이전트는 Realtime API에 장시간 연결을 유지합니다. 따라서 모델은 매 턴마다 새 요청을 시작하지 않고도 텍스트와 오디오를 점진적으로 처리하고, 오디오 출력을 스트리밍하고, 도구를 호출하고, 인터럽션(중단 처리)을 처리할 수 있습니다.
 
-주요 SDK 구성 요소는 다음과 같습니다.
+SDK의 주요 구성 요소는 다음과 같습니다.
 
--   **RealtimeAgent**: 단일 실시간 전문가를 위한 instructions, 도구, 출력 가드레일, 핸드오프
--   **RealtimeRunner**: 시작 에이전트를 실시간 전송에 연결하는 세션 팩토리
--   **RealtimeSession**: 입력을 전송하고, 이벤트를 수신하고, 기록을 추적하며, 도구를 실행하는 활성 세션
--   **RealtimeModel**: 전송 추상화입니다. 기본값은 OpenAI의 서버 측 WebSocket 구현입니다.
+- **RealtimeAgent**: 실시간 전문 에이전트 하나의 지침, 도구, 출력 가드레일 및 핸드오프
+- **RealtimeRunner**: 시작 에이전트를 실시간 전송에 연결하는 세션 팩터리
+- **RealtimeSession**: 입력을 보내고, 이벤트를 받고, 기록을 추적하고, 도구를 실행하는 라이브 세션
+- **RealtimeModel**: 전송 추상화 계층. 기본 구현은 OpenAI의 서버 측 WebSocket입니다.
 
 ## 세션 수명 주기 {#session-lifecycle}
 
-일반적인 실시간 세션은 다음과 같습니다.
+일반적인 실시간 세션의 흐름은 다음과 같습니다.
 
-1. 하나 이상의 `RealtimeAgent`을 생성합니다.
-2. 시작 에이전트로 `RealtimeRunner`을 생성합니다.
-3. `RealtimeSession`을 가져오기 위해 `await runner.run()`을 호출합니다.
-4. `async with session:` 또는 `await session.enter()`를 사용해 세션에 진입합니다.
-5. `send_message()` 또는 `send_audio()`을 사용해 사용자 입력을 전송합니다.
+1. `RealtimeAgent`를 하나 이상 생성합니다.
+2. 시작 에이전트로 `RealtimeRunner`를 생성합니다.
+3. `await runner.run()`를 호출하여 `RealtimeSession`를 얻습니다.
+4. `async with session:` 또는 `await session.enter()`로 세션에 진입합니다.
+5. `send_message()` 또는 `send_audio()`로 사용자 입력을 보냅니다.
 6. 대화가 끝날 때까지 세션 이벤트를 순회합니다.
 
-텍스트 전용 실행과 달리 `runner.run()`은 최종 결과를 즉시 생성하지 않습니다. 대신 로컬 기록, 백그라운드 도구 실행, 가드레일 상태, 활성 에이전트 구성을 전송 계층과 동기화된 상태로 유지하는 활성 세션 객체를 반환합니다.
+텍스트 전용 실행과 달리 `runner.run()`는 최종 결과를 즉시 반환하지 않습니다. 대신 로컬 기록, 백그라운드 도구 실행, 가드레일 상태, 활성 에이전트 구성을 전송 계층과 동기화하는 라이브 세션 객체를 반환합니다.
 
-기본적으로 `RealtimeRunner`은 `OpenAIRealtimeWebSocketModel`을 사용하므로, 기본 Python 경로는 Realtime API에 대한 서버 측 WebSocket 연결입니다. 다른 `RealtimeModel`을 전달해도 동일한 세션 수명 주기와 에이전트 기능이 적용되며 연결 메커니즘만 달라질 수 있습니다.
+기본적으로 `RealtimeRunner`는 `OpenAIRealtimeWebSocketModel`를 사용하므로, Python의 기본 방식은 Realtime API에 서버 측 WebSocket으로 연결하는 것입니다. 다른 `RealtimeModel`를 전달하면 연결 방식은 달라질 수 있지만 세션 수명 주기와 에이전트 기능은 그대로 적용됩니다.
 
-Realtime API 서버가 기본 WebSocket 연결을 정상적으로 종료하면 모델 전송은 `disconnected` [`RealtimeModelConnectionStatusEvent`][agents.realtime.model_events.RealtimeModelConnectionStatusEvent]를 내보낸 다음 [`RealtimeModelEndOfStreamEvent`][agents.realtime.model_events.RealtimeModelEndOfStreamEvent]를 내보냅니다. `RealtimeSession`는 `raw_model_event` 내부에서 두 이벤트를 모두 전달하고, 이미 큐에 있는 이벤트를 모두 처리한 다음 예외를 발생시키지 않고 비동기 순회를 종료합니다. 호출자가 시작한 `session.close()`은 이러한 서버 연결 해제 이벤트를 생성하지 않습니다. 예기치 않은 WebSocket 오류는 정상적인 서버 종료처럼 순회를 끝내는 대신 세션의 예외 경로를 통해 계속 처리됩니다.
+Realtime API 서버가 기본 WebSocket 연결을 정상적으로 닫으면 모델 전송은 `disconnected` [`RealtimeModelConnectionStatusEvent`][agents.realtime.model_events.RealtimeModelConnectionStatusEvent]에 이어 [`RealtimeModelEndOfStreamEvent`][agents.realtime.model_events.RealtimeModelEndOfStreamEvent]를 내보냅니다. `RealtimeSession`는 두 이벤트를 모두 `raw_model_event`에 담아 전달하고, 이미 큐에 있는 이벤트를 모두 처리한 뒤 예외를 발생시키지 않고 비동기 순회를 종료합니다. 호출자가 시작한 `session.close()`는 이러한 서버 연결 종료 이벤트를 별도로 생성하지 않습니다. 예기치 않은 WebSocket 오류는 정상적인 서버 연결 종료로 순회를 끝내는 대신 세션의 예외 처리 경로를 따릅니다.
 
 ## 에이전트 및 세션 구성 {#agent-and-session-configuration}
 
-`RealtimeAgent`은 의도적으로 일반 `Agent` 타입보다 범위가 좁습니다.
+`RealtimeAgent`는 의도적으로 일반 `Agent` 타입보다 지원 범위가 좁습니다.
 
--   모델 선택은 에이전트별이 아니라 세션 수준에서 구성합니다.
--   Structured outputs은 지원되지 않습니다.
--   음성은 구성할 수 있지만 세션에서 음성 오디오를 이미 생성한 후에는 변경할 수 없습니다.
--   실시간 에이전트는 instructions, 함수 도구, 핸드오프, 출력 가드레일을 지원합니다.
--   `RealtimeSession`은 `RealtimeAgent`에 전달한 수명 주기 훅을 호출하지 않습니다. `RealtimeRunner`은 실행 훅을 허용하지 않습니다.
+- 모델은 에이전트별이 아니라 세션 수준에서 선택합니다.
+- structured outputs는 지원하지 않습니다.
+- 음성은 구성할 수 있지만, 세션이 음성 오디오를 한 번이라도 출력한 뒤에는 변경할 수 없습니다.
+- 실시간 에이전트는 지침, 함수 도구, 핸드오프, 출력 가드레일을 지원합니다.
+- `RealtimeSession`는 `RealtimeAgent`에 전달한 수명 주기 훅을 호출하지 않습니다. `RealtimeRunner`는 실행 훅을 받지 않습니다.
 
-모델 응답, 도구 호출, 핸드오프를 관찰하려면 [세션 이벤트](#events-history-and-interruptions)를 순회하세요. 함수 도구를 실행할 수 있는지 결정하려면 [도구 승인](#tool-approvals)을 사용하세요. `tool_start` 이벤트는 실행을 일시 중지하지 않습니다.
+모델 응답, 도구 호출, 핸드오프를 관찰하려면 [세션 이벤트](#events-history-and-interruptions)를 순회하세요. 함수 도구의 실행 여부를 결정하려면 [도구 승인](#tool-approvals)을 사용하세요. `tool_start` 이벤트는 실행을 일시 중지하지 않습니다.
 
-`RealtimeSessionModelSettings`는 새로운 중첩 `audio` 구성과 이전의 평면 별칭을 모두 지원합니다. 새 코드에는 중첩 구조를 사용하는 것이 좋으며, 새로운 실시간 에이전트에는 `gpt-realtime-2.1`으로 시작하세요.
+`RealtimeSessionModelSettings`는 새로운 중첩형 `audio` 구성과 기존의 평면형 별칭을 모두 지원합니다. 새 코드에서는 중첩형 구성을 사용하고, 새 실시간 에이전트에는 `gpt-realtime-2.1`부터 사용하세요.
 
 ```python
 runner = RealtimeRunner(
@@ -873,7 +886,7 @@ runner = RealtimeRunner(
             "audio": {
                 "input": {
                     "format": "pcm16",
-                    "transcription": {"model": "gpt-4o-mini-transcribe"},
+                    "transcription": {"model": "gpt-live-transcribe"},
                     "turn_detection": {"type": "semantic_vad", "interrupt_response": True},
                 },
                 "output": {"format": "pcm16", "voice": "ash"},
@@ -886,28 +899,28 @@ runner = RealtimeRunner(
 
 유용한 세션 수준 설정은 다음과 같습니다.
 
--   `audio.input.format`, `audio.output.format`
--   `audio.input.transcription`
--   `audio.input.noise_reduction`
--   `audio.input.turn_detection`
--   `audio.output.voice`, `audio.output.speed`
--   `output_modalities`
--   `tool_choice`
--   `tracing`
+- `audio.input.format`, `audio.output.format`
+- `audio.input.transcription`
+- `audio.input.noise_reduction`
+- `audio.input.turn_detection`
+- `audio.output.voice`, `audio.output.speed`
+- `output_modalities`
+- `tool_choice`
+- `tracing`
 
 `RealtimeRunner(config=...)`의 유용한 실행 수준 설정은 다음과 같습니다.
 
--   `async_tool_calls`
--   `output_guardrails`
--   `guardrails_settings.debounce_text_length`
--   `tool_error_formatter`
--   `tracing_disabled`
+- `async_tool_calls`
+- `output_guardrails`
+- `guardrails_settings.debounce_text_length`
+- `tool_error_formatter`
+- `tracing_disabled`
 
-전체 타입 인터페이스는 [`RealtimeRunConfig`][agents.realtime.config.RealtimeRunConfig] 및 [`RealtimeSessionModelSettings`][agents.realtime.config.RealtimeSessionModelSettings]를 참조하세요.
+타입으로 정의된 전체 구성 옵션은 [`RealtimeRunConfig`][agents.realtime.config.RealtimeRunConfig] 및 [`RealtimeSessionModelSettings`][agents.realtime.config.RealtimeSessionModelSettings]를 참조하세요.
 
-### 입력 트랜스크립션 설정 {#input-transcription-settings}
+### 입력 전사 설정 {#input-transcription-settings}
 
-입력 트랜스크립션은 `audio.input.transcription`에서 구성합니다. 지연 시간이 짧은 증분 트랜스크립트에는 `gpt-live-transcribe`을 사용하고, 오디오 턴이 커밋된 후 트랜스크립션을 시작해야 하거나 애플리케이션에 감지된 언어 출력이 필요한 경우 WebSocket에서 `gpt-transcribe`을 사용합니다. Agents SDK는 중첩된 세션 구성에서 모델별 GA 트랜스크립션 설정을 전달합니다.
+`audio.input.transcription` 아래에서 입력 전사를 구성합니다. 지연 시간이 짧은 점진적 전사에는 `gpt-live-transcribe`를 사용하세요. 오디오 턴이 커밋된 뒤에 전사를 시작해야 하거나 앱에 감지된 언어 정보가 필요한 경우에는 WebSocket에서 `gpt-transcribe`를 사용하세요. Agents SDK는 중첩된 세션 구성의 모델별 GA 전사 설정을 전달합니다.
 
 ```python
 runner = RealtimeRunner(
@@ -930,9 +943,9 @@ runner = RealtimeRunner(
 )
 ```
 
-`gpt-live-transcribe`의 경우 `prompt`은 자유 형식의 녹음 컨텍스트를 제공하고, `keywords`은 오디오에 포함될 수 있는 리터럴 용어를 나열하며, `languages`은 예상 입력 언어를 나열합니다. 이 모델은 단수형 `language` 대신 복수형 `languages`를 사용하므로 두 필드를 모두 전송하지 마세요.
+`gpt-live-transcribe`에서 `prompt`는 녹음에 대한 맥락을 자유 형식으로 제공하고, `keywords`는 오디오에 실제로 나올 수 있는 용어를 나열하며, `languages`는 예상 입력 언어를 나열합니다. 이 모델은 단수형 `language` 대신 복수형 `languages`를 사용합니다. 두 필드를 함께 보내지 마세요.
 
-이 SDK에 고정된 OpenAI 클라이언트 버전은 `delay`를 `gpt-realtime-whisper`와 함께 사용할 때만 지원합니다. 다음과 같이 해당 모델의 지연 시간과 정확도 간 절충을 구성하세요.
+이 SDK가 고정한 OpenAI 클라이언트 버전은 `delay`를 `gpt-realtime-whisper`에서만 지원합니다. 이 모델에서 지연 시간과 정확도 사이의 균형을 다음과 같이 설정합니다.
 
 ```python
 runner = RealtimeRunner(
@@ -953,17 +966,17 @@ runner = RealtimeRunner(
 )
 ```
 
-`delay` 설정에는 `minimal`, `low`, `medium`, `high`, `xhigh`을 사용할 수 있습니다. 값이 낮으면 부분 텍스트가 더 일찍 생성될 수 있고, 값이 높으면 트랜스크립션 모델에 더 많은 오디오 컨텍스트가 제공되어 인식 정확도가 향상될 수 있습니다. 각 수준의 타이밍이 고정되어 있다고 가정하지 말고 대표적인 오디오로 벤치마크하세요.
+`delay` 설정에는 `minimal`, `low`, `medium`, `high`, `xhigh` 중 하나를 지정할 수 있습니다. 값이 낮으면 부분 전사 텍스트가 더 일찍 나올 수 있고, 값이 높으면 전사 모델에 더 많은 오디오 맥락이 제공되어 인식 정확도가 높아질 수 있습니다. 각 수준의 처리 시간이 일정하다고 가정하지 말고, 실제 사용 환경을 대표하는 오디오로 벤치마크하세요.
 
-WebSocket을 통한 Realtime 세션에서 `gpt-transcribe`는 커밋된 오디오 턴 이후 트랜스크립션을 시작해야 하거나 애플리케이션에 감지된 언어 출력이 필요한 경우에만 사용하세요. 모델은 이전에 트랜스크립션된 턴을 컨텍스트로 자동 사용합니다. `gpt-transcribe` 완료 이벤트는 감지된 언어를 `languages` 출력 필드로 보고합니다. 이 출력 필드는 위에 표시된 예상 언어 입력 `gpt-live-transcribe`와 다릅니다.
+오디오 턴이 커밋된 후 전사를 시작해야 하거나 앱에 감지된 언어 정보가 필요한 경우에만 WebSocket을 사용하는 실시간 세션에서 `gpt-transcribe`를 사용하세요. 모델은 이전에 전사한 턴을 자동으로 맥락에 활용합니다. `gpt-transcribe` 모델이 생성하는 완료 이벤트는 `languages` 출력 필드에 감지된 언어를 보고합니다. 이 출력 필드는 위에 나온 `gpt-live-transcribe` 모델에 입력하는 예상 언어와는 다릅니다.
 
-`audio.input.turn_detection`을 `None`로 설정하면 자동 턴 감지가 비활성화됩니다. 그러면 애플리케이션이 [수동 응답 제어](#manual-response-control)에 설명된 대로 오디오 턴을 커밋하고 응답 생성을 제어해야 합니다. 모델 동작, 유효성 검사 규칙, 지연 시간 지침은 OpenAI API [Realtime 트랜스크립션 가이드](https://developers.openai.com/api/docs/guides/realtime-transcription)를 참조하세요.
+`audio.input.turn_detection`를 `None`로 설정하면 자동 턴 감지가 비활성화됩니다. 이 경우 앱에서 [수동 응답 제어](#manual-response-control)에 설명된 대로 오디오 턴을 커밋하고 응답 생성을 제어해야 합니다. 모델 동작, 검증 규칙, 지연 시간에 대한 지침은 OpenAI API의 [실시간 전사 가이드](https://developers.openai.com/api/docs/guides/realtime-transcription)를 참조하세요.
 
 ## 입력 및 출력 {#inputs-and-outputs}
 
 ### 텍스트 및 구조화된 사용자 메시지 {#text-and-structured-user-messages}
 
-일반 텍스트 또는 구조화된 실시간 메시지에는 [`session.send_message()`][agents.realtime.session.RealtimeSession.send_message]을 사용합니다.
+일반 텍스트나 구조화된 실시간 메시지를 보내려면 [`session.send_message()`][agents.realtime.session.RealtimeSession.send_message]를 사용하세요.
 
 ```python
 from agents.realtime import RealtimeUserInputMessage
@@ -981,31 +994,31 @@ message: RealtimeUserInputMessage = {
 await session.send_message(message)
 ```
 
-구조화된 메시지는 실시간 대화에 이미지 입력을 포함하는 주요 방법입니다. [`examples/realtime/app/server.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/app/server.py)의 웹 데모 예제는 이 방식으로 `input_image` 메시지를 전달합니다.
+실시간 대화에 이미지 입력을 포함하는 기본 방법은 구조화된 메시지를 사용하는 것입니다. [`examples/realtime/app/server.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/app/server.py)의 웹 데모 코드 예제는 이 방식으로 `input_image` 메시지를 전달합니다.
 
 ### 오디오 입력 {#audio-input}
 
-원시 오디오 바이트를 스트리밍하려면 [`session.send_audio()`][agents.realtime.session.RealtimeSession.send_audio]을 사용합니다.
+가공되지 않은 오디오 바이트를 스트리밍하려면 [`session.send_audio()`][agents.realtime.session.RealtimeSession.send_audio]를 사용하세요.
 
 ```python
 await session.send_audio(audio_bytes)
 ```
 
-서버 측 턴 감지가 비활성화되어 있으면 턴 경계를 직접 표시해야 합니다. 고수준 편의 방식은 다음과 같습니다.
+서버 측 턴 감지가 비활성화되어 있으면 앱에서 직접 턴 경계를 표시해야 합니다. 이를 위한 고수준 편의 기능은 다음과 같습니다.
 
 ```python
 await session.send_audio(audio_bytes, commit=True)
 ```
 
-더 낮은 수준의 제어가 필요한 경우 기본 모델 전송을 통해 `input_audio_buffer.commit` 같은 Realtime API 클라이언트 이벤트를 직접 전송할 수도 있습니다.
+더 저수준의 제어가 필요하면 `input_audio_buffer.commit`와 같은 Realtime API 클라이언트 이벤트를 기본 전송 계층을 통해 직접 보낼 수도 있습니다.
 
 ### 수동 응답 제어 {#manual-response-control}
 
-`session.send_message()`은 고수준 경로를 사용해 사용자 입력을 전송하고 응답을 시작합니다. 일부 구성에서는 원시 오디오 버퍼링이 자동으로 같은 작업을 수행하지 **않습니다**.
+`session.send_message()`는 고수준 경로로 사용자 입력을 보내고 응답을 시작합니다. 일부 구성에서는 오디오를 버퍼에 넣기만 하면 응답이 **자동으로 시작되지 않습니다**.
 
-Realtime API 수준에서 수동 턴 제어는 `turn_detection`를 `null`으로 설정하는 `session.update` 이벤트를 전송한 다음 `input_audio_buffer.commit`과 `response.create`을 직접 전송하는 것을 의미합니다.
+Realtime API 수준에서 턴을 수동으로 제어하려면 `turn_detection`를 `null`로 설정하는 `session.update` 이벤트를 보낸 뒤, `input_audio_buffer.commit`와 `response.create`를 직접 보내야 합니다.
 
-턴을 수동으로 관리하는 경우 모델 전송을 통해 원시 클라이언트 이벤트를 보낼 수 있습니다.
+턴을 수동으로 관리하는 경우, 모델 전송을 통해 저수준 클라이언트 이벤트를 보낼 수 있습니다.
 
 ```python
 from agents.realtime.model_inputs import RealtimeModelSendRawMessage
@@ -1021,35 +1034,37 @@ await session.model.send_event(
 
 이 패턴은 다음과 같은 경우에 유용합니다.
 
--   `turn_detection`이 비활성화되어 있고 모델이 응답할 시점을 직접 결정하려는 경우
--   응답을 트리거하기 전에 사용자 입력을 검사하거나 통제하려는 경우
--   대역 외 응답에 사용자 지정 프롬프트가 필요한 경우
+- `turn_detection`가 비활성화되어 있고 모델이 응답할 시점을 직접 결정하려는 경우
+- 응답을 시작하기 전에 사용자 입력을 검사하거나 허용 여부를 판단하려는 경우
+- 대화 흐름과 별도로 생성하는 응답에 맞춤 프롬프트가 필요한 경우
 
-[`examples/realtime/twilio_sip/server.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/twilio_sip/server.py)의 SIP 예제에서는 첫 인사말을 강제로 생성하기 위해 원시 `response.create`을 사용합니다.
+[`examples/realtime/twilio_sip/server.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/twilio_sip/server.py)의 SIP 코드 예제는 저수준 `response.create` 이벤트를 사용해 첫 인사말을 강제로 생성합니다.
 
-## 이벤트, 기록 및 인터럽션(중단 처리) {#events-history-and-interruptions}
+## 이벤트, 기록 및 인터럽션 {#events-history-and-interruptions}
 
-`RealtimeSession`는 상위 수준의 SDK 이벤트를 내보내면서 필요한 경우 원시 모델 이벤트도 계속 전달합니다.
+`RealtimeSession`는 고수준 SDK 이벤트를 내보내면서, 필요할 때 사용할 수 있도록 저수준 모델 이벤트도 전달합니다.
 
-중요한 세션 이벤트는 다음과 같습니다.
+주요 세션 이벤트는 다음과 같습니다.
 
--   `audio`, `audio_end`, `audio_interrupted`
--   `agent_start`, `agent_end`
--   `tool_start`, `tool_end`, `tool_approval_required`
--   `handoff`
--   `history_added`, `history_updated`
--   `guardrail_tripped`
--   `input_audio_timeout_triggered`
--   `error`
--   `raw_model_event`
+- `audio`, `audio_end`, `audio_interrupted`
+- `agent_start`, `agent_end`
+- `tool_start`, `tool_end`, `tool_approval_required`
+- `handoff`
+- `history_added`, `history_updated`
+- `guardrail_tripped`
+- `input_audio_timeout_triggered`
+- `error`
+- `raw_model_event`
 
-UI 상태에 가장 유용한 이벤트는 일반적으로 `history_added`과 `history_updated`입니다. 이러한 이벤트는 사용자 메시지, 어시스턴트 메시지, 도구 호출을 포함한 세션의 로컬 기록을 `RealtimeItem` 객체로 노출합니다.
+v0.27.0 이상에서 [`tool_start`][agents.realtime.events.RealtimeToolStart]와 [`tool_end`][agents.realtime.events.RealtimeToolEnd]는 선택적 `event.call_id`를 노출합니다. 두 이벤트가 모두 있으면 이 ID를 사용해 동일한 세션 안에서 이벤트를 짝지으세요. 호출의 도구 이름과 인수가 같더라도 완료 순서는 다를 수 있으므로, ID가 없는 이벤트는 추측해서 짝짓지 마세요. 거부된 호출은 `tool_start` 없이 `tool_end`를 내보낼 수 있으므로 종료 이벤트만으로 도구의 실행이나 성공을 확인할 수는 없습니다. 이벤트를 직렬화할 때는 `call_id`를 명시적으로 복사하세요. `dataclasses.asdict()`와 `dataclasses.astuple()`에는 이 필드가 포함되지 않습니다.
 
-### 사용량 계산 {#usage-accounting}
+UI 상태를 관리할 때는 대개 `history_added`와 `history_updated`가 가장 유용합니다. 이 이벤트들은 사용자 메시지, 어시스턴트 메시지, 도구 호출 등 세션의 로컬 기록을 `RealtimeItem` 객체로 제공합니다.
 
-완료된 모델 응답에 사용량이 포함되어 있으면 SDK의 OpenAI `RealtimeModel` 전송은 `raw_model_event` 내부에서 [`RealtimeModelUsageEvent`][agents.realtime.model_events.RealtimeModelUsageEvent]를 내보냅니다. `usage` 필드에는 해당 응답의 토큰 수가 포함되며, `input_tokens_details`와 `output_tokens_details`은 선택적 모달리티별 세부 정보를 제공합니다.
+### 사용량 집계 {#usage-accounting}
 
-세션은 각 응답의 사용량도 공유 [`RunContextWrapper.usage`][agents.run_context.RunContextWrapper.usage]에 추가합니다. 활성 세션의 누적 사용량을 확인하려면 `agent_end` 같은 이후의 상위 수준 이벤트에서 `event.info.context.usage`을 읽으세요.
+완료된 모델 응답에 사용량 정보가 포함되어 있으면 SDK의 OpenAI `RealtimeModel` 전송은 [`RealtimeModelUsageEvent`][agents.realtime.model_events.RealtimeModelUsageEvent]를 `raw_model_event`에 담아 내보냅니다. `usage` 필드에는 해당 응답의 토큰 수가 포함되며, `input_tokens_details` 및 `output_tokens_details`는 모달리티별 세부 내역을 선택적으로 제공합니다.
+
+세션은 각 응답의 사용량을 공유 [`RunContextWrapper.usage`][agents.run_context.RunContextWrapper.usage]에도 더합니다. 라이브 세션의 누적 사용량을 확인하려면 이후에 발생하는 `agent_end`와 같은 고수준 이벤트에서 `event.info.context.usage`를 읽으세요.
 
 ```python
 from agents.realtime import RealtimeModelUsageEvent
@@ -1065,25 +1080,25 @@ async for event in session:
         print("Session tokens:", session_usage.total_tokens)
 ```
 
-사용량은 모델 제공자가 완료된 응답에 사용량을 포함한 경우에만 보고됩니다. 누적 값은 해당 `RealtimeSession`이 수신한 응답만 포함하며 세션 간 합계가 아닙니다.
+사용량은 모델 제공자가 완료된 응답에 해당 정보를 포함한 경우에만 보고됩니다. 누적 값은 해당 `RealtimeSession`가 받은 응답만 집계하며, 여러 세션에 걸친 합계가 아닙니다.
 
-### 인터럽션(중단 처리) 및 재생 추적 {#interruptions-and-playback-tracking}
+### 인터럽션 및 재생 추적 {#interruptions-and-playback-tracking}
 
-기본 제공 OpenAI Realtime 전송에서 `await session.interrupt()`은 텍스트 전용 응답을 포함해 활성 모델 응답의 취소를 요청합니다. 애플리케이션이 오디오를 버퍼링하는 경우 세션에서 `audio_interrupted`를 내보낼 때 로컬 재생을 중지하세요.
+기본 제공 OpenAI 실시간 전송에서 `await session.interrupt()`는 텍스트 전용 응답을 포함해 현재 활성 모델 응답의 취소를 요청합니다. 앱에서 오디오를 버퍼링한다면 세션이 `audio_interrupted`를 내보낼 때 로컬 재생을 중지하세요.
 
-지연 시간이 짧은 로컬 재생에는 기본 재생 추적기만으로 충분한 경우가 많습니다. 원격 또는 지연 재생 시나리오, 특히 전화 통신에서는 생성된 오디오가 모두 이미 재생되었다고 가정하지 않고 실제 재생 위치에서 중단된 응답을 잘라내도록 [`RealtimePlaybackTracker`][agents.realtime.model.RealtimePlaybackTracker]을 사용하세요.
+지연 시간이 짧은 로컬 재생에서는 기본 재생 추적기로 충분한 경우가 많습니다. 원격 재생이나 지연 재생, 특히 전화 통화에서는 [`RealtimePlaybackTracker`][agents.realtime.model.RealtimePlaybackTracker]를 사용하세요. 그러면 생성된 오디오를 모두 들었다고 가정하는 대신, 실제 재생 위치에 맞춰 인터럽션이 발생한 응답을 잘라낼 수 있습니다.
 
-[`examples/realtime/twilio/twilio_handler.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/twilio/twilio_handler.py)의 Twilio 예제에서 이 패턴을 확인할 수 있습니다.
+[`examples/realtime/twilio/twilio_handler.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/twilio/twilio_handler.py)의 Twilio 코드 예제에서 이 패턴을 확인할 수 있습니다.
 
-응답을 중단해도 실행 중인 함수 도구는 취소되지 않으며 그 효과도 되돌려지지 않습니다. `async_tool_calls=True`(기본값)를 사용하면 세션이 도구를 백그라운드에서 실행합니다. SDK가 도구 결과를 전송하기 전에 모델이 후속 메시지에 응답할 수 있습니다. SDK는 도구가 실행되는 동안 자리표시자 결과를 전송하지 않습니다. `async_tool_calls=False`을 사용하면 세션이 함수 호출을 처리하는 동안 도구를 기다리므로 응답이 지연될 수 있습니다.
+응답을 중단해도 실행 중인 함수 도구가 취소되거나 그 효과가 되돌려지지는 않습니다. 기본값인 `async_tool_calls=True`를 사용하면 세션이 도구를 백그라운드에서 실행합니다. SDK가 도구 실행 결과를 보내기 전에 모델이 후속 메시지에 응답할 수 있습니다. SDK는 도구가 실행되는 동안 임시 결과를 보내지 않습니다. `async_tool_calls=False`를 사용하면 세션이 함수 호출을 처리하는 중에 도구 실행이 끝날 때까지 기다리므로, 응답이 지연될 수 있습니다.
 
-예를 들어 각 환불에 애플리케이션이 결제 서비스에서 조회할 수 있는 ID를 부여하세요. 사용자가 환불 중지를 요청하면 중지 요청을 즉시 확인하세요. 결과를 보고하거나 재시도하기 전에 ID로 환불을 확인하세요. 서비스에 아직 기록이 없더라도 도구가 환불을 제출할 수 있습니다. 결과를 알 수 없는 동안에는 확인 중이라고 사용자에게 알리고 재시도하지 마세요.
+예를 들어 각 환불에 앱이 결제 서비스에서 조회할 수 있는 ID를 부여하세요. 사용자가 환불 중단을 요청하면 즉시 요청을 확인해 주세요. 결과를 알리거나 재시도하기 전에 ID로 환불 상태를 확인하세요. 서비스에 아직 기록이 없더라도 도구가 이후에 환불 요청을 제출할 수 있습니다. 결과가 확인되지 않은 동안에는 사용자에게 확인 중이라고 알리고 재시도하지 마세요.
 
 ## 도구, 승인, 핸드오프 및 가드레일 {#tools-approvals-handoffs-and-guardrails}
 
 ### 함수 도구 {#function-tools}
 
-실시간 에이전트는 활성 대화 중 함수 도구를 지원합니다.
+실시간 에이전트는 라이브 대화 중에 함수 도구를 사용할 수 있습니다.
 
 ```python
 from agents.decorators import tool
@@ -1104,9 +1119,9 @@ agent = RealtimeAgent(
 
 ### 도구 승인 {#tool-approvals}
 
-함수 도구는 실행 전에 사람의 승인을 요구할 수 있습니다. 이 경우 세션은 `tool_approval_required`을 내보내고 `approve_tool_call()` 또는 `reject_tool_call()`을 호출할 때까지 도구 실행을 일시 중지합니다.
+함수 도구는 실행 전에 사람의 승인을 요구할 수 있습니다. 이 경우 세션은 `tool_approval_required`를 내보내고 `approve_tool_call()` 또는 `reject_tool_call()`를 호출할 때까지 도구 실행을 일시 중지합니다.
 
-도구에 입력 가드레일도 있는 경우 승인 후 실행 직전에 해당 가드레일이 실행됩니다. 승인 이벤트가 발생하기 전에 실행하려면 `RealtimeRunner(..., config={"tool_execution": {"pre_approval_tool_input_guardrails": True}})`으로 러너를 생성하세요. 이 사전 승인 검사를 통과한 호출도 승인 후 실행 전에 다시 검사됩니다.
+도구에 입력 가드레일도 있으면 승인 후 도구 실행 직전에 해당 가드레일이 실행됩니다. 승인 이벤트를 내보내기 전에 입력 가드레일을 실행하려면 `RealtimeRunner(..., config={"tool_execution": {"pre_approval_tool_input_guardrails": True}})`로 러너를 생성하세요. 승인 전 검사를 통과한 호출도 승인 후 실행 직전에 다시 검사합니다.
 
 ```python
 async for event in session:
@@ -1114,11 +1129,11 @@ async for event in session:
         await session.approve_tool_call(event.call_id)
 ```
 
-구체적인 서버 측 승인 루프는 [`examples/realtime/app/server.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/app/server.py)을 참조하세요. 휴먼인더루프 문서도 [휴먼인더루프 (HITL)](../human_in_the_loop.md)에서 이 흐름을 다시 안내합니다.
+구체적인 서버 측 승인 루프는 [`examples/realtime/app/server.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/app/server.py)를 참조하세요. [휴먼인더루프 (HITL)](../human_in_the_loop.md) 문서에서도 이 흐름을 안내합니다.
 
 ### 핸드오프 {#handoffs}
 
-실시간 핸드오프를 사용하면 한 에이전트가 활성 대화를 다른 전문가에게 전달할 수 있습니다.
+실시간 핸드오프를 사용하면 에이전트가 진행 중인 대화를 다른 전문 에이전트에게 넘길 수 있습니다.
 
 ```python
 from agents.realtime import RealtimeAgent, realtime_handoff
@@ -1140,11 +1155,11 @@ main_agent = RealtimeAgent(
 )
 ```
 
-핸드오프로 직접 사용되는 `RealtimeAgent` 객체는 자동으로 래핑되며, `realtime_handoff(...)`을 사용하면 이름, 설명, 유효성 검사, 콜백, 사용 가능 여부를 사용자 지정할 수 있습니다. 실시간 핸드오프는 일반 핸드오프 `input_filter`을 지원하지 **않습니다**.
+핸드오프로 직접 사용하는 `RealtimeAgent` 객체는 자동으로 래핑됩니다. `realtime_handoff(...)`를 사용하면 이름, 설명, 검증, 콜백, 사용 가능 여부를 맞춤 설정할 수 있습니다. 실시간 핸드오프에서는 일반 핸드오프의 `input_filter`를 지원하지 않습니다.
 
 ### 가드레일 {#guardrails}
 
-실시간 에이전트는 에이전트 응답에 대한 출력 가드레일과 함수 도구 호출에 대한 입력 가드레일을 지원합니다. 출력 가드레일 검사는 디바운스됩니다. 각 검사는 모든 부분 델타마다 실행되는 대신 누적된 출력 텍스트와 오디오 트랜스크립트 델타를 대상으로 실행되며, 예외를 발생시키는 대신 `guardrail_tripped`를 내보냅니다. 단일 델타는 검사를 최대 하나만 예약합니다. 해당 델타가 여러 `debounce_text_length` 경계를 넘으면 SDK는 이후의 작은 델타에 대해 보충 검사를 예약하지 않고 다음 경계를 그 모든 경계 이후로 이동합니다.
+실시간 에이전트는 에이전트 응답에 대한 출력 가드레일과 함수 도구 호출에 대한 입력 가드레일을 지원합니다. 출력 가드레일 검사는 디바운싱됩니다. 각 검사는 개별 델타마다 실행되는 대신 누적된 출력 텍스트와 오디오 전사 델타를 대상으로 실행되며, 가드레일이 발동하면 예외를 발생시키는 대신 `guardrail_tripped`를 내보냅니다. 델타 하나는 검사를 최대 한 번만 예약합니다. 그 델타가 여러 `debounce_text_length` 경계를 넘으면 SDK는 이후의 작은 델타에서 밀린 검사를 예약하는 대신 다음 검사 경계를 이미 넘은 모든 경계 너머로 옮깁니다.
 
 ```python
 from agents.guardrail import GuardrailFunctionOutput, OutputGuardrail
@@ -1164,15 +1179,15 @@ agent = RealtimeAgent(
 )
 ```
 
-실시간 출력 가드레일이 오디오 트랜스크립트에서 트리거되면 세션은 활성 응답을 중단하고 `response.cancel`을 강제 적용하며 `guardrail_tripped`을 내보낸 다음, 트리거된 가드레일의 이름을 포함하는 후속 사용자 메시지를 전송하여 모델이 대체 응답을 생성할 수 있게 합니다. 트립와이어가 작동할 때 일부 오디오가 이미 버퍼링되어 있을 수 있으므로 오디오 플레이어는 계속해서 `audio_interrupted`을 수신하고 로컬 재생을 즉시 중지해야 합니다. 기본 제공 OpenAI Realtime 전송에서는 검사 대상 응답이 종료된 후 가드레일 검사가 완료된 경우 세션이 해당 응답의 버퍼링된 재생만 중단하고 이후에 시작된 응답은 취소하지 않습니다. 텍스트 전용 출력의 경우 세션은 대신 응답 범위의 `response.cancel`을 전송합니다. 중지할 오디오 재생이 없으므로 `audio_interrupted`은 내보내지 않습니다. 기본 제공 OpenAI Realtime 모델을 사용할 때 텍스트 전용 경로에서도 동일한 `guardrail_tripped` 이벤트와 후속 사용자 메시지가 내보내집니다.
+오디오 전사에서 실시간 출력 가드레일이 발동하면 세션은 활성 응답을 중단하고, `response.cancel`를 강제하며, `guardrail_tripped`를 내보냅니다. 그런 다음 모델이 대체 응답을 생성할 수 있도록 발동한 가드레일의 이름을 담은 후속 사용자 메시지를 보냅니다. 가드레일이 발동할 때 일부 오디오가 이미 버퍼에 들어 있을 수 있으므로, 오디오 플레이어는 `audio_interrupted`를 수신하면 즉시 로컬 재생을 중지해야 합니다. 기본 제공 OpenAI 실시간 전송에서는 검사 대상 응답이 끝난 후 가드레일 검사가 완료되면, 세션은 그 응답에서 버퍼링된 재생만 중단하고 나중에 시작된 응답은 취소하지 않습니다. 텍스트 전용 출력의 경우 세션은 대신 해당 응답으로 범위를 한정한 `response.cancel`를 보냅니다. 중지할 오디오 재생이 없으므로 `audio_interrupted`는 내보내지 않습니다. 기본 제공 OpenAI 실시간 모델을 사용하는 경우 텍스트 전용 경로에서도 동일한 `guardrail_tripped` 이벤트를 내보내고 후속 사용자 메시지를 보냅니다.
 
-사용자 지정 `RealtimeModel` 전송은 동일하게 해당 응답에 한정된 오디오 인터럽션(중단 처리) 동작을 제공하기 위해 `RealtimeModelSendInterrupt.response_id`와 `playback_only`를 준수해야 합니다. 또한 텍스트 전용 출력 경로의 복구 메시지를 지원하려면 `RealtimeModel.send_event_if()`을 재정의해야 합니다. 구현은 전송의 실제 이벤트 커밋 경계에서 제공된 조건을 다시 검사하거나, 조건 검사와 이벤트 커밋을 함께 직렬화해야 합니다. 기본 구현은 복구 메시지를 안전하게 건너뜁니다. 조건을 한 번 검사한 뒤 이벤트를 별도로 전송하면 검사와 이벤트 커밋 사이에 다른 응답이 시작될 수 있기 때문입니다. 응답 취소와 `guardrail_tripped` 이벤트는 계속 발생합니다.
+사용자 지정 `RealtimeModel` 전송이 동일하게 대상 응답의 오디오만 중단하려면 `RealtimeModelSendInterrupt.response_id`와 `playback_only`를 준수해야 합니다. 텍스트 전용 출력 경로의 복구 메시지를 지원하려면 `RealtimeModel.send_event_if()`도 재정의해야 합니다. 구현에서는 전송이 실제로 이벤트를 커밋하는 시점에 전달받은 조건을 다시 확인하거나, 조건 확인과 이벤트 커밋을 하나의 직렬화된 작업으로 처리해야 합니다. 기본 구현은 안전을 위해 복구 메시지를 보내지 않습니다. 조건을 한 번 확인한 뒤 별도로 이벤트를 보내면 조건 확인과 이벤트 커밋 사이에 다른 응답이 시작될 수 있기 때문입니다. 응답 취소와 `guardrail_tripped` 이벤트 발생은 그대로 이루어집니다.
 
-## SIP 및 전화 통신 {#sip-and-telephony}
+## SIP 및 전화 통화 {#sip-and-telephony}
 
-Python SDK는 [`OpenAIRealtimeSIPModel`][agents.realtime.openai_realtime.OpenAIRealtimeSIPModel]을 통한 기본 제공 SIP 연결 흐름을 포함합니다.
+Python SDK는 [`OpenAIRealtimeSIPModel`][agents.realtime.openai_realtime.OpenAIRealtimeSIPModel]을 통해 SIP 연결 흐름을 기본으로 지원합니다.
 
-Realtime Calls API를 통해 전화가 수신되고 생성된 `call_id`에 에이전트 세션을 연결하려는 경우 사용합니다.
+Realtime Calls API를 통해 통화가 들어와, 그 결과로 생성된 `call_id`에 에이전트 세션을 연결하려는 경우 사용하세요.
 
 ```python
 from agents.realtime import RealtimeRunner
@@ -1189,31 +1204,31 @@ async with await runner.run(
         ...
 ```
 
-먼저 전화를 수락해야 하고 수락 페이로드를 에이전트에서 파생된 세션 구성과 일치시키려면 `OpenAIRealtimeSIPModel.build_initial_session_payload(...)`을 사용하세요. 전체 흐름은 [`examples/realtime/twilio_sip/server.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/twilio_sip/server.py)에 나와 있습니다.
+먼저 통화를 수락해야 하고 수락 페이로드를 에이전트에서 파생된 세션 구성과 일치시키려면 `OpenAIRealtimeSIPModel.build_initial_session_payload(...)`를 사용하세요. 전체 흐름은 [`examples/realtime/twilio_sip/server.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/twilio_sip/server.py)에 나와 있습니다.
 
-## 저수준 접근 및 사용자 지정 엔드포인트 {#low-level-access-and-custom-endpoints}
+## 저수준 액세스 및 사용자 지정 엔드포인트 {#low-level-access-and-custom-endpoints}
 
-`session.model`을 통해 기본 전송 객체에 접근할 수 있습니다.
+`session.model`를 통해 내부 전송 객체에 액세스할 수 있습니다.
 
-다음과 같은 경우 사용합니다.
+다음과 같은 경우에 사용하세요.
 
--   `session.model.add_listener(...)`을 통한 사용자 지정 리스너
--   `response.create` 또는 `session.update` 같은 원시 클라이언트 이벤트
--   `model_config`을 통한 사용자 지정 `url`, `headers`, `api_key` 처리
--   기존 실시간 통화에 대한 `call_id` 연결
+- `session.model.add_listener(...)`을 통한 사용자 지정 리스너
+- `response.create` 또는 `session.update`과 같은 저수준 클라이언트 이벤트
+- `model_config`을 통한 사용자 지정 `url`, `headers` 또는 `api_key` 처리
+- `call_id`을 사용한 기존 실시간 통화 연결
 
-`RealtimeModelConfig`은 다음을 지원합니다.
+`RealtimeModelConfig`는 다음을 지원합니다.
 
--   `api_key`
--   `url`
--   `headers`
--   `initial_model_settings`
--   `playback_tracker`
--   `call_id`
+- `api_key`
+- `url`
+- `headers`
+- `initial_model_settings`
+- `playback_tracker`
+- `call_id`
 
-이 저장소에 포함된 `call_id` 예제는 SIP입니다. 더 광범위한 Realtime API에서는 일부 서버 측 제어 흐름에 `call_id`도 사용하지만, 여기서는 Python 예제로 패키징되어 있지 않습니다.
+이 저장소에서 제공하는 `call_id` 코드 예제는 SIP를 사용합니다. Realtime API의 다른 서버 측 제어 흐름 중에도 `call_id`을 사용하는 경우가 있지만, 이 저장소에서는 해당 흐름의 Python 코드 예제를 제공하지 않습니다.
 
-Azure OpenAI에 연결할 때는 GA Realtime 엔드포인트 URL과 명시적 헤더를 전달하세요. 예를 들면 다음과 같습니다.
+Azure OpenAI에 연결할 때는 GA Realtime 엔드포인트 URL과 헤더를 명시적으로 전달하세요. 예를 들면 다음과 같습니다.
 
 ```python
 session = await runner.run(
@@ -1224,7 +1239,7 @@ session = await runner.run(
 )
 ```
 
-토큰 기반 인증에는 `headers`의 bearer 토큰을 사용합니다.
+토큰 기반 인증의 경우 `headers`에 Bearer 토큰을 사용하세요.
 
 ```python
 session = await runner.run(
@@ -1235,15 +1250,15 @@ session = await runner.run(
 )
 ```
 
-`headers`을 전달하면 SDK는 `Authorization`을 자동으로 추가하지 않습니다. 실시간 에이전트에서는 레거시 베타 경로(`/openai/realtime?api-version=...`)를 사용하지 마세요.
+`headers`를 전달하면 SDK가 `Authorization`을 자동으로 추가하지 않습니다. 실시간 에이전트에는 레거시 베타 경로(`/openai/realtime?api-version=...`)를 사용하지 마세요.
 
-## 추가 자료 {#further-reading}
+## 참고 자료 {#further-reading}
 
--   [실시간 전송](transport.md)
--   [빠른 시작](quickstart.md)
--   [OpenAI Realtime 대화](https://developers.openai.com/api/docs/guides/realtime-conversations/)
--   [OpenAI Realtime 서버 측 제어](https://developers.openai.com/api/docs/guides/realtime-server-controls/)
--   [`examples/realtime`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime)
+- [실시간 전송](transport.md)
+- [빠른 시작](quickstart.md)
+- [OpenAI 실시간 대화](https://developers.openai.com/api/docs/guides/realtime-conversations/)
+- [OpenAI 실시간 서버 측 제어](https://developers.openai.com/api/docs/guides/realtime-server-controls/)
+- [`examples/realtime`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime)
 
 ================
 File: docs/ko/realtime/quickstart.md
@@ -1254,11 +1269,11 @@ search:
 ---
 # 빠른 시작
 
-Python SDK의 실시간 에이전트는 WebSocket 전송을 통해 OpenAI Realtime API를 사용하는 서버 측 저지연 에이전트입니다.
+Python SDK의 실시간 에이전트는 WebSocket 전송을 통해 OpenAI Realtime API를 사용하는 지연 시간이 짧은 서버 측 에이전트입니다.
 
-!!! note "Python SDK 범위"
+!!! note "Python SDK의 지원 범위"
 
-    Python SDK는 브라우저 WebRTC 전송을 제공하지 **않습니다**. 이 페이지에서는 서버 측 WebSocket을 통해 Python으로 관리하는 실시간 세션만 다룹니다. 서버 측 오케스트레이션, 도구, 승인, 전화 통신 통합에는 이 SDK를 사용하세요. [실시간 전송](transport.md)도 참조하세요.
+    Python SDK는 브라우저용 WebRTC 전송을 **지원하지 않습니다**. 이 페이지에서는 서버 측 WebSocket을 통해 Python으로 관리하는 실시간 세션만 다룹니다. 서버 측 오케스트레이션, 도구, 승인, 전화 통신 연동에는 이 SDK를 사용하세요. [실시간 전송](transport.md)도 참고하세요.
 
 ## 사전 요구 사항 {#prerequisites}
 
@@ -1268,7 +1283,7 @@ Python SDK의 실시간 에이전트는 WebSocket 전송을 통해 OpenAI Realti
 
 ## 설치 {#installation}
 
-아직 설치하지 않았다면 OpenAI Agents SDK를 설치합니다.
+아직 설치하지 않았다면 OpenAI Agents SDK를 설치하세요.
 
 ```bash
 pip install openai-agents
@@ -1295,7 +1310,7 @@ agent = RealtimeAgent(
 
 ### 3. 러너 구성 {#3-configure-the-runner}
 
-새 코드에는 중첩된 `audio.input` / `audio.output` 세션 설정 구조를 사용하는 것이 좋습니다. 새로운 실시간 에이전트에는 `gpt-realtime-2.1`로 시작하세요.
+새 코드에는 `audio.input` / `audio.output`의 중첩 세션 설정 구조를 사용하는 것이 좋습니다. 새 실시간 에이전트는 `gpt-realtime-2.1`로 시작하세요.
 
 ```python
 runner = RealtimeRunner(
@@ -1306,7 +1321,7 @@ runner = RealtimeRunner(
             "audio": {
                 "input": {
                     "format": "pcm16",
-                    "transcription": {"model": "gpt-4o-mini-transcribe"},
+                    "transcription": {"model": "gpt-live-transcribe"},
                     "turn_detection": {
                         "type": "semantic_vad",
                         "interrupt_response": True,
@@ -1324,7 +1339,7 @@ runner = RealtimeRunner(
 
 ### 4. 세션 시작 및 입력 전송 {#4-start-the-session-and-send-input}
 
-`runner.run()`는 `RealtimeSession`를 반환합니다. 세션 컨텍스트에 진입하면 연결이 열립니다.
+`runner.run()`은 `RealtimeSession`를 반환합니다. 세션 컨텍스트에 진입하면 연결이 열립니다.
 
 ```python
 async def main() -> None:
@@ -1350,16 +1365,16 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-`session.send_message()`는 일반 문자열 또는 구조화된 실시간 메시지를 받습니다. raw 오디오 청크에는 [`session.send_audio()`][agents.realtime.session.RealtimeSession.send_audio]를 사용하세요.
+`session.send_message()`는 일반 문자열이나 구조화된 실시간 메시지를 받습니다. 가공되지 않은 오디오 청크를 보내려면 [`session.send_audio()`][agents.realtime.session.RealtimeSession.send_audio]을 사용하세요.
 
-## 이 빠른 시작에서 다루지 않는 내용 {#what-this-quickstart-does-not-include}
+## 이 빠른 시작에서 다루지 않는 항목 {#what-this-quickstart-does-not-include}
 
--   마이크 캡처 및 스피커 재생 코드. [`examples/realtime`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime)의 실시간 코드 예제를 참조하세요.
--   SIP / 전화 통신 연결 흐름. [실시간 전송](transport.md) 및 [SIP 섹션](guide.md#sip-and-telephony)을 참조하세요.
+-   마이크 입력 캡처 및 스피커 재생 코드. [`examples/realtime`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime)의 실시간 코드 예제를 참고하세요.
+-   SIP / 전화 통신 연결 절차. [실시간 전송](transport.md)과 [SIP 섹션](guide.md#sip-and-telephony)을 참고하세요.
 
 ## 주요 설정 {#key-settings}
 
-기본 세션이 작동하면 일반적으로 다음 설정을 사용하게 됩니다.
+기본 세션이 정상적으로 작동하면 다음 설정을 주로 사용합니다.
 
 -   `model_name`
 -   `audio.input.format`, `audio.output.format`
@@ -1370,41 +1385,41 @@ if __name__ == "__main__":
 -   `tool_choice`, `tracing`
 -   `async_tool_calls`, `tool_execution.pre_approval_tool_input_guardrails`, `guardrails_settings.debounce_text_length`, `tool_error_formatter`
 
-`input_audio_format`, `output_audio_format`, `input_audio_transcription`, `turn_detection` 같은 이전의 평면 별칭도 계속 작동하지만, 새 코드에는 중첩된 `audio` 설정을 사용하는 것이 좋습니다.
+`input_audio_format`, `output_audio_format`, `input_audio_transcription`, `turn_detection`와 같은 기존의 평면 구조 별칭도 계속 작동하지만, 새 코드에는 중첩된 `audio` 설정을 사용하는 것이 좋습니다.
 
-수동 턴 제어에는 [실시간 에이전트 가이드](guide.md#manual-response-control)에 설명된 저수준 `session.update` / `input_audio_buffer.commit` / `response.create` 흐름을 사용하세요.
+턴을 수동으로 제어하려면 [실시간 에이전트 가이드](guide.md#manual-response-control)에 설명된 저수준 `session.update` / `input_audio_buffer.commit` / `response.create` 흐름을 사용하세요.
 
-전체 스키마는 [`RealtimeRunConfig`][agents.realtime.config.RealtimeRunConfig] 및 [`RealtimeSessionModelSettings`][agents.realtime.config.RealtimeSessionModelSettings]을 참조하세요.
+전체 스키마는 [`RealtimeRunConfig`][agents.realtime.config.RealtimeRunConfig] 및 [`RealtimeSessionModelSettings`][agents.realtime.config.RealtimeSessionModelSettings]을 참고하세요.
 
 ## 연결 옵션 {#connection-options}
 
-환경에 API 키를 설정합니다.
+API 키를 환경 변수로 설정하세요.
 
 ```bash
 export OPENAI_API_KEY="your-api-key-here"
 ```
 
-또는 세션을 시작할 때 직접 전달합니다.
+또는 세션을 시작할 때 직접 전달할 수 있습니다.
 
 ```python
 session = await runner.run(model_config={"api_key": "your-api-key"})
 ```
 
-`model_config`는 다음 옵션도 지원합니다.
+`model_config`은 다음 옵션도 지원합니다.
 
 -   `url`: 사용자 지정 WebSocket 엔드포인트
 -   `headers`: 사용자 지정 요청 헤더
--   `call_id`: 기존 실시간 통화에 연결. 이 저장소에서 문서화된 연결 흐름은 SIP입니다.
--   `playback_tracker`: 사용자가 실제로 들은 오디오의 양 보고
+-   `call_id`: 기존 실시간 통화에 연결합니다. 이 저장소에서는 SIP 연결 절차를 문서로 안내합니다.
+-   `playback_tracker`: 사용자가 실제로 들은 오디오 분량 보고
 
-`headers`를 명시적으로 전달하면 SDK는 `Authorization` 헤더를 자동으로 삽입하지 **않습니다**.
+`headers`을 명시적으로 전달하면 SDK는 `Authorization` 헤더를 **자동으로 추가하지 않습니다**.
 
-Azure OpenAI에 연결할 때는 `model_config["url"]`을 GA Realtime 엔드포인트 URL로 설정하고 헤더를 명시적으로 전달하세요. 실시간 에이전트에서는 기존 베타 경로(`/openai/realtime?api-version=...`)를 사용하지 마세요. 자세한 내용은 [실시간 에이전트 가이드](guide.md#low-level-access-and-custom-endpoints)를 참조하세요.
+Azure OpenAI에 연결할 때는 `model_config["url"]`을 GA Realtime 엔드포인트 URL로 설정하고 헤더를 명시적으로 전달하세요. 실시간 에이전트에서는 기존 베타 경로(`/openai/realtime?api-version=...`)를 사용하지 마세요. 자세한 내용은 [실시간 에이전트 가이드](guide.md#low-level-access-and-custom-endpoints)를 참고하세요.
 
 ## 다음 단계 {#next-steps}
 
--   [실시간 전송](transport.md)을 읽고 서버 측 WebSocket과 SIP 중에서 선택하세요.
--   수명 주기, 구조화된 입력, 승인, 핸드오프, 가드레일 및 저수준 제어에 관한 내용은 [실시간 에이전트 가이드](guide.md)를 참조하세요.
+-   서버 측 WebSocket과 SIP 중에서 선택하려면 [실시간 전송](transport.md)을 읽어 보세요.
+-   수명 주기, 구조화된 입력, 승인, 핸드오프, 가드레일, 저수준 제어에 대해서는 [실시간 에이전트 가이드](guide.md)를 읽어 보세요.
 -   [`examples/realtime`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime)의 코드 예제를 살펴보세요.
 
 ================
@@ -8840,7 +8855,7 @@ def get_inventory(sku: str) -> InventoryOutput:
 
 agent = Agent(
     name="Inventory planner",
-    model="gpt-5.6",
+    model="gpt-6.2-sol",
     model_settings=ModelSettings(tool_choice="programmatic_tool_calling"),
     tools=[get_inventory, ProgrammaticToolCallingTool()],
 )
@@ -9646,7 +9661,7 @@ agent = Agent(
             sandbox_mode="workspace-write",
             working_directory="/path/to/repo",
             default_thread_options=ThreadOptions(
-                model="gpt-5.5",
+                model="gpt-6.2-sol",
                 model_reasoning_effort="low",
                 network_access_enabled=True,
                 web_search_mode="disabled",
@@ -10462,7 +10477,7 @@ If you need prefix-based model routing (for example mixing `openai/...` and `any
 
 `MultiProvider` keeps two historical defaults:
 
--   `openai/...` is treated as an alias for the OpenAI provider, so `openai/gpt-4.1` is routed as model `gpt-4.1`.
+-   `openai/...` is treated as an alias for the OpenAI provider, so `openai/gpt-6.2-sol` is routed as model `gpt-6.2-sol`.
 -   Unknown prefixes raise `UserError` instead of being passed through.
 
 When you point the OpenAI provider at an OpenAI-compatible endpoint that expects literal namespaced model IDs, opt into the pass-through behavior explicitly. In websocket-enabled setups, keep `openai_use_responses_websocket=True` on the `MultiProvider` as well:
@@ -10481,7 +10496,7 @@ provider = MultiProvider(
 agent = Agent(
     name="Assistant",
     instructions="Be concise.",
-    model="openai/gpt-4.1",
+    model="openai/gpt-6.2-sol",
 )
 
 result = await Runner.run(
@@ -10491,7 +10506,7 @@ result = await Runner.run(
 )
 ```
 
-Use `openai_prefix_mode="model_id"` when a backend expects the literal `openai/...` string. Use `unknown_prefix_mode="model_id"` when the backend expects other namespaced model IDs such as `openrouter/openai/gpt-4.1-mini`. These options also work on `MultiProvider` outside websocket transport; this example keeps websocket enabled because it is part of the transport setup described in this section. The same options are also available on [`responses_websocket_session()`][agents.responses_websocket_session].
+Use `openai_prefix_mode="model_id"` when a backend expects the literal `openai/...` string. Use `unknown_prefix_mode="model_id"` when the backend expects other namespaced model IDs such as `openrouter/openai/gpt-6.2-sol`. These options also work on `MultiProvider` outside websocket transport; this example keeps websocket enabled because it is part of the transport setup described in this section. The same options are also available on [`responses_websocket_session()`][agents.responses_websocket_session].
 
 If you need the same provider-level registration metadata while routing through `MultiProvider`, pass `openai_agent_registration=OpenAIAgentRegistrationConfig(...)` and it will be forwarded to the underlying OpenAI provider.
 
@@ -10639,7 +10654,7 @@ english_agent = Agent(
     name="English agent",
     instructions="You only speak English",
     model=OpenAIChatCompletionsModel(  # (2)!
-        model="gpt-5-nano", openai_client=AsyncOpenAI()
+        model="gpt-6.2-sol", openai_client=AsyncOpenAI()
     ),
 )
 
@@ -10647,7 +10662,7 @@ triage_agent = Agent(
     name="Triage agent",
     instructions="Handoff to the appropriate agent based on the language of the request.",
     handoffs=[spanish_agent, english_agent],
-    model="gpt-6.2-sol",
+    model="gpt-6-luna",
 )
 
 
@@ -10665,14 +10680,17 @@ if __name__ == "__main__":
 
 When you want to further configure the model used for an agent, you can pass [`ModelSettings`][agents.model_settings.ModelSettings], which provides optional model configuration parameters such as temperature.
 
+With `gpt-6-luna`, set reasoning effort to `"none"` to use a custom temperature.
+
 ```python
+from openai.types.shared import Reasoning
 from agents import Agent, ModelSettings
 
 english_agent = Agent(
     name="English agent",
     instructions="You only speak English",
-    model="gpt-4.1",
-    model_settings=ModelSettings(temperature=0.1),
+    model="gpt-6-luna",
+    model_settings=ModelSettings(temperature=0.1, reasoning=Reasoning(effort="none")),
 )
 ```
 
@@ -10690,9 +10708,9 @@ When you are using the OpenAI Responses API, several request fields already have
 - `context_management`: Configure server-side context handling such as Responses compaction with `compact_threshold`.
 - `prompt_cache_retention`: Configure extended retention for earlier model families, for example
   with `"24h"`.
-- `prompt_cache_options`: Select implicit or explicit prompt caching and, for GPT-5.6, configure a `"30m"` cache TTL.
+- `prompt_cache_options`: Select implicit or explicit prompt caching. On GPT-5.6 and later models that support explicit caching, you can set the cache TTL to `"30m"`.
 - `response_include`: Request richer response payloads such as `web_search_call.action.sources`, `file_search_call.results`, or `reasoning.encrypted_content`.
-- `top_logprobs`: Request top-token logprobs for output text. The SDK also adds `message.output_text.logprobs` automatically.
+- `top_logprobs`: To request top-token log probabilities, choose a model that supports disabling reasoning and set `reasoning={"effort": "none"}`. The SDK also adds `message.output_text.logprobs` automatically.
 - `retry`: Opt in to runner-managed retry settings for model calls. See [Runner-managed retries](#runner-managed-retries).
 
 ```python
@@ -10700,7 +10718,7 @@ from agents import Agent, ModelSettings
 
 research_agent = Agent(
     name="Research agent",
-    model="gpt-5.6-sol",
+    model="gpt-6.1-terra",
     model_settings=ModelSettings(
         parallel_tool_calls=False,
         truncation="auto",
@@ -10708,6 +10726,7 @@ research_agent = Agent(
         context_management=[{"type": "compaction", "compact_threshold": 200000}],
         prompt_cache_options={"mode": "explicit", "ttl": "30m"},
         response_include=["web_search_call.action.sources"],
+        reasoning={"effort": "none"},
         top_logprobs=5,
     ),
 )
@@ -10754,14 +10773,16 @@ Use `extra_args` when you need provider-specific or newer request fields that th
 When you use an OpenAI model, `extra_args` can pass optional parameters to both the Responses API and Chat Completions API (for example, `user` and `service_tier`). For supported models, set `extra_args={"service_tier": "fast"}` to use [Fast mode](https://developers.openai.com/api/docs/guides/fast-mode); `"priority"` remains equivalent. Do not also set the same request field through a direct `ModelSettings` field.
 
 ```python
+from openai.types.shared import Reasoning
 from agents import Agent, ModelSettings
 
 english_agent = Agent(
     name="English agent",
     instructions="You only speak English",
-    model="gpt-4.1",
+    model="gpt-6-luna",
     model_settings=ModelSettings(
         temperature=0.1,
+        reasoning=Reasoning(effort="none"),
         extra_args={"service_tier": "flex", "user": "user_12345"},
     ),
 )
@@ -11081,7 +11102,7 @@ runner = RealtimeRunner(
             "audio": {
                 "input": {
                     "format": "pcm16",
-                    "transcription": {"model": "gpt-4o-mini-transcribe"},
+                    "transcription": {"model": "gpt-live-transcribe"},
                     "turn_detection": {"type": "semantic_vad", "interrupt_response": True},
                 },
                 "output": {"format": "pcm16", "voice": "ash"},
@@ -11512,7 +11533,7 @@ runner = RealtimeRunner(
             "audio": {
                 "input": {
                     "format": "pcm16",
-                    "transcription": {"model": "gpt-4o-mini-transcribe"},
+                    "transcription": {"model": "gpt-live-transcribe"},
                     "turn_detection": {
                         "type": "semantic_vad",
                         "interrupt_response": True,
@@ -16147,28 +16168,28 @@ search:
 ---
 # 模型
 
-Agents SDK 原生支持两种形式的OpenAI模型：
+Agents SDK 开箱即用地支持以下两种 OpenAI 模型适配方式：
 
--   **推荐**：[`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel]，它使用新的 [Responses API](https://platform.openai.com/docs/api-reference/responses) 调用OpenAI API。
--   [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]，它使用 [Chat Completions API](https://platform.openai.com/docs/api-reference/chat) 调用OpenAI API。
+- **推荐**：[`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel]，使用新的 [Responses API](https://platform.openai.com/docs/api-reference/responses) 调用 OpenAI API。
+- [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]，使用 [Chat Completions API](https://platform.openai.com/docs/api-reference/chat) 调用 OpenAI API。
 
 ## Decisions API {#decisions-api}
 
-在智能体运行的同时，使用 [OpenAI Decisions API](https://developers.openai.com/api/docs/guides/decisions) 进行分类。直接调用 `AsyncOpenAI.decisions.create()`，然后在现有 Agents SDK 安全防护措施、审批回调或模型选择步骤中使用答案。Decisions 不实现 Agents SDK 的 `Model` 接口。
+使用 [OpenAI Decisions API](https://developers.openai.com/api/docs/guides/decisions) 为智能体运行提供分类能力。直接调用 `AsyncOpenAI.decisions.create()`，然后在现有的 Agents SDK 安全防护措施、审批回调或模型选择步骤中使用返回的答案。Decisions 不实现 Agents SDK 的 `Model` 接口。
 
-安装 `openai>=3.26.0,<4` 以使用原生 Decisions 客户端。仅满足 Agents SDK 的最低依赖版本并不能保证 Decisions 资源可用。请显式配置原生客户端，包括任何自定义凭证或基础 URL；`set_default_openai_client()` 等 Agents SDK 默认配置不会配置单独构造的 `AsyncOpenAI` 实例。
+安装 `openai>=3.26.0,<4` 以使用原生 Decisions 客户端。仅满足 Agents SDK 的最低依赖版本要求，并不能保证 Decisions 资源可用。请显式配置原生客户端，包括任何自定义凭据或基础 URL；`set_default_openai_client()` 等 Agents SDK 默认设置不会配置单独创建的 `AsyncOpenAI` 实例。
 
 [可运行的 Decisions 代码示例](https://github.com/openai/openai-agents-python/tree/main/examples/decisions)展示了三种工作流：
 
-| 工作流 | 现有 SDK API | 应用程序职责 |
+| 工作流 | 现有 SDK API | 应用负责的事项 |
 | --- | --- | --- |
-| 检查初始请求 | `@input_guardrail(run_in_parallel=False)` | 选择谓词和阈值；在智能体启动前处理拒绝。 |
-| 审查函数工具内容 | `@tool_input_guardrail` 或可调用的 `needs_approval` | 定义内容策略，并选择拒绝调用还是请求人工审批。 |
-| 运行前选择模型 | `agent.clone(model=...)` | 将选择题答案映射到允许的模型，并选择拒绝时的后备方案。 |
+| 检查初始请求 | `@input_guardrail(run_in_parallel=False)` | 选择判定条件和阈值；在智能体启动前处理拒答。 |
+| 审查函数工具的内容 | `@tool_input_guardrail` 或可调用的 `needs_approval` | 定义内容政策，并决定是拒绝调用还是请求人工审批。 |
+| 在运行前选择模型 | `agent.clone(model=...)` | 将选项答案映射到允许使用的模型，并为拒答选择回退方案。 |
 
 ### 按名称读取答案 {#read-answers-by-name}
 
-Decisions 请求可以包含谓词、选择和评分问题。原生响应包含一个 `answers` 列表。按问题名称为答案建立索引，然后在读取每个答案的类型专属字段之前检查其 `type`：
+一个 Decisions 请求可以包含判定题、选择题和评分题。原生响应包含一个 `answers` 列表。先按问题名称为答案建立索引，再检查每个答案的 `type`，然后读取相应类型的字段：
 
 ```python
 from openai import AsyncOpenAI
@@ -16193,52 +16214,52 @@ async def is_support_request(client: AsyncOpenAI, text: str) -> bool:
     return answer.probability >= 0.8
 ```
 
-上述阈值仅供说明。请使用应用程序中的带标签样本选择阈值。拒绝仅适用于一个问题；同一响应中的另一个问题仍可返回答案。请分别决定每个工作流如何处理拒绝、缺失答案或 API 错误。代码示例会传播 API 错误，而不是将分类器不可用视为肯定答案。
+上述阈值仅供说明。请使用应用中的已标注样本选择阈值。拒答只针对单个问题；同一响应中的其他问题仍可能返回答案。请分别为每种工作流确定如何处理拒答、答案缺失或 API 错误。代码示例会向上传递 API 错误，不会在分类器不可用时将其视为肯定答案。
 
 ### 集成边界 {#define-the-integration-boundary}
 
-输入安全防护措施代码示例接受单个文本请求，并在检查完成前阻止智能体执行。工具代码示例会评估公告参数，并且仅模拟发布。其分类器实现的是编辑审查策略，而不是确定用户授权。请在可信的应用程序代码中单独强制执行权限。
+输入安全防护措施的代码示例只接受一条文本请求，并在检查完成前阻止智能体执行。工具代码示例会评估公告的参数，且仅模拟发布。其分类器执行的是编辑审核政策，不负责判断用户是否有权执行操作。请在可信的应用代码中单独实施权限检查。
 
-使用可调用的 `needs_approval` 时，如果参数验证需要类型转换、默认值或应用程序定义的验证，则经装饰的函数工具需要人工审批。在这些情况下，SDK 不会调用条件审批回调。显式审批后，SDK 会恢复调用，而不会再次评估该回调。工具输入安全防护措施是独立检查，并且可以在调用前立即再次运行。请参阅[人工介入](../human_in_the_loop.md)和[工具安全防护措施](../guardrails.md#tool-guardrails)。
+使用可调用的 `needs_approval` 时，如果参数校验需要类型转换、填充默认值或执行应用自定义校验，则由装饰器定义的函数工具需要人工审批。在这些情况下，SDK 不会调用条件审批回调。获得明确批准后，SDK 会恢复调用，不再运行该回调。工具输入安全防护措施是独立的检查，可以在调用工具前再次运行。请参阅[人工介入](../human_in_the_loop.md)和[工具安全防护措施](../guardrails.md#tool-guardrails)。
 
-运行前路由会选择起始智能体的模型。它不会自动为任务转移选择模型，也不会重新路由恢复的运行。请自行提供所需的分类依据；这些纯文本方案不会检索服务器保存的历史记录，也不会将任意对话项目和附件转换为 Decisions 输入。
+运行前路由只为起始智能体选择模型，不会自动为任务转移选择模型，也不会对恢复的运行重新路由。请自行提供分类所需的信息；这些仅处理文本的方案不会检索服务器保存的历史记录，也不会将任意对话项和附件转换为 Decisions 输入。
 
-直接 Decisions 调用不经过 Runner 的模型适配器。其用量信息可在原生响应中获得，不会自动包含在 `RunResult.context_wrapper.usage` 或 Agents SDK 生成 span 中。请像代码示例一样，使用 `async with AsyncOpenAI() as client` 管理原生客户端的生命周期。
+直接调用 Decisions 不经过 Runner 的模型适配器。可以在原生响应中查看这些调用的用量，但它们不会自动计入 `RunResult.context_wrapper.usage` 或 Agents SDK 的生成 span。请像代码示例一样，使用 `async with AsyncOpenAI() as client` 管理原生客户端的生命周期。
 
 ## 模型配置选择 {#choosing-a-model-setup}
 
-从符合您配置需求的最简单路径开始：
+请先选择满足需求的最简单方案：
 
-| 如果您希望…… | 推荐路径 | 延伸阅读 |
+| 目标 | 推荐方案 | 了解更多 |
 | --- | --- | --- |
-| 仅使用OpenAI模型 | 使用默认OpenAI提供商和 Responses 模型路径 | [OpenAI模型](#openai-models) |
-| 通过 WebSocket 传输使用 OpenAI Responses API | 保持使用 Responses 模型路径并启用 WebSocket 传输 | [Responses WebSocket 传输](#responses-websocket-transport) |
-| 使用由OpenAI托管的子智能体 | 使用实验性的托管多智能体模型 | [托管多智能体](#hosted-multi-agent-experimental) |
-| 使用一个非OpenAI提供商 | 从内置提供商集成点开始 | [非OpenAI模型](#non-openai-models) |
-| 在智能体之间混用模型或提供商 | 按运行或按智能体选择提供商，并检查功能差异 | [在一个工作流中混用模型](#mixing-models-in-one-workflow)和[跨提供商混用模型](#mixing-models-across-providers) |
-| 调整高级 OpenAI Responses 请求设置 | 在 OpenAI Responses 路径上使用 `ModelSettings` | [高级 OpenAI Responses 设置](#advanced-openai-responses-settings) |
-| 使用第三方适配器进行非OpenAI或混合提供商路由 | 比较受支持的 Beta 适配器，并验证计划发布的提供商路径 | [第三方适配器](#third-party-adapters) |
+| 仅使用 OpenAI 模型 | 使用默认的 OpenAI 提供商，并采用 Responses 模型路径 | [OpenAI 模型](#openai-models) |
+| 通过 WebSocket 传输使用 OpenAI Responses API | 保留 Responses 模型路径，并启用 WebSocket 传输 | [Responses WebSocket 传输](#responses-websocket-transport) |
+| 使用由 OpenAI 托管的子智能体 | 使用实验性的托管多智能体模型 | [托管多智能体](#hosted-multi-agent-experimental) |
+| 使用一家非 OpenAI 提供商 | 从内置的提供商集成接口入手 | [非 OpenAI 模型](#non-openai-models) |
+| 在不同智能体之间混用模型或提供商 | 按运行或智能体选择提供商，并确认功能差异 | [在同一工作流中混用模型](#mixing-models-in-one-workflow)和[跨提供商混用模型](#mixing-models-across-providers) |
+| 调整 OpenAI Responses 请求的高级设置 | 在 OpenAI Responses 路径上使用 `ModelSettings` | [OpenAI Responses 高级设置](#advanced-openai-responses-settings) |
+| 使用第三方适配器路由到非 OpenAI 提供商或混合提供商 | 比较受支持的 Beta 版适配器，并验证计划部署的提供商路径 | [第三方适配器](#third-party-adapters) |
 
-## OpenAI模型 {#openai-models}
+## OpenAI 模型 {#openai-models}
 
-对于大多数仅使用OpenAI的应用，推荐使用默认OpenAI提供商的字符串模型名称，并保持使用 Responses 模型路径。
+对于大多数仅使用 OpenAI 的应用，建议通过默认的 OpenAI 提供商使用字符串形式的模型名称，并继续采用 Responses 模型路径。
 
-当 [`Agent`][agents.agent.Agent] 未指定模型时，Agents SDK 默认使用带有 `reasoning.effort="none"` 和 `verbosity="low"` 的 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)，以适用于成本敏感、高吞吐量的智能体工作流。需要前沿能力的应用程序可以显式设置 `model="gpt-6.2-sol"`，并选择适合工作负载的 `model_settings`。
+如果 [`Agent`][agents.agent.Agent] 未指定模型，Agents SDK 默认使用 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)，并采用 `reasoning.effort="none"` 和 `verbosity="low"`，适用于成本敏感的高吞吐量智能体工作流。需要前沿模型能力的应用可以显式设置 `model="gpt-6.2-sol"`，并根据工作负载选择合适的 `model_settings`。
 
-如果您之前使用已保存的OpenAI提示词来选择模型或配置其设置，请显式设置 `Agent.model` 和 `Agent.model_settings`。请在应用程序代码中构建 instructions 和运行输入。请参阅[从已保存提示词迁移](../agents.md#prompt-templates)。
+如果此前使用已保存的 OpenAI 提示词选择模型或配置模型设置，请显式设置 `Agent.model` 和 `Agent.model_settings`。请在应用代码中构建 instructions 和运行输入。参阅[从已保存的提示词迁移](../agents.md#prompt-templates)。
 
-如果您希望切换到 `gpt-6.2-sol` 等其他模型，可以通过两种方式配置智能体。
+如果想切换到 `gpt-6.2-sol` 等其他模型，可以通过以下两种方式配置智能体。
 
 ### 默认模型 {#default-model}
 
-首先，如果您希望所有未设置自定义模型的智能体始终使用某个特定模型，请在运行智能体前设置 `OPENAI_DEFAULT_MODEL` 环境变量。
+第一种方式：如果希望所有未自定义模型的智能体始终使用某个模型，请在运行智能体前设置 `OPENAI_DEFAULT_MODEL` 环境变量。
 
 ```bash
 export OPENAI_DEFAULT_MODEL=gpt-6.2-sol
 python3 my_awesome_agent.py
 ```
 
-其次，可以通过 `RunConfig` 为一次运行设置默认模型。如果没有为智能体设置模型，则会使用该运行的模型。
+第二种方式：可以通过 `RunConfig` 为单次运行设置默认模型。如果某个智能体未指定模型，它就会使用该次运行的模型。
 
 ```python
 from agents import Agent, RunConfig, Runner
@@ -16257,7 +16278,7 @@ result = await Runner.run(
 
 #### GPT-5 模型 {#gpt-5-models}
 
-以这种方式使用 `gpt-5.6-sol` 等任意 GPT-5 模型时，SDK 会应用默认的 `ModelSettings`。它会设置最适合大多数用例的值。若要调整默认模型的推理强度，请传入您自己的 `ModelSettings`：
+以这种方式使用 `gpt-5.6-sol` 等任意 GPT-5 模型时，SDK 会应用默认的 `ModelSettings`，采用适合大多数用例的设置。要调整默认模型的推理强度，请传入自定义的 `ModelSettings`：
 
 ```python
 from openai.types.shared import Reasoning
@@ -16273,9 +16294,9 @@ my_agent = Agent(
 )
 ```
 
-若要降低延迟，建议对 GPT-5 模型使用 `reasoning.effort="none"`。
+为降低延迟，建议将 `reasoning.effort="none"` 与 GPT-5 模型搭配使用。
 
-GPT-5.6 还通过现有的 `reasoning` 设置支持推理模式、跨对话轮次携带的推理上下文，以及 `"max"` 强度级别。这些控制项可用于 Responses API 路径：
+GPT-5.6 还通过现有的 `reasoning` 设置支持推理模式、跨对话轮次保留推理上下文，以及 `"max"` 推理强度级别。以下配置可在 Responses API 路径上使用：
 
 ```python
 from openai.types.shared import Reasoning
@@ -16294,38 +16315,38 @@ agent = Agent(
 )
 ```
 
-`reasoning.mode` 和 `reasoning.context` 是 Responses 专用设置。Chat Completions 仅使用 `reasoning.effort`，而且支持的强度级别取决于模型和 API 接口。请使用 Responses API 获取 GPT-5.6 的 `"max"` 强度。Chat Completions 适配器会忽略模式和上下文并发出警告；在OpenAI提供商上设置 `strict_feature_validation=True` 可将该警告变为错误。
+`reasoning.mode` 和 `reasoning.context` 是 Responses 专用设置。Chat Completions 仅使用 `reasoning.effort`，且支持的推理强度级别取决于模型和 API 接口。要在 GPT-5.6 上使用 `"max"` 推理强度，请使用 Responses API。Chat Completions 适配器会忽略推理模式和上下文设置并发出警告；在 OpenAI 提供商上设置 `strict_feature_validation=True`，可将该警告转为错误。
 
-使用 `context="all_turns"` 时，请通过 `previous_response_id`、服务器端 Responses API 对话或在下一次请求中包含先前的推理项目来保留对话。对于无状态的 `store=False` 调用，请在响应中请求 `reasoning.encrypted_content`，然后在下一次请求中将这些推理项目作为输入包含在内。
+使用 `context="all_turns"` 时，请通过 `previous_response_id`、Responses API 的服务端对话，或在下一个请求中加入先前的推理项来保留对话。对于无状态的 `store=False` 调用，请求在响应中返回 `reasoning.encrypted_content`，然后将这些推理项作为输入传入下一个请求。
 
-#### ComputerTool 模型选择 {#computertool-model-selection}
+#### ComputerTool 的模型选择 {#computertool-model-selection}
 
-如果智能体包含 [`ComputerTool`][agents.tool.ComputerTool]，则实际 Responses 请求上的有效模型决定 SDK 发送哪种计算机工具载荷。当智能体未设置 `model` 时，会应用常规 SDK 模型选择优先级。SDK 当前的内置默认模型 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna) 支持正式发布的内置 `computer` 工具。如果 `OPENAI_DEFAULT_MODEL` 或 `RunConfig.model` 覆盖了该默认值，请选择支持计算机操作的模型。如果您希望为计算机操作工作负载选择不同的能力和成本配置，请在智能体上设置 `model`；例如，`model="gpt-6.2-sol"` 会选择 GPT-6.2 Sol。显式的 `computer-use-preview` 请求会继续使用较旧的 `computer_use_preview` 载荷。
+如果智能体包含 [`ComputerTool`][agents.tool.ComputerTool]，SDK 会根据实际 Responses 请求使用的模型决定发送哪种计算机工具载荷。如果智能体未设置 `model`，则遵循 SDK 常规的模型选择优先级。SDK 当前的内置默认模型 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna) 支持已正式发布的内置 `computer` 工具。如果 `OPENAI_DEFAULT_MODEL` 或 `RunConfig.model` 覆盖了该默认值，请选择支持计算机操作的模型。若要为计算机操作任务选择能力和成本不同的模型，请在智能体上设置 `model`；例如，`model="gpt-6.2-sol"` 会选择 GPT-6.2 Sol。显式指定 `computer-use-preview` 的请求仍使用旧版 `computer_use_preview` 载荷。
 
-注册 [`ComputerTool`][agents.tool.ComputerTool] 后，`tool_choice="computer"`、`"computer_use"` 和 `"computer_use_preview"` 会被规范化为与有效请求模型匹配的内置选择器。如果未注册 `ComputerTool`，这些字符串仍会像普通函数名称一样工作。
+注册 [`ComputerTool`][agents.tool.ComputerTool] 后，`tool_choice="computer"`、`"computer_use"` 和 `"computer_use_preview"` 会被统一转换为与请求实际使用的模型匹配的内置选择器。如果未注册 `ComputerTool`，这些字符串仍会被视为普通函数名。
 
 有关计算机工具载荷和提供商工厂的详细信息，请参阅[工具](../tools.md#computertool-and-the-responses-computer-tool)。
 
 #### 非 GPT-5 模型 {#non-gpt-5-models}
 
-对于 GPT-6.2 Sol，SDK 默认使用较低的文本详略程度，并让 API 选择推理强度。传入 `ModelSettings(reasoning=Reasoning(effort="low"))` 可显式设置强度。对于 GPT-5 及更新推理系列之外的模型，SDK 使用通用的 `ModelSettings`。
+对于 GPT-6.2 Sol，SDK 默认使用较低的文本详略程度，由 API 选择推理强度。传入 `ModelSettings(reasoning=Reasoning(effort="low"))` 可显式设置推理强度。对于不属于 GPT-5 及更新推理系列的模型，SDK 使用通用的 `ModelSettings`。
 
 ### Responses 专用工具功能 {#responses-only-tool-features}
 
-以下工具功能仅受 OpenAI Responses 模型支持：
+以下工具功能仅在 OpenAI Responses 模型上受支持：
 
--   [`ToolSearchTool`][agents.tool.ToolSearchTool]
--   [`tool_namespace()`][agents.tool.tool_namespace]
--   `@function_tool(defer_loading=True)` 和其他延迟加载的 Responses 工具接口
--   [`ProgrammaticToolCallingTool`][agents.tool.ProgrammaticToolCallingTool]、`allowed_callers` 和 `tool_choice="programmatic_tool_calling"`
+- [`ToolSearchTool`][agents.tool.ToolSearchTool]
+- [`tool_namespace()`][agents.tool.tool_namespace]
+- `@function_tool(defer_loading=True)` 及 Responses 的其他延迟加载工具接口
+- [`ProgrammaticToolCallingTool`][agents.tool.ProgrammaticToolCallingTool]、`allowed_callers` 和 `tool_choice="programmatic_tool_calling"`
 
-Chat Completions 模型和非 Responses 后端会拒绝这些功能。使用延迟加载工具时，请向智能体添加 `ToolSearchTool()`，并让模型通过 `auto` 或 `required` 工具选择来加载工具，而不是强制使用裸命名空间名称或仅支持延迟加载的函数名称。有关配置详情和当前限制，请参阅[托管工具搜索](../tools.md#hosted-tool-search)和[程序化工具调用](../tools.md#programmatic-tool-calling)。
+Chat Completions 模型和非 Responses 后端会拒绝使用这些功能。使用延迟加载工具时，请将 `ToolSearchTool()` 添加到智能体，并通过 `auto` 或 `required` 工具选择设置让模型加载工具，而不是强制指定不带限定的命名空间名称或只能延迟加载的函数名称。有关配置详情和当前限制，请参阅[托管工具搜索](../tools.md#hosted-tool-search)和[程序化工具调用](../tools.md#programmatic-tool-calling)。
 
 ### Responses WebSocket 传输 {#responses-websocket-transport}
 
 默认情况下，OpenAI Responses API 请求使用 HTTP 传输。使用 OpenAI Responses 提供商路径时，可以选择启用 WebSocket 传输。
 
-#### 基础配置 {#basic-setup}
+#### 基本配置 {#basic-setup}
 
 ```python
 from agents import set_default_openai_responses_transport
@@ -16333,11 +16354,11 @@ from agents import set_default_openai_responses_transport
 set_default_openai_responses_transport("websocket")
 ```
 
-这会影响默认OpenAI提供商解析模型名称时生成的 OpenAI Responses 模型，包括 `"gpt-6.2-sol"` 等字符串模型名称。
+此设置适用于默认的 OpenAI 提供商通过解析模型名称（包括 `"gpt-6.2-sol"` 等字符串形式的模型名称）而得到的 OpenAI Responses 模型。
 
-传输方式的选择发生在 SDK 将模型名称解析为模型实例时。如果传入具体的 [`Model`][agents.models.interface.Model] 对象，其传输方式已经固定：[ `OpenAIResponsesWSModel`][agents.models.openai_responses.OpenAIResponsesWSModel] 使用 WebSocket，[`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 使用 HTTP，而 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 仍使用 Chat Completions。如果传入 `RunConfig(model_provider=...)`，则由该提供商控制传输方式，而不是使用全局默认值。
+SDK 将模型名称解析为模型实例时会选择传输方式。如果传入具体的 [`Model`][agents.models.interface.Model] 对象，其传输方式已经确定：[`OpenAIResponsesWSModel`][agents.models.openai_responses.OpenAIResponsesWSModel] 使用 WebSocket，[`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 使用 HTTP，[`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 则仍使用 Chat Completions。如果传入 `RunConfig(model_provider=...)`，则由该提供商选择传输方式，而不是使用全局默认值。
 
-#### 提供商或运行级配置 {#provider-or-run-level-setup}
+#### 提供商级或运行级配置 {#provider-or-run-level-setup}
 
 也可以按提供商或按运行配置 WebSocket 传输：
 
@@ -16360,7 +16381,7 @@ result = await Runner.run(
 )
 ```
 
-通过 SDK 的OpenAI集成进行路由的提供商还接受可选的智能体注册配置。这是一个高级选项，适用于OpenAI配置需要提供商级注册元数据（例如框架 ID）的情况。
+通过 SDK 的 OpenAI 集成进行路由的提供商还接受可选的智能体注册配置。这是一个高级选项，适用于 OpenAI 配置需要提供商级注册元数据（例如 harness ID）的情况。
 
 ```python
 from agents import (
@@ -16386,14 +16407,14 @@ result = await Runner.run(
 
 #### 使用 `MultiProvider` 的高级路由 {#advanced-routing-with-multiprovider}
 
-如果需要基于前缀的模型路由，例如在一次运行中混用 `openai/...` 和 `any-llm/...` 模型名称，请使用 [`MultiProvider`][agents.MultiProvider]，并在其中设置 `openai_use_responses_websocket=True`。
+如果需要按前缀路由模型（例如在同一次运行中混用带 `openai/...` 和 `any-llm/...` 前缀的模型名称），请改用 [`MultiProvider`][agents.MultiProvider] 并在其中设置 `openai_use_responses_websocket=True`。
 
-`MultiProvider` 保留了两个历史默认行为：
+`MultiProvider` 保留了两项原有的默认行为：
 
--   `openai/...` 被视为OpenAI提供商的别名，因此 `openai/gpt-4.1` 会以模型 `gpt-4.1` 进行路由。
--   未知前缀会引发 `UserError`，而不是直接透传。
+- `openai/...` 被视为 OpenAI 提供商的别名，因此 `openai/gpt-6.2-sol` 会按模型 `gpt-6.2-sol` 进行路由。
+- 遇到未知前缀时会抛出 `UserError`，而不是将其原样传递。
 
-如果您将OpenAI提供商指向需要字面命名空间模型 ID 的 OpenAI 兼容端点，请显式启用透传行为。在启用 WebSocket 的配置中，也请在 `MultiProvider` 上保留 `openai_use_responses_websocket=True`：
+如果将 OpenAI 提供商指向一个要求按原样接收带命名空间的模型 ID 的 OpenAI 兼容端点，请显式启用透传。对于启用了 WebSocket 的配置，也请在 `MultiProvider` 上保留 `openai_use_responses_websocket=True`：
 
 ```python
 from agents import Agent, MultiProvider, RunConfig, Runner
@@ -16409,7 +16430,7 @@ provider = MultiProvider(
 agent = Agent(
     name="Assistant",
     instructions="Be concise.",
-    model="openai/gpt-4.1",
+    model="openai/gpt-6.2-sol",
 )
 
 result = await Runner.run(
@@ -16419,31 +16440,31 @@ result = await Runner.run(
 )
 ```
 
-当后端需要字面量 `openai/...` 字符串时，使用 `openai_prefix_mode="model_id"`。当后端需要其他命名空间模型 ID（例如 `openrouter/openai/gpt-4.1-mini`）时，使用 `unknown_prefix_mode="model_id"`。这些选项也可用于 WebSocket 传输之外的 `MultiProvider`；此代码示例保持启用 WebSocket，因为它是本节所述传输配置的一部分。[`responses_websocket_session()`][agents.responses_websocket_session] 也提供相同选项。
+如果后端要求接收原样的 `openai/...` 字符串，请使用 `openai_prefix_mode="model_id"`。如果后端要求接收 `openrouter/openai/gpt-6.2-sol` 等其他带命名空间的模型 ID，请使用 `unknown_prefix_mode="model_id"`。不使用 WebSocket 传输时，这些选项也适用于 `MultiProvider`；本例保留 WebSocket，因为它是本节所述传输配置的一部分。这些选项也可在 [`responses_websocket_session()`][agents.responses_websocket_session] 上使用。
 
-如果通过 `MultiProvider` 路由时需要相同的提供商级注册元数据，请传入 `openai_agent_registration=OpenAIAgentRegistrationConfig(...)`，它会被转发给底层OpenAI提供商。
+如果通过 `MultiProvider` 路由时也需要相同的提供商级注册元数据，请传入 `openai_agent_registration=OpenAIAgentRegistrationConfig(...)`，它会被转发给底层的 OpenAI 提供商。
 
-如果使用自定义 OpenAI 兼容端点或代理，WebSocket 传输还需要兼容的 WebSocket `/responses` 端点。在这些配置中，您可能需要显式设置 `websocket_base_url`。
+如果使用自定义的 OpenAI 兼容端点或代理，WebSocket 传输还需要兼容的 WebSocket `/responses` 端点。在这些配置中，可能需要显式设置 `websocket_base_url`。
 
 #### 注意事项 {#notes}
 
--   这是通过 WebSocket 传输使用的 Responses API，而不是 [Realtime API](../realtime/guide.md)。它不适用于 Chat Completions。它仅适用于支持 Responses WebSocket `/responses` 端点的非OpenAI提供商。
--   如果您的环境中尚未提供 `websockets` 软件包，请安装它。
--   启用 WebSocket 传输后，可以直接使用 [`Runner.run_streamed()`][agents.run.Runner.run_streamed]。对于希望跨轮次以及嵌套的 Agents-as-tools 调用复用同一 WebSocket 连接的多轮工作流，建议使用 [`responses_websocket_session()`][agents.responses_websocket_session] 辅助程序。请参阅[运行智能体](../running_agents.md)指南和 [`examples/basic/stream_ws.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/stream_ws.py)。
--   对于耗时较长的推理轮次或存在延迟峰值的网络，请使用 `responses_websocket_options` 自定义 WebSocket 保活行为。增大 `ping_timeout` 以容忍延迟的 pong 帧，或将 `ping_timeout=None` 设置为禁用心跳超时，同时保持启用 ping。如果可靠性比 WebSocket 延迟更重要，请优先使用 HTTP/SSE 传输。
--   默认情况下，SDK 会禁用传入消息大小限制（`max_size=None`）。对于在代理之后运行或位于内存受限容器中的长期智能体进程，请设置 `responses_websocket_options={"max_size": 8 * 1024 * 1024}` 以限制每条消息的内存使用量。
--   [Responses API WebSocket 服务](https://developers.openai.com/api/docs/guides/websocket-mode)在每个连接上一次处理一个响应，并将每个连接限制为 60 分钟。达到该限制后，请打开新连接；需要并行运行时，请使用多个连接。
--   该服务只在连接本地内存中保留最近的响应。失败的 `4xx` 或 `5xx` 轮次会从该内存中逐出 `previous_response_id` 引用的响应。重新连接后，如果已存储的响应仍可用，仍可继续处理；但 `store=False` 和 ZDR 流程没有持久化后备方案。请使用 `previous_response_id=None` 启动新链并发送完整输入上下文，或者从本地管理的会话状态中重建该上下文。
+- 这里是通过 WebSocket 传输的 Responses API，而不是 [Realtime API](../realtime/guide.md)。它不适用于 Chat Completions。非 OpenAI 提供商只有在支持 Responses WebSocket `/responses` 端点时才能使用此传输方式。
+- 如果环境中尚未安装 `websockets` 软件包，请先安装。
+- 启用 WebSocket 传输后，可以直接使用 [`Runner.run_streamed()`][agents.run.Runner.run_streamed]。对于需要跨轮次（包括嵌套的智能体工具调用）复用同一 WebSocket 连接的多轮工作流，建议使用 [`responses_websocket_session()`][agents.responses_websocket_session] 辅助函数。请参阅[运行智能体](../running_agents.md)指南和 [`examples/basic/stream_ws.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/stream_ws.py)。
+- 对于推理时间较长的轮次或延迟可能突增的网络，可使用 `responses_websocket_options` 自定义 WebSocket 保活行为。增大 `ping_timeout` 可以容忍延迟到达的 pong 帧，或设置 `ping_timeout=None` 以禁用心跳超时，同时继续发送 ping。若可靠性比低延迟更重要，请优先使用 HTTP/SSE 传输。
+- SDK 默认禁用入站消息大小限制（`max_size=None`）。对于位于代理之后或运行在内存受限容器中的常驻智能体进程，可设置 `responses_websocket_options={"max_size": 8 * 1024 * 1024}` 以限制每条消息的内存用量。
+- [Responses API WebSocket 服务](https://developers.openai.com/api/docs/guides/websocket-mode)在每条连接上一次只处理一个响应，且每条连接最长持续 60 分钟。达到此限制后，请建立新连接；如需并行运行，请使用多条连接。
+- 服务仅在连接本地内存中保留最近一次响应。`4xx` 或 `5xx` 轮次失败时，`previous_response_id` 引用的响应会从该内存中移除。重新连接后，如果已存储的响应仍可用，就可以基于该响应继续；但 `store=False` 和零数据保留（ZDR）流程没有持久化的回退数据。请使用 `previous_response_id=None` 开启新的响应链，并发送完整的输入上下文，或从本地管理的会话状态重建上下文。
 
 ### 托管多智能体（实验性） {#hosted-multi-agent-experimental}
 
-OpenAI Responses API 托管多智能体 Beta 版允许 GPT-5.6 根模型创建并协调服务器托管的子智能体。Agents SDK 可以继续使用其常规 `Runner`：托管编排在服务端进行，而开发者定义的函数工具在您的应用程序中执行。
+OpenAI Responses API 的托管多智能体 Beta 功能允许 GPT-5.6 根模型创建和协调由服务端托管的子智能体。Agents SDK 可继续使用常规的 `Runner`：托管编排在服务端进行，而开发者定义的函数工具在应用中执行。
 
-此集成属于实验性功能，并使用 Responses WebSocket 传输，以便通过 `response.inject` 将本地函数输出返回给活跃的托管智能体。它要求使用 `openai[realtime]` 2.45.0 或更高版本，并且该版本须公开 `client.beta.responses.connect`。接口和 Beta 项目架构可能会在正式发布前发生变化。
+此集成是一项实验性功能，使用 Responses WebSocket 传输，以便通过 `response.inject` 将本地函数的输出返回给正在运行的托管智能体。它要求安装 2.45.0 或更高版本且提供 `client.beta.responses.connect` 的 `openai[realtime]` 构建版本。其接口和 Beta 版数据项架构可能在正式发布前发生变化。
 
 #### 模型配置 {#configure-the-model}
 
-从实验性模块导入模型，并将其分配给 SDK `Agent`：
+从实验性模块导入该模型，并将其分配给 SDK 的 `Agent`：
 
 ```python
 from agents import Agent
@@ -16456,13 +16477,13 @@ agent = Agent(
 )
 ```
 
-构造 `OpenAIHostedMultiAgentModel` 会启用 `multi_agent.enabled` 并发送 `OpenAI-Beta: responses_multi_agent=v1` WebSocket 标头。除非提供 `openai_client`，否则模型会使用默认OpenAI客户端。如果省略 `max_concurrent_subagents`，则使用服务默认值。
+构造 `OpenAIHostedMultiAgentModel` 时会启用 `multi_agent.enabled`，并发送 `OpenAI-Beta: responses_multi_agent=v1` WebSocket 请求头。除非提供 `openai_client`，否则该模型会使用默认的 OpenAI 客户端。如果省略 `max_concurrent_subagents`，则使用服务端默认值。
 
 #### 本地函数工具 {#local-function-tools}
 
-所有托管智能体共享为请求配置的模型和工具。Responses API 决定由哪个托管智能体调用函数。常规 SDK Runner 会在本地执行函数，并将具有相同调用 ID 的 `function_call_output` 注入活跃的 WebSocket 响应，从而允许服务恢复原始托管调用方。函数执行仍会经过 Runner 的常规安全防护措施、钩子和失败转换。不支持 SDK 工具审批中断：请求发送前，会拒绝任何 `needs_approval` 设置不为 `False` 的函数工具。
+所有托管智能体共用为该请求配置的模型和工具。Responses API 决定由哪个托管智能体调用函数。SDK 的常规 Runner 会在本地执行函数，并将带有相同调用 ID 的 `function_call_output` 注入正在处理的 WebSocket 响应中，让服务恢复最初发起调用的托管智能体。函数执行仍会经过 Runner 常规的安全防护措施、钩子和失败转换流程。不支持因 SDK 工具审批而中断运行：如果任何函数工具的 `needs_approval` 设置不是 `False`，SDK 会在发送请求前拒绝使用该工具。
 
-当工具需要感知调用方的日志记录或授权时，请使用 `get_hosted_agent_metadata()`：
+如果工具需要根据调用方记录日志或进行授权，请使用 `get_hosted_agent_metadata()`：
 
 ```python
 from typing import Any
@@ -16480,50 +16501,50 @@ def lookup_document(ctx: ToolContext[Any], section: str) -> str:
     return f"Contents for {section}"
 ```
 
-托管智能体名称是观测元数据，而不是本地路由机制。请使用 SDK 提供的调用 ID 路由输出。对于具有副作用的工具，请将该调用 ID 用作幂等键，并在工具执行之前或期间通过应用程序代码强制执行所有必要授权；不要对该模型使用 `needs_approval`。工具参数和输出会跨越 Responses API 边界。
+托管智能体的名称是用于观测的元数据，不是本地路由机制。请使用 SDK 提供的调用 ID 路由输出。对于会产生副作用的工具，请将该调用 ID 用作幂等键，并在执行工具之前或期间，在应用代码中实施必要的授权检查；请勿将 `needs_approval` 与此模型搭配使用。工具参数和输出会跨越 Responses API 边界。
 
-#### 输出和流式传输行为 {#output-and-streaming-behavior}
+#### 输出与流式传输行为 {#output-and-streaming-behavior}
 
-只有归属于 `/root` 且阶段为 `final_answer` 的消息才会成为常规最终消息。实验性适配器会从高级 `RunResult` 中过滤掉子智能体消息和托管编排记录；SDK 绝不会将这些记录作为本地函数执行。
+只有归属于 `/root` 且阶段为 `final_answer` 的消息才会成为常规的最终消息。实验性适配器会从高层 `RunResult` 中滤除子智能体消息和托管编排记录；SDK 不会将这些记录作为本地函数执行。
 
-原始流式传输仍会公开 Beta Responses 事件，包括托管输出项目和 `response.inject.created` 确认。函数调用就绪时，适配器会将一个活跃的提供商响应拆分为 SDK 可见的逻辑模型轮次；Runner 生成输出后，再恢复同一个提供商响应。将 `get_hosted_agent_metadata()` 与原始托管项目或 `ToolContext` 配合使用，可识别该项目或工具调用归属的托管智能体。
+原始流式传输仍会公开 Beta 版 Responses 事件，包括托管输出项和 `response.inject.created` 确认事件。每当有函数调用就绪时，适配器便将同一个正在进行的提供商响应拆分为 SDK 可见的逻辑模型轮次，并在 Runner 产生输出后恢复该响应。对原始托管项或 `ToolContext` 使用 `get_hosted_agent_metadata()`，可识别该项或工具调用归属的托管智能体。
 
 #### 与 SDK 编排的关系 {#relationship-to-sdk-orchestration}
 
-托管多智能体与 SDK 任务转移及 Agents-as-tools 相互独立：
+托管多智能体独立于 SDK 的任务转移和 Agents-as-tools：
 
--   托管多智能体在OpenAI服务上创建子智能体。您的应用程序不会创建或调度这些子智能体。
--   SDK 任务转移会更改活跃的本地 SDK `Agent`。使用此实验性模型时会拒绝任务转移，因为每个托管智能体都会收到相同的任务转移工具，从而导致所有权冲突。
--   Agents-as-tools 仍然可用，但使用它们会创建嵌套的客户端和服务器端编排。请审慎评估额外的延迟、成本和工具暴露。
+- 托管多智能体在 OpenAI 服务上创建子智能体。应用无需创建或调度这些子智能体。
+- SDK 的任务转移会更改当前活跃的本地 SDK `Agent`。使用此实验性模型时，任务转移会被拒绝，因为每个托管智能体都会收到相同的任务转移工具，导致控制权冲突。
+- Agents-as-tools 仍然可用，但使用它们会形成客户端和服务端的嵌套编排。请仔细评估由此增加的延迟、成本和工具暴露范围。
 
 #### 当前限制 {#current-limitations}
 
-实验性模型会拒绝 `reasoning.summary`、`max_tool_calls`，以及调用方提供的 `multi_agent` 或 `betas` 覆盖项。Beta 版不支持 Responses `/compact` 端点，但可以使用显式的 `context_management.compact_threshold`，因为服务会自动独立压缩每个托管智能体的上下文。
+实验性模型会拒绝 `reasoning.summary`、`max_tool_calls`，以及调用方提供的 `multi_agent` 或 `betas` 覆盖设置。Beta 版不支持 Responses 的 `/compact` 端点。不过，由于服务会自动对每个托管智能体的上下文单独进行压缩，因此可以显式使用 `context_management.compact_threshold`。
 
-一个 `OpenAIHostedMultiAgentModel` 实例一次最多拥有一个活跃的托管响应。如果在等待本地函数输出期间放弃运行，请调用 `await model.close()` 释放其 WebSocket。目前不支持在不同进程或事件循环中恢复正在进行的托管响应。
+一个 `OpenAIHostedMultiAgentModel` 实例同时最多只能持有一个正在进行的托管响应。如果运行在等待本地函数输出时被放弃，请调用 `await model.close()` 释放其 WebSocket。目前不支持在其他进程或事件循环中恢复尚未完成的托管响应。
 
-有关底层 Responses API Beta 行为，请参阅 [OpenAI 多智能体指南](https://developers.openai.com/api/docs/guides/tools-multi-agent)。有关非流式和流式 SDK 用法，请参阅 [`examples/agent_patterns/hosted_multi_agent_beta.py`](https://github.com/openai/openai-agents-python/tree/main/examples/agent_patterns/hosted_multi_agent_beta.py)。
+有关底层 Responses API 的 Beta 版行为，请参阅 [OpenAI 多智能体指南](https://developers.openai.com/api/docs/guides/tools-multi-agent)。有关 SDK 的非流式和流式用法，请参阅 [`examples/agent_patterns/hosted_multi_agent_beta.py`](https://github.com/openai/openai-agents-python/tree/main/examples/agent_patterns/hosted_multi_agent_beta.py)。
 
-## 非OpenAI模型 {#non-openai-models}
+## 非 OpenAI 模型 {#non-openai-models}
 
-如果需要非OpenAI提供商，请从 SDK 的内置提供商集成点开始。在许多配置中，无需添加第三方适配器即可满足需求。每种模式的代码示例位于 [examples/model_providers](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/)。
+如果需要使用非 OpenAI 提供商，请从 SDK 内置的提供商集成接口入手。在许多配置中，无需添加第三方适配器。每种集成方式的代码示例都可在 [examples/model_providers](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/) 中找到。
 
-### 非OpenAI提供商集成方式 {#ways-to-integrate-non-openai-providers}
+### 非 OpenAI 提供商的集成方式 {#ways-to-integrate-non-openai-providers}
 
-| 方法 | 适用场景 | 作用域 |
+| 方式 | 适用场景 | 作用范围 |
 | --- | --- | --- |
-| [`set_default_openai_client`][agents.set_default_openai_client] | 一个 OpenAI 兼容端点应作为大多数或所有智能体的默认端点 | 全局默认 |
-| [`ModelProvider`][agents.models.interface.ModelProvider] | 一个自定义提供商应应用于单次运行 | 按运行 |
-| [`Agent.model`][agents.agent.Agent.model] | 不同智能体需要不同提供商或具体模型对象 | 按智能体 |
-| 第三方适配器 | 由于内置路径无法提供所需功能，您需要适配器提供提供商覆盖或路由 | 请参阅[第三方适配器](#third-party-adapters) |
+| [`set_default_openai_client`][agents.set_default_openai_client] | 将同一个 OpenAI 兼容端点用作大多数或所有智能体的默认端点 | 全局默认 |
+| [`ModelProvider`][agents.models.interface.ModelProvider] | 将一个自定义提供商用于单次运行 | 按运行 |
+| [`Agent.model`][agents.agent.Agent.model] | 不同智能体需要使用不同的提供商或具体模型对象 | 按智能体 |
+| 第三方适配器 | 内置方式无法满足提供商覆盖范围或路由需求，需要通过适配器实现 | 参阅[第三方适配器](#third-party-adapters) |
 
-可以通过以下内置路径集成其他 LLM 提供商：
+可以通过以下内置方式集成其他 LLM 提供商：
 
-1. 如果希望在全局范围内使用 `AsyncOpenAI` 实例作为 LLM 客户端，[`set_default_openai_client`][agents.set_default_openai_client] 会很有用。它适用于 LLM 提供商拥有 OpenAI 兼容 API 端点，并且您可以设置 `base_url` 和 `api_key` 的情况。可配置的代码示例请参阅 [examples/model_providers/custom_example_global.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_global.py)。
-2. [`ModelProvider`][agents.models.interface.ModelProvider] 位于 `Runner.run` 级别。它允许您指定“为本次运行中的所有智能体使用自定义模型提供商”。可配置的代码示例请参阅 [examples/model_providers/custom_example_provider.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_provider.py)。
-3. [`Agent.model`][agents.agent.Agent.model] 允许您在特定 Agent 实例上指定模型。这样便可为不同智能体混合搭配不同提供商。可配置的代码示例请参阅 [examples/model_providers/custom_example_agent.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_agent.py)。
+1. 当需要在全局使用 `AsyncOpenAI` 的实例作为 LLM 客户端时，可以使用 [`set_default_openai_client`][agents.set_default_openai_client]。这适用于 LLM 提供商具有 OpenAI 兼容 API 端点的情况，此时可以设置 `base_url` 和 `api_key`。有关可配置的代码示例，请参阅 [examples/model_providers/custom_example_global.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_global.py)。
+2. [`ModelProvider`][agents.models.interface.ModelProvider] 在 `Runner.run` 层级生效，可为本次运行中的所有智能体使用同一个自定义模型提供商。有关可配置的代码示例，请参阅 [examples/model_providers/custom_example_provider.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_provider.py)。
+3. [`Agent.model`][agents.agent.Agent.model] 可在特定的 Agent 实例上指定模型，以便为不同智能体搭配不同的提供商。有关可配置的代码示例，请参阅 [examples/model_providers/custom_example_agent.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_agent.py)。
 
-如果您没有 `platform.openai.com` 的 API 密钥，建议通过 `set_tracing_disabled()` 禁用追踪，或设置[其他追踪处理器](../tracing.md)。
+如果没有来自 `platform.openai.com` 的 API 密钥，建议通过 `set_tracing_disabled()` 禁用追踪，或配置[其他追踪处理器](../tracing.md)。
 
 ``` python
 from agents import Agent, AsyncOpenAI, OpenAIChatCompletionsModel, set_tracing_disabled
@@ -16538,19 +16559,19 @@ agent = Agent(name="Helping Agent", instructions="You are a Helping Agent", mode
 
 !!! note
 
-    在这些代码示例中，我们使用 Chat Completions API/模型，因为许多 LLM 提供商仍不支持 Responses API。如果您的 LLM 提供商支持 Responses API，我们建议使用 Responses。
+    这些代码示例使用 Chat Completions API 和模型，因为许多 LLM 提供商仍不支持 Responses API。如果你的 LLM 提供商支持 Responses，则建议使用 Responses。
 
-## 在一个工作流中混用模型 {#mixing-models-in-one-workflow}
+## 同一工作流中的模型混用 {#mixing-models-in-one-workflow}
 
-在单个工作流中，您可能希望为每个智能体使用不同的模型。例如，可以使用更小、更快的模型进行分流，同时使用更大、能力更强的模型处理复杂任务。配置 [`Agent`][agents.Agent] 时，可以通过以下任一方式选择特定模型：
+在同一个工作流中，可能需要为各个智能体使用不同的模型。例如，可以使用更小、更快的模型进行初步分流，并使用能力更强的大模型处理复杂任务。配置 [`Agent`][agents.Agent] 时，可以通过以下任一方式选择特定模型：
 
 1. 传入模型名称。
-2. 传入任意模型名称以及可将该名称映射到 Model 实例的 [`ModelProvider`][agents.models.interface.ModelProvider]。
-3. 直接提供 [`Model`][agents.models.interface.Model] 实现。
+2. 传入任意模型名称，以及能够将该名称映射到 Model 实例的 [`ModelProvider`][agents.models.interface.ModelProvider]。
+3. 直接提供 [`Model`][agents.models.interface.Model] 的实现。
 
 !!! note
 
-    虽然我们的 SDK 同时支持 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 和 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 形式，但我们建议每个工作流仅使用一种模型形式，因为这两种形式支持的功能和工具集合不同。如果工作流需要混用模型形式，请确保您使用的所有功能都同时可用于两者。
+    SDK 同时支持 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 和 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 两种模型形态，但由于二者支持的功能和工具不同，建议每个工作流只使用一种模型形态。如果工作流必须混用两种形态，请确保两者均支持所用的全部功能。
 
 ```python
 import asyncio
@@ -16567,7 +16588,7 @@ english_agent = Agent(
     name="English agent",
     instructions="You only speak English",
     model=OpenAIChatCompletionsModel(  # (2)!
-        model="gpt-5-nano", openai_client=AsyncOpenAI()
+        model="gpt-6.2-sol", openai_client=AsyncOpenAI()
     ),
 )
 
@@ -16575,7 +16596,7 @@ triage_agent = Agent(
     name="Triage agent",
     instructions="Handoff to the appropriate agent based on the language of the request.",
     handoffs=[spanish_agent, english_agent],
-    model="gpt-6.2-sol",
+    model="gpt-6-luna",
 )
 
 
@@ -16588,47 +16609,50 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-1.  直接设置OpenAI模型的名称。
-2.  提供 [`Model`][agents.models.interface.Model] 实现。
+1. 直接设置 OpenAI 模型的名称。
+2. 提供 [`Model`][agents.models.interface.Model] 的实现。
 
-如果希望进一步配置智能体使用的模型，可以传入 [`ModelSettings`][agents.model_settings.ModelSettings]，它提供 temperature 等可选模型配置参数。
+如需进一步配置智能体使用的模型，可以传入 [`ModelSettings`][agents.model_settings.ModelSettings]，以设置 temperature 等可选模型参数。
+
+使用 `gpt-6-luna` 时，请将推理强度设为 `"none"`，以便使用自定义的 temperature。
 
 ```python
+from openai.types.shared import Reasoning
 from agents import Agent, ModelSettings
 
 english_agent = Agent(
     name="English agent",
     instructions="You only speak English",
-    model="gpt-4.1",
-    model_settings=ModelSettings(temperature=0.1),
+    model="gpt-6-luna",
+    model_settings=ModelSettings(temperature=0.1, reasoning=Reasoning(effort="none")),
 )
 ```
 
-## 高级 OpenAI Responses 设置 {#advanced-openai-responses-settings}
+## OpenAI Responses 高级设置 {#advanced-openai-responses-settings}
 
-使用 OpenAI Responses 路径并需要更多控制时，请从 `ModelSettings` 开始。
+如果在 OpenAI Responses 路径上需要更细粒度的控制，请从 `ModelSettings` 入手。
 
-### 常用高级 `ModelSettings` 选项 {#common-advanced-modelsettings-options}
+### 常用的高级 `ModelSettings` 选项 {#common-advanced-modelsettings-options}
 
-使用 OpenAI Responses API 时，多个请求字段已有对应的直接 `ModelSettings` 字段，因此无需为它们使用 `extra_args`。
+使用 OpenAI Responses API 时，多个请求字段已在 `ModelSettings` 中提供对应的直接字段，因此无需为它们使用 `extra_args`。
 
-- `parallel_tool_calls`：允许或禁止同一轮次中的多个工具调用。
-- `truncation`：设置 `"auto"`，让 Responses API 在上下文即将溢出时丢弃最早的对话项目，而不是使请求失败。
-- `store`：控制是否在服务器端存储生成的响应以供稍后检索。这对于依赖响应 ID 的后续工作流以及当 `store=False` 时可能需要回退到本地输入的会话压缩流程十分重要。
-- `context_management`：配置服务器端上下文处理，例如使用 `compact_threshold` 进行 Responses 压缩。
-- `prompt_cache_retention`：为较早的模型系列配置延长保留，例如
+- `parallel_tool_calls`：允许或禁止在同一轮中进行多次工具调用。
+- `truncation`：设为 `"auto"`，可让 Responses API 在上下文即将超出限制时丢弃最早的对话项，而不是报错。
+- `store`：控制是否在服务端存储生成的响应，以供后续检索。这会影响依赖响应 ID 的后续工作流，以及在 `store=False` 时可能需要回退到本地输入的会话压缩流程。
+- `context_management`：配置服务端上下文处理方式，例如使用 `compact_threshold` 的 Responses 压缩。
+- `prompt_cache_retention`：为较早的模型系列配置延长的保留期限，例如
   使用 `"24h"`。
-- `prompt_cache_options`：选择隐式或显式提示词缓存，并为 GPT-5.6 配置 `"30m"` 缓存 TTL。
-- `response_include`：请求更丰富的响应载荷，例如 `web_search_call.action.sources`、`file_search_call.results` 或 `reasoning.encrypted_content`。
-- `top_logprobs`：请求输出文本中概率最高的 token 的 logprobs。SDK 还会自动添加 `message.output_text.logprobs`。
-- `retry`：选择启用由 Runner 管理的模型调用重试设置。请参阅 [Runner 管理的重试](#runner-managed-retries)。
+- `prompt_cache_options`：选择隐式或显式提示词缓存。在 GPT-5.6 及后续支持显式缓存的模型中，可以将缓存的生存时间（TTL）设为 `"30m"`。
+- `response_include`：请求包含更多数据的响应载荷，例如 `web_search_call.action.sources`、`file_search_call.results` 或 `reasoning.encrypted_content`。
+- `top_logprobs`：如需获取概率最高的词元的对数概率，请选择支持关闭推理的模型，并设置 `reasoning={"effort": "none"}`。SDK 还会自动添加 `message.output_text.logprobs`。
+- `retry`：选择启用由 Runner 管理的模型调用重试设置。请参阅[由 Runner 管理的重试](#runner-managed-retries)。
 
 ```python
 from agents import Agent, ModelSettings
 
 research_agent = Agent(
     name="Research agent",
-    model="gpt-5.6-sol",
+    model="gpt-6.1-terra",
     model_settings=ModelSettings(
         parallel_tool_calls=False,
         truncation="auto",
@@ -16636,12 +16660,13 @@ research_agent = Agent(
         context_management=[{"type": "compaction", "compact_threshold": 200000}],
         prompt_cache_options={"mode": "explicit", "ttl": "30m"},
         response_include=["web_search_call.action.sources"],
+        reasoning={"effort": "none"},
         top_logprobs=5,
     ),
 )
 ```
 
-使用显式提示词缓存时，请在可复用前缀结束的内容部分添加断点。同一个 `ModelSettings.prompt_cache_options` 字段会透传到 Responses 和 Chat Completions 请求，Chat Completions 转换器会保留文本、图像、音频和文件内容部分中的断点。
+使用显式提示词缓存时，请在可复用前缀的最后一个内容部分添加断点。Responses 和 Chat Completions 请求都会透传同一个 `ModelSettings.prompt_cache_options` 字段，且 Chat Completions 转换器会保留文本、图像、音频和文件内容部分中的断点。
 
 ```python
 from agents import Runner
@@ -16667,35 +16692,42 @@ result = await Runner.run(
 )
 ```
 
-对于使用旧版保留控制的较早模型系列，`prompt_cache_retention` 仍然可用。不要同时使用直接的 `ModelSettings` 字段和 `extra_args` 中的同名键。
+对于使用旧版保留控制的早期模型系列，仍可使用 `prompt_cache_retention`。
+不要在 `ModelSettings` 中直接设置某个字段，同时又在 `extra_args` 中提供同名键。
 
-设置 `store=False` 后，Responses API 不会保留该响应以供稍后在服务器端检索。这对于无状态或零数据保留式流程很有用，但也意味着原本会复用响应 ID 的功能必须改用本地管理的状态。例如，当最后一个响应未存储时，[`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession] 会将其默认的 `"auto"` 压缩路径切换为基于输入的压缩。请参阅[会话指南](../sessions/index.md#openai-responses-compaction-sessions)。
+设置 `store=False` 后，Responses API 不会保留该响应供后续在服务端检索。这适用于无状态或类似零数据保留的流程，但原本会复用响应 ID 的功能必须改用本地管理的状态。例如，如果上一个响应未被存储，[`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession] 会将其默认的 `"auto"` 压缩路径切换为基于输入的压缩。请参阅[会话指南](../sessions/index.md#openai-responses-compaction-sessions)。
 
-服务器端压缩不同于 [`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession]。`context_management=[{"type": "compaction", "compact_threshold": ...}]` 随每个 Responses API 请求发送，当渲染后的上下文超过阈值时，API 可以在响应中发出压缩项目。`OpenAIResponsesCompactionSession` 会在轮次之间调用独立的 `responses.compact` 端点，并重写本地会话历史记录。
+服务端压缩不同于 [`OpenAIResponsesCompactionSession`][agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession]。每个 Responses API 请求都会发送 `context_management=[{"type": "compaction", "compact_threshold": ...}]`，当实际构建的上下文超过阈值时，API 可以在响应中返回压缩项。`OpenAIResponsesCompactionSession` 则在轮次之间调用独立的 `responses.compact` 端点，并重写本地会话历史记录。
 
-### `extra_args` 的传递 {#passing-extra_args}
+### `extra_args` 的传入方式 {#passing-extra_args}
 
-当您需要 SDK 尚未直接在顶层公开的提供商专属或较新的请求字段时，请使用 `extra_args`。
+如果需要使用提供商专有或较新的请求字段，而 SDK 尚未在顶层直接提供这些字段，请使用 `extra_args`。
 
-使用OpenAI模型时，`extra_args` 可以将可选参数传递给 Responses API 和 Chat Completions API，例如 `user` 和 `service_tier`。对于受支持的模型，请设置 `extra_args={"service_tier": "fast"}` 以使用[快速模式](https://developers.openai.com/api/docs/guides/fast-mode)；`"priority"` 仍与其等效。不要同时通过直接的 `ModelSettings` 字段设置同一个请求字段。
+使用 OpenAI 模型时，`extra_args` 可以向 Responses API 和 Chat Completions API 传递可选参数（例如 `user` 和 `service_tier`）。对于支持的模型，可设置 `extra_args={"service_tier": "fast"}` 以使用[快速模式](https://developers.openai.com/api/docs/guides/fast-mode)；`"priority"` 仍然具有相同效果。请勿再通过 `ModelSettings` 的直接字段设置同一个请求字段。
 
 ```python
+from openai.types.shared import Reasoning
 from agents import Agent, ModelSettings
 
 english_agent = Agent(
     name="English agent",
     instructions="You only speak English",
-    model="gpt-4.1",
+    model="gpt-6-luna",
     model_settings=ModelSettings(
         temperature=0.1,
+        reasoning=Reasoning(effort="none"),
         extra_args={"service_tier": "flex", "user": "user_12345"},
     ),
 )
 ```
 
+如需使用[后台模式](https://developers.openai.com/api/docs/guides/background)，请直接调用 Responses API。`OpenAIResponsesModel` 会转发 `extra_args={"background": True}`，但 `Runner.run()` 不会轮询请求是否完成。如果 API 返回 `queued` 或 `in_progress`，运行可能在请求仍在处理时返回空的 `final_output`。
+
+如果已启动后台响应，且运行返回了 [`result.last_response_id`][agents.result.RunResultBase.last_response_id]，请在提交新请求前检查响应状态。使用同一个 `AsyncOpenAI` 客户端调用 `await client.responses.retrieve(result.last_response_id)`。检索响应不会恢复智能体运行。
+
 ## 模型调用超时 {#model-call-timeouts}
 
-将 [`ModelSettings.timeout`][agents.model_settings.ModelSettings.timeout] 设置为正数秒值，可限制每次模型调用尝试的时长。该超时适用于流式和非流式调用，并涵盖完整的单次尝试，包括等待传输。它不会限制完整的智能体运行、函数工具执行或重试退避。
+将 [`ModelSettings.timeout`][agents.model_settings.ModelSettings.timeout] 设为正数（单位为秒），可限制每次模型调用尝试的时长。该超时适用于流式和非流式调用，并覆盖整个尝试过程，包括传输等待时间。它不限制整个智能体运行、函数工具执行或重试退避的时长。
 
 ```python
 from agents import Agent, ModelSettings
@@ -16706,13 +16738,17 @@ agent = Agent(
 )
 ```
 
-如果某次尝试超出限制，SDK 会取消该尝试，等待其清理完成，然后引发 [`ModelTimeoutError`][agents.exceptions.ModelTimeoutError]。启用 Runner 管理的重试后，SDK 会将超时失败传递给重试策略，并将 `context.normalized.is_timeout` 设置为 `True`；例如，`retry_policies.network_error()` 会匹配该分类。每次允许的重试都会获得新的单次尝试超时。SDK 在重试前仍会应用常规的[重放安全规则](#safety-boundaries)。
+如果某次尝试超时，SDK 会取消该尝试，等待清理完毕后再抛出 [`ModelTimeoutError`][agents.exceptions.ModelTimeoutError]。启用由 Runner 管理的重试时，SDK 会将超时失败传给重试策略，并将 `context.normalized.is_timeout` 设为 `True`；例如，`retry_policies.network_error()` 能匹配这类失败。每次获准重试时，都会重新计算该次尝试的超时时限。SDK 在重试前仍会应用常规的[安全重放规则](#safety-boundaries)。
 
-## Runner 管理的重试 {#runner-managed-retries}
+## 由 Runner 管理的重试 {#runner-managed-retries}
 
-重试仅在运行时生效，并且需要选择启用。除非设置 `ModelSettings(retry=...)` 且重试策略选择重试，否则 SDK 不会重试常规模型请求。
+若要让 Runner 重试失败的模型调用，请在 `ModelSettings(retry=...)` 中设置策略。该策略仅在运行时生效。在[可以安全重试](#safety-boundaries)的情况下，Runner 可以重复该调用，而不必重新执行前几轮的工具。
 
-在 Responses WebSocket 传输中，`retry_policies.provider_suggested()` 会将响应前的过载帧和无代码的 `server_error` 帧识别为重试建议。这本身不会启用重试：您仍需设置 `ModelRetrySettings`，并且常规重放安全检查仍然适用。如果已经收到任何响应事件，SDK 不会重放请求。
+[OpenAI Python 客户端](https://github.com/openai/openai-python#retries)默认也会重试某些 HTTP 请求，包括因速率限制而失败的请求（429）。首次尝试无状态模型调用时，客户端可能在 Runner 收到错误之前就进行重试。这些请求不计入 `ModelRetrySettings.max_retries`。
+
+若要让 Runner 独自管理这些错误的重试，请在传给模型的 `AsyncOpenAI` 或 `AsyncAzureOpenAI` 客户端上设置 `max_retries=0`。下面的代码示例使用 `retry_policies.retry_after()` 遵循服务端要求的等待时间；对于未指定等待时间的响应，则采用退避策略。
+
+在 Responses WebSocket 传输中，`retry_policies.provider_suggested()` 会把响应前收到的过载帧和不带错误码的 `server_error` 帧识别为重试建议。这本身不会启用重试：仍需设置 `ModelRetrySettings`，并且仍须通过常规的重放安全检查。如果已经收到任何响应事件，SDK 不会重放请求。
 
 ```python
 from agents import Agent, ModelRetrySettings, ModelSettings, retry_policies
@@ -16746,86 +16782,86 @@ agent = Agent(
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `max_retries` | `int | None` | 初始请求后允许的重试次数。 |
-| `backoff` | `ModelRetryBackoffSettings | dict | None` | 策略重试但未返回显式延迟时使用的默认延迟策略。`backoff.max_delay` 仅限制计算得出的退避延迟，不限制策略返回的显式延迟或 retry-after 提示。 |
-| `policy` | `RetryPolicy | None` | 决定是否重试的回调。此字段仅在运行时生效，不会被序列化。 |
+| `max_retries` | `int | None` | 初始请求之后允许的重试次数。 |
+| `backoff` | `ModelRetryBackoffSettings | dict | None` | 当策略允许重试但未返回明确的等待时间时，使用的默认延迟策略。`backoff.max_delay` 只限制计算得出的退避时间，不限制策略明确返回的等待时间或 retry-after 提示所指定的时间。 |
+| `policy` | `RetryPolicy | None` | 决定是否重试的回调。此字段仅在运行时使用，不会被序列化。 |
 
 </div>
 
 重试策略会收到一个 [`RetryPolicyContext`][agents.retry.RetryPolicyContext]，其中包含：
 
-- `attempt` 和 `max_retries`，以便您根据尝试次数作出决策。
-- `stream`，以便在流式和非流式行为之间进行分支。
-- `error`，用于原始检查。
-- `normalized` 事实，例如 `status_code`、`retry_after`、`error_code`、`is_network_error`、`is_timeout` 和 `is_abort`。
-- 当底层模型适配器可以提供重试指导时的 `provider_advice`。
-- `response_started`、`replay_safety` 和 `stateful_request`，作为策略运行前捕获的稳定重放安全事实。`replay_safety` 为 `"safe"`、`"unsafe"` 或 `"unknown"`；当请求使用 `previous_response_id` 或 `conversation_id` 时，`stateful_request` 为 true。
+- `attempt` 和 `max_retries`，便于根据尝试情况作出决定。
+- `stream`，便于对流式和非流式调用采用不同的处理方式。
+- `error`，便于检查原始信息。
+- `normalized` 下的事实信息，例如 `status_code`、`retry_after`、`error_code`、`is_network_error`、`is_timeout` 和 `is_abort`。
+- `provider_advice`，在底层模型适配器能提供重试建议时可用。
+- `response_started`、`replay_safety` 和 `stateful_request`，它们是在策略运行前获取的、不会变化的重放安全信息。`replay_safety` 的值为 `"safe"`、`"unsafe"` 或 `"unknown"`；当请求使用 `previous_response_id` 或 `conversation_id` 时，`stateful_request` 为真。
 
-策略可以返回：
+策略可以返回以下任一种结果：
 
-- `True` / `False`，用于简单的重试决策。
-- [`RetryDecision`][agents.retry.RetryDecision]，用于覆盖延迟、附加诊断原因，或显式批准范围严格限定的不安全重放。
+- `True` / `False`，用于简单决定是否重试。
+- [`RetryDecision`][agents.retry.RetryDecision]，用于覆盖等待时间、附加诊断原因，或显式批准范围严格限定的不安全重放。
 
-SDK 在 `retry_policies` 上导出了现成的辅助程序：
+SDK 在 `retry_policies` 上提供以下现成的辅助函数：
 
-| 辅助程序 | 行为 |
+| 辅助函数 | 行为 |
 | --- | --- |
-| `retry_policies.never()` | 始终不启用重试。 |
-| `retry_policies.provider_suggested()` | 在提供商提供重试建议时遵循该建议。 |
-| `retry_policies.network_error()` | 匹配暂时性传输和超时失败。 |
-| `retry_policies.http_status([...])` | 匹配选定的 HTTP 状态码。 |
-| `retry_policies.retry_after()` | 仅在存在 retry-after 提示时重试，并使用该延迟。此辅助程序将 retry-after 值视为显式策略延迟，因此 `backoff.max_delay` 不会限制它。 |
-| `retry_policies.any(...)` | 任意嵌套策略选择重试时进行重试。 |
-| `retry_policies.all(...)` | 仅当所有嵌套策略都选择重试时进行重试。 |
+| `retry_policies.never()` | 始终不重试。 |
+| `retry_policies.provider_suggested()` | 在有提供商重试建议时遵循该建议。 |
+| `retry_policies.network_error()` | 匹配暂时性的传输失败和超时失败。 |
+| `retry_policies.http_status([...])` | 匹配指定的 HTTP 状态码。 |
+| `retry_policies.retry_after()` | 仅在有 retry-after 提示时重试，并按提示等待。此辅助函数将 retry-after 值视为策略明确指定的等待时间，因此 `backoff.max_delay` 不会限制该值。 |
+| `retry_policies.any(...)` | 只要有任一嵌套策略同意，就进行重试。 |
+| `retry_policies.all(...)` | 只有所有嵌套策略都同意时才重试。 |
 
-组合策略时，`provider_suggested()` 是最安全的首选基础组件，因为当提供商能够区分否决和重放安全批准时，它会保留这些信息。
+组合策略时，`provider_suggested()` 是最安全的首选组件，因为当提供商能区分应禁止重放和可安全重放的情况时，它会保留提供商作出的否决或批准决定。
 
 ##### 安全边界 {#safety-boundaries}
 
-某些失败永远不会重试：
+以下某些失败绝不会触发重试：
 
 - 中止错误。
-- 流式运行已开始输出，且重放会导致不安全时。
-- 存在单独的本地副作用重放否决的请求，包括程序化工具调用请求，除非提供商已独立将重放标记为安全。
+- 流式运行已经开始输出，且重放会带来风险。
+- 受单独的本地副作用重放否决规则约束的请求，包括程序化工具调用请求，除非提供商已独立确认可安全重放。
 
-默认情况下，由提供商标记为不安全的失败也会被阻止。对于不存在单独本地副作用否决的非流式请求，应用程序可以返回 `RetryDecision(retry=True, approve_unsafe_replay=True)`，接受提供商端的重放风险。授予此批准前，请检查 `context.response_started`、`context.replay_safety` 和 `context.stateful_request`，并且仅在可以接受重复提供商端工作时授予批准。普通的 `RetryDecision(retry=True)` 永远不会绕过重放保护，而 `approve_unsafe_replay=True` 无法授权流式重试或本地副作用。
+如果提供商将失败标记为不安全，默认也不会重试。对于没有受到单独的本地副作用否决规则约束的非流式请求，应用可以返回 `RetryDecision(retry=True, approve_unsafe_replay=True)`，以接受提供商端的重放风险。作出此批准前，请检查 `context.response_started`、`context.replay_safety` 和 `context.stateful_request`，并且仅在可以接受提供商重复执行相关工作时才批准。普通的 `RetryDecision(retry=True)` 无法绕过重放保护，`approve_unsafe_replay=True` 也不能批准流式重试或批准重放会产生本地副作用的请求。
 
-当重放安全性未知时，使用 `previous_response_id` 或 `conversation_id` 的有状态后续请求会采用失败关闭策略。对于这些请求，仅使用 `network_error()` 或 `http_status([500])` 等非提供商谓词并不足够。请包含来自提供商的重放安全批准，通常通过 `retry_policies.provider_suggested()` 实现；或者按照上述方式显式批准提供商标记为不安全的非流式失败。
+使用 `previous_response_id` 或 `conversation_id` 的有状态后续请求，在无法判定重放是否安全时默认拒绝重试。对于此类请求，仅使用 `network_error()` 或 `http_status([500])` 等非提供商判定条件并不足够。请纳入提供商关于可安全重放的明确批准（通常通过 `retry_policies.provider_suggested()`），或者按照上文所述，对提供商标记为不安全的非流式失败作出明确批准。
 
 ##### Runner 与智能体的合并行为 {#runner-and-agent-merge-behavior}
 
-Runner 级与智能体级 `ModelSettings` 之间会深度合并 `retry`：
+`retry` 会在 Runner 级和智能体级的 `ModelSettings` 之间进行深度合并：
 
-- 智能体可以仅覆盖 `retry.max_retries`，并继续继承 Runner 的 `policy`。
-- 智能体可以仅覆盖 `retry.backoff` 的一部分，并保留 Runner 中同级的其他退避字段。
-- `policy` 仅在运行时生效，因此序列化后的 `ModelSettings` 会保留 `max_retries` 和 `backoff`，但省略回调本身。
+- 智能体可以只覆盖 `retry.max_retries`，并继续继承 Runner 的 `policy`。
+- 智能体可以只覆盖 `retry.backoff` 的部分字段，同时保留 Runner 中同级的其他退避字段。
+- `policy` 仅在运行时使用，因此序列化后的 `ModelSettings` 会保留 `max_retries` 和 `backoff`，但会省略回调本身。
 
-有关更完整的代码示例，请参阅 [`examples/basic/retry.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry.py) 和[基于适配器的重试代码示例](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry_litellm.py)。
+如需更完整的代码示例，请参阅 [`examples/basic/retry.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry.py) 和[使用适配器的重试示例](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry_litellm.py)。
 
-## 非OpenAI提供商故障排除 {#troubleshooting-non-openai-providers}
+## 非 OpenAI 提供商的故障排查 {#troubleshooting-non-openai-providers}
 
-### 追踪客户端错误 401 {#tracing-client-error-401}
+### 追踪客户端 401 错误 {#tracing-client-error-401}
 
-如果遇到与追踪相关的错误，是因为追踪数据会上传到OpenAI服务器，而您没有OpenAI API 密钥。可通过以下三种方式解决：
+如果遇到与追踪有关的错误，原因是追踪记录会上传到 OpenAI 服务器，而你没有 OpenAI API 密钥。可以通过以下三种方式解决：
 
 1. 完全禁用追踪：[`set_tracing_disabled(True)`][agents.set_tracing_disabled]。
-2. 为追踪设置OpenAI密钥：[`set_tracing_export_api_key(...)`][agents.set_tracing_export_api_key]。此 API 密钥仅用于上传追踪数据，并且必须来自 [platform.openai.com](https://platform.openai.com/)。
-3. 使用非OpenAI追踪处理器。请参阅[追踪文档](../tracing.md#custom-tracing-processors)。
+2. 为追踪设置 OpenAI 密钥：[`set_tracing_export_api_key(...)`][agents.set_tracing_export_api_key]。此 API 密钥仅用于上传追踪记录，且必须来自 [platform.openai.com](https://platform.openai.com/)。
+3. 使用非 OpenAI 的追踪处理器。请参阅[追踪文档](../tracing.md#custom-tracing-processors)。
 
 ### Responses API 支持 {#responses-api-support}
 
-SDK 默认使用 Responses API，但许多其他 LLM 提供商仍不支持它。因此，您可能会看到 404 或类似问题。可通过以下两种方式解决：
+SDK 默认使用 Responses API，但许多其他 LLM 提供商仍不支持该 API，因此可能遇到 404 或类似错误。可以通过以下两种方式解决：
 
-1. 调用 [`set_default_openai_api("chat_completions")`][agents.set_default_openai_api]。如果通过环境变量设置 `OPENAI_API_KEY` 和 `OPENAI_BASE_URL`，则此方法有效。
-2. 使用 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]。相关代码示例请参阅[此处](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/)。
+1. 调用 [`set_default_openai_api("chat_completions")`][agents.set_default_openai_api]。如果通过环境变量设置 `OPENAI_API_KEY` 和 `OPENAI_BASE_URL`，则可以采用此方式。
+2. 使用 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel]。请参阅[此处的代码示例](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/)。
 
 ### Chat Completions 兼容性选项 {#chat-completions-compatibility-options}
 
-启动 Chat Completions 运行时，请省略 `conversation_id` 和 `previous_response_id`，并保留 `auto_previous_response_id=False`。否则，Runner 可能发送没有匹配调用的工具结果。恢复时，这些默认值会保持 `RunState` 中保存的设置不变。
+启动 Chat Completions 运行时，请省略 `conversation_id` 和 `previous_response_id`，并保留 `auto_previous_response_id=False`。否则，Runner 可能会发送不带对应调用的工具结果。恢复运行时，这些默认值不会更改保存在 `RunState` 中的设置。
 
-若要[跨运行保留历史记录](../running_agents.md#choose-a-memory-strategy)，请使用会话，或将 `result.to_input_list()` 与下一条用户消息一起传入。如果您在 `call_model_input_filter` 中编辑数据，请在 Runner 每次包含较早项目时检查它们。
+要[跨运行保留历史记录](../running_agents.md#choose-a-memory-strategy)，请使用会话，或随下一条用户消息传入 `result.to_input_list()`。如果在 `call_model_input_filter` 中对数据做了脱敏，请在 Runner 每次纳入先前的条目时检查这些条目。
 
-当 OpenAI Chat Completions 适配器忽略显式对话 ID、响应 ID 或旧版 `prompt` 配置时，会发出警告。当它替换没有文本的工具结果时，也会发出警告。设置 `strict_feature_validation=True` 可在这些情况下引发错误。仅使用 `auto_previous_response_id=True` 时，新运行没有可供验证的响应 ID。
+当 OpenAI Chat Completions 适配器忽略显式指定的对话 ID、响应 ID 或旧版 `prompt` 配置时，会发出警告。替换不含文本的工具结果时，它也会发出警告。设置 `strict_feature_validation=True` 可以在这些情况下抛出错误。如果只设置 `auto_previous_response_id=True`，新启动的运行中没有可供验证的响应 ID。
 
 ```python
 from agents import Agent, OpenAIProvider, RunConfig, Runner
@@ -16845,13 +16881,13 @@ result = await Runner.run(
 
 如果使用 [`MultiProvider`][agents.MultiProvider]，请改为传入 `openai_strict_feature_validation=True`。
 
-OpenAI Chat Completions API 可以返回音频输出，但 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 当前不会将音频输出转换为 Agents SDK 运行项目。如果非流式消息或流式增量包含音频输出，适配器会引发 `AgentsException("Audio is not currently supported")`，而不是返回部分或空结果。对于由 SDK 管理的音频工作流，请使用 [Realtime 智能体](../realtime/guide.md)或[语音智能体](../voice/quickstart.md)。
+OpenAI Chat Completions API 可以返回音频输出，但 [`OpenAIChatCompletionsModel`][agents.models.openai_chatcompletions.OpenAIChatCompletionsModel] 目前不会将音频输出转换为 Agents SDK 的运行项。如果非流式消息或流式增量中包含音频输出，适配器会抛出 `AgentsException("Audio is not currently supported")`，而不是返回部分结果或空结果。对于由 SDK 管理的音频工作流，请使用[实时智能体](../realtime/guide.md)或[语音智能体](../voice/quickstart.md)。
 
-如果流式或非流式 Chat Completions 响应在生成助手文本、工具调用或拒绝之前以 `finish_reason="length"` 结束，适配器会引发 [`ModelBehaviorError`][agents.exceptions.ModelBehaviorError]。SDK 将此空结果视为 token 或推理预算耗尽，而不是内容策略拒绝，因此不会为其运行模型拒绝处理程序。
+如果流式或非流式 Chat Completions 响应在生成助手文本、工具调用或拒答之前就以 `finish_reason="length"` 结束，适配器会抛出 [`ModelBehaviorError`][agents.exceptions.ModelBehaviorError]。SDK 会将此类空结果视为 token 预算或推理预算耗尽，而不是因内容政策而拒答，因此不会执行模型拒答处理程序。
 
 某些提供商会返回 `finish_reason="content_filter:<reason>"`，但不包含文本、拒绝或工具调用。若要将这些响应识别为拒绝，请在 `OpenAIChatCompletionsModel` 上设置 `recognize_extended_content_filter=True`。这也会处理缺少消息的裸 `content_filter`，并适用于流式传输，包括缓冲流。默认情况下，适配器仅针对消息为空或流为空的裸 `content_filter` 合成拒绝。
 
-若要等到完整参数到达后再让 SDK 发出任何函数调用，请设置 `buffer_streamed_tool_calls=True`。随后，SDK 会在 Chat Completions 流结束时发出这些调用。
+若要让 SDK 等到参数完整后再发出函数调用，请设置 `buffer_streamed_tool_calls=True`。这样，SDK 会在 Chat Completions 流结束时发出这些调用。
 
 ```python
 from agents import OpenAIProvider
@@ -16864,13 +16900,13 @@ provider = OpenAIProvider(
 
 对于 [`MultiProvider`][agents.MultiProvider]，请使用 `openai_buffer_streamed_tool_calls=True`。
 
-SDK 使用每个工具调用的 `index` 将参数片段匹配到正确的调用。如果提供商省略索引，SDK 可能会合并来自不同调用的参数。启用缓冲后，它可以改为拒绝该响应。如果提供商在不进行流式传输的情况下返回完整调用，请对同一模型使用 `await Runner.run(agent, prompt)`。
+SDK 根据每个工具调用的 `index`，将参数片段与对应的调用匹配。如果提供商省略索引，SDK 可能会将不同调用的参数拼接在一起。启用缓冲后，SDK 可以改为拒绝此响应。如果提供商能以非流式方式返回完整的调用，请对同一模型使用 `await Runner.run(agent, prompt)`。
 
-### 后续轮次中缺失的工具结果 {#missing-tool-results-on-later-turns}
+### 后续轮次中的工具结果缺失 {#missing-tool-results-on-later-turns}
 
-如果 Chat Completions 请求省略了已保存的工具结果，请使用 `await session.get_items()` 比较 `function_call` 项目上的 `call_id` 值。当不同调用跨轮次共享同一 ID 时，Runner 可能会省略较早的结果，并在错误的用户消息下发送最新调用。
+如果 Chat Completions 请求遗漏了已保存的工具结果，请使用 `await session.get_items()` 对比 `function_call` 项上的 `call_id` 值。当不同轮次中的不同调用共用一个 ID 时，Runner 可能会遗漏早先的结果，并将最新的调用放在错误的用户消息下发送。
 
-提供商或网关应为对话中的每个新调用分配唯一 ID，并在重放同一调用时保留原始 ID。更新提供商或网关不会改变现有会话历史记录。
+提供商或网关应为对话中的每个新调用分配唯一 ID，并在重放同一调用时保留原有 ID。更新提供商或网关不会更改现有会话历史记录。
 
 ### structured outputs 支持 {#structured-outputs-support}
 
@@ -16882,47 +16918,47 @@ BadRequestError: Error code: 400 - {'error': {'message': "'response_format.type'
 
 ```
 
-这是某些模型提供商的不足：它们支持 JSON 输出，但不允许您指定输出使用的 `json_schema`。我们正在修复此问题，但建议依赖支持 JSON Schema 输出的提供商，否则应用程序通常会因格式错误的 JSON 而中断。
+这是部分模型提供商的限制：它们支持 JSON 输出，但不允许通过 `json_schema` 指定输出格式。我们正在着手解决这个问题，但建议选用支持 JSON Schema 输出的提供商，否则应用可能会因 JSON 格式错误而频繁出错。
 
-## 跨提供商混用模型 {#mixing-models-across-providers}
+## 跨提供商的模型混用 {#mixing-models-across-providers}
 
-您需要了解模型提供商之间的功能差异，否则可能会遇到错误。例如，OpenAI支持 structured outputs、多模态输入以及托管的文件检索和网络检索，但许多其他提供商不支持这些功能。请注意以下限制：
+请留意模型提供商之间的功能差异，否则可能会遇到错误。例如，OpenAI 支持 structured outputs、多模态输入，以及托管的文件检索和网络检索，但许多其他提供商并不支持这些功能。请注意以下限制：
 
--   不要向无法理解不受支持 `tools` 的提供商发送这些内容
--   调用纯文本模型前，请过滤掉多模态输入
--   请注意，不支持结构化 JSON 输出的提供商偶尔会生成无效 JSON。
+- 不要向无法识别 `tools` 的提供商发送此类不受支持的内容
+- 在调用仅支持文本的模型之前，滤除多模态输入
+- 部分不支持结构化 JSON 输出的提供商偶尔会返回无效的 JSON
 
 ## 第三方适配器 {#third-party-adapters}
 
-仅当 SDK 的内置提供商集成点不足以满足需求时，才应使用第三方适配器。如果此 SDK 仅使用OpenAI模型，请优先使用内置 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 路径，而不是 Any-LLM 或 LiteLLM。第三方适配器适用于需要将OpenAI模型与非OpenAI提供商组合使用，或需要只有适配器才能提供的提供商覆盖或路由的情况。适配器会在 SDK 与上游模型提供商之间增加一个兼容层，因此功能支持和请求语义可能因提供商而异。SDK 当前以尽力支持的 Beta 适配器集成形式包含 Any-LLM 和 LiteLLM。
+只有在 SDK 内置的提供商集成接口无法满足需求时，才需要使用第三方适配器。如果仅在此 SDK 中使用 OpenAI 模型，建议采用内置的 [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] 路径，而不是 Any-LLM 或 LiteLLM。第三方适配器适用于需要混用 OpenAI 模型和非 OpenAI 模型，或者需要适配器独有的提供商覆盖范围或路由能力的情况。适配器在 SDK 与上游模型提供商之间增加了一层兼容层，因此支持的功能和请求语义可能因提供商而异。SDK 目前提供 Any-LLM 和 LiteLLM 的 Beta 版适配器集成，按尽力而为的原则提供支持。
 
 ### Any-LLM {#any-llm}
 
-对于需要 Any-LLM 管理的提供商覆盖或路由的情况，以尽力支持的 Beta 形式提供 Any-LLM 支持。
+在需要由 Any-LLM 提供的模型提供商覆盖范围或路由能力时，可以使用此 Beta 版集成，支持按尽力而为的原则提供。
 
-根据上游提供商路径，Any-LLM 可能使用 Responses API、Chat Completions 兼容 API 或提供商专属兼容层。
+具体取决于上游提供商的接入方式，Any-LLM 可能使用 Responses API、与 Chat Completions 兼容的 API，或提供商专用的兼容层。
 
-如果需要 Any-LLM，请安装 `openai-agents[any-llm]`，然后从 [`examples/model_providers/any_llm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_auto.py) 或 [`examples/model_providers/any_llm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_provider.py) 开始。您可以将 `any-llm/...` 模型名称与 [`MultiProvider`][agents.MultiProvider] 配合使用、直接实例化 `AnyLLMModel`，或在运行作用域使用 `AnyLLMProvider`。如果需要显式固定模型接口，请在构造 `AnyLLMModel` 时传入 `api="responses"` 或 `api="chat_completions"`。
+如果需要 Any-LLM，请安装 `openai-agents[any-llm]`，然后参考 [`examples/model_providers/any_llm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_auto.py) 或 [`examples/model_providers/any_llm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_provider.py)。可以在 [`MultiProvider`][agents.MultiProvider] 中使用 `any-llm/...` 形式的模型名称，也可以直接实例化 `AnyLLMModel`，或在单次运行的作用范围内使用 `AnyLLMProvider`。如需明确指定模型使用的 API 接口，请在构造 `AnyLLMModel` 时传入 `api="responses"` 或 `api="chat_completions"`。
 
-在 Any-LLM Chat Completions 路径上，[`ModelSettings.extra_body`][agents.model_settings.ModelSettings.extra_body] 仍然是嵌套的 `extra_body` 参数。Agents SDK 不会将该映射合并到 Any-LLM 的顶层调用参数中，因此请将提供商专属请求体字段保留在 `extra_body` 映射内。
+在 Any-LLM 的 Chat Completions 路径上，[`ModelSettings.extra_body`][agents.model_settings.ModelSettings.extra_body] 仍以嵌套的 `extra_body` 参数传递。Agents SDK 不会将此映射合并到 Any-LLM 的顶层调用参数中，因此请将提供商专用的请求正文​​字段保留在 `extra_body` 映射内。
 
-Any-LLM 仍属于第三方适配器层，因此提供商依赖项和能力缺口由上游 Any-LLM 而不是 SDK 定义。当上游提供商返回用量指标时，这些指标会自动传播，但流式 Chat Completions 后端可能需要 `ModelSettings(include_usage=True)` 才会发出用量数据块。如果您依赖 structured outputs、工具调用、用量报告或 Responses 专属行为，请验证计划部署的确切提供商后端。
+Any-LLM 仍是第三方适配层，因此提供商依赖项和功能限制由上游决定，而不是由 SDK 决定。上游提供商返回用量指标时，这些指标会自动传递，但使用流式传输的 Chat Completions 后端可能需要设置 `ModelSettings(include_usage=True)` 才会发出包含用量数据的分块。如果依赖 structured outputs、工具调用、用量报告或 Responses 专属行为，请验证计划部署时所用的具体提供商后端。
 
 ### LiteLLM {#litellm}
 
-对于需要 LiteLLM 专属提供商覆盖或路由的情况，以尽力支持的 Beta 形式提供 LiteLLM 支持。
+在需要 LiteLLM 特有的提供商覆盖范围或路由能力时，可以使用此 Beta 版集成，支持按尽力而为的原则提供。
 
-如果需要 LiteLLM，请安装 `openai-agents[litellm]`，然后从 [`examples/model_providers/litellm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_auto.py) 或 [`examples/model_providers/litellm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_provider.py) 开始。您可以使用 `litellm/...` 模型名称，也可以直接实例化 [`LitellmModel`][agents.extensions.models.litellm_model.LitellmModel]。
+如果需要 LiteLLM，请安装 `openai-agents[litellm]`，然后参考 [`examples/model_providers/litellm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_auto.py) 或 [`examples/model_providers/litellm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_provider.py)。可以使用 `litellm/...` 形式的模型名称，或直接实例化 [`LitellmModel`][agents.extensions.models.litellm_model.LitellmModel]。
 
-通过 LiteLLM 适配器访问的某些提供商默认不会填充 SDK 用量指标。如果需要用量报告，请传入 `ModelSettings(include_usage=True)`；如果您依赖 structured outputs、工具调用、用量报告或适配器专属路由行为，请验证计划部署的确切提供商后端。
+通过 LiteLLM 适配器访问时，部分提供商默认不会填充 SDK 的用量指标。如果需要用量报告，请传入 `ModelSettings(include_usage=True)`；如果依赖 structured outputs、工具调用、用量报告或适配器特有的路由行为，请验证计划部署时所用的具体提供商后端。
 
-如果 LiteLLM 针对响应对象发出 Pydantic 序列化程序警告，可以在导入 LiteLLM 适配器前选择启用 SDK 的兼容性补丁：
+如果 LiteLLM 针对响应对象发出 Pydantic 序列化器警告，可以在导入 LiteLLM 适配器前选择启用 SDK 的兼容性补丁：
 
 ```bash
 export OPENAI_AGENTS_ENABLE_LITELLM_SERIALIZER_PATCH=true
 ```
 
-该补丁默认禁用，仅对 `1` 或 `true` 值启用。它通过包装 LiteLLM 的私有日志辅助程序，抑制一类特定的 LiteLLM 响应序列化警告，因此应将其视为针对性解决方案，而不是通用序列化设置。由于它依赖 LiteLLM 的私有 API，升级 LiteLLM 时请重新验证；当上游不再出现该警告时，请移除该环境变量。
+该补丁默认禁用，仅当值为 `1` 或 `true` 时才会启用。它通过包装 LiteLLM 的一个私有日志辅助函数来抑制一类特定的响应序列化警告，因此应将其视为针对特定问题的临时解决方案，而不是通用的序列化设置。由于该补丁依赖 LiteLLM 的私有 API，升级 LiteLLM 时请重新验证；当上游不再发出该警告时，请移除相应的环境变量。
 
 ================
 File: docs/zh/models/litellm.md
@@ -16950,53 +16986,53 @@ search:
 ---
 # 实时智能体指南
 
-本指南介绍OpenAI Agents SDK的实时层如何映射到OpenAI Realtime API，以及 Python SDK 在此基础上增加的额外行为。
+本指南介绍OpenAI Agents SDK的实时层如何与Realtime API对应，以及 Python SDK 在此基础上提供了哪些额外行为。
 
-!!! note "从这里开始"
+!!! note "入门指引"
 
-    如果要使用默认的 Python 路径，请先阅读[快速入门](quickstart.md)。如果正在确定应用应使用服务器端 WebSocket 还是 SIP，请阅读[实时传输](transport.md)。浏览器 WebRTC 传输不属于 Python SDK。
+    如果你想使用 Python 的默认接入方式，请先阅读[快速入门](quickstart.md)。如果你正在决定应用应使用服务端 WebSocket 还是 SIP，请阅读[实时传输](transport.md)。Python SDK 不包含浏览器 WebRTC 传输。
 
-## 概述 {#overview}
+## 概览 {#overview}
 
-实时智能体与Realtime API保持长期连接，使模型可以增量处理文本和音频、以流式传输方式输出音频、调用工具并处理中断，而无须在每个轮次都重新发起请求。
+实时智能体与Realtime API保持长连接，因此模型可以增量处理文本和音频、以流式传输方式输出音频、调用工具并处理中断，无需在每轮对话中重新发起请求。
 
-主要 SDK 组件包括：
+SDK 的主要组件包括：
 
--   **RealtimeAgent**：一名实时专家的指令、工具、输出安全防护措施和任务转移
--   **RealtimeRunner**：将起始智能体连接到实时传输的会话工厂
--   **RealtimeSession**：发送输入、接收事件、跟踪历史记录和执行工具的实时会话
--   **RealtimeModel**：传输抽象。默认使用OpenAI的服务器端 WebSocket 实现。
+- **RealtimeAgent**: 定义单个实时专家智能体的指令、工具、输出安全防护措施和任务转移
+- **RealtimeRunner**: 将起始智能体接入实时传输层的会话工厂
+- **RealtimeSession**: 发送输入、接收事件、跟踪历史记录并执行工具的实时会话
+- **RealtimeModel**: 传输层抽象。默认使用OpenAI的服务端 WebSocket 实现。
 
 ## 会话生命周期 {#session-lifecycle}
 
-典型的实时会话如下：
+典型的实时会话流程如下：
 
 1. 创建一个或多个 `RealtimeAgent`。
 2. 使用起始智能体创建 `RealtimeRunner`。
 3. 调用 `await runner.run()` 获取 `RealtimeSession`。
 4. 使用 `async with session:` 或 `await session.enter()` 进入会话。
 5. 使用 `send_message()` 或 `send_audio()` 发送用户输入。
-6. 迭代会话事件，直到对话结束。
+6. 遍历会话事件，直到对话结束。
 
-与纯文本运行不同，`runner.run()` 不会立即生成最终结果。它会返回一个实时会话对象，使本地历史记录、后台工具执行、安全防护措施状态和当前智能体配置与传输层保持同步。
+与纯文本运行不同，`runner.run()` 不会立即生成最终结果。它返回一个实时会话对象，使本地历史记录、后台工具执行、安全防护措施的状态以及当前智能体配置与传输层保持同步。
 
-默认情况下，`RealtimeRunner` 使用 `OpenAIRealtimeWebSocketModel`，因此默认的 Python 路径是通过服务器端 WebSocket 连接到Realtime API。如果传入其他 `RealtimeModel`，仍会使用相同的会话生命周期和智能体功能，但连接机制可以不同。
+默认情况下，`RealtimeRunner` 使用 `OpenAIRealtimeWebSocketModel`，因此 Python 默认通过服务端 WebSocket 连接到Realtime API。如果传入其他 `RealtimeModel`，会话生命周期和智能体功能保持不变，但连接机制可以不同。
 
-当Realtime API服务器正常关闭默认 WebSocket 连接时，模型传输会发出一个 `disconnected` [`RealtimeModelConnectionStatusEvent`][agents.realtime.model_events.RealtimeModelConnectionStatusEvent]，随后发出一个 [`RealtimeModelEndOfStreamEvent`][agents.realtime.model_events.RealtimeModelEndOfStreamEvent]。`RealtimeSession` 会在 `raw_model_event` 中转发这两个事件，处理完已进入队列的事件，然后结束异步迭代且不引发异常。由调用方发起的 `session.close()` 不会生成这些服务器断开连接事件。意外的 WebSocket 故障仍会进入会话的异常处理路径，而不会像服务器正常关闭那样结束迭代。
+当Realtime API服务器正常关闭默认 WebSocket 连接时，模型传输层会先发出一个 `disconnected` [`RealtimeModelConnectionStatusEvent`][agents.realtime.model_events.RealtimeModelConnectionStatusEvent]，然后发出一个 [`RealtimeModelEndOfStreamEvent`][agents.realtime.model_events.RealtimeModelEndOfStreamEvent]。`RealtimeSession` 会通过 `raw_model_event` 转发这两个事件，处理完已排队的事件，然后结束异步迭代，不抛出异常。调用方主动执行 `session.close()` 不会合成这些服务器断开连接事件。意外的 WebSocket 故障仍会走会话的异常处理路径，而不会像服务器正常关闭连接那样结束迭代。
 
-## 智能体和会话配置 {#agent-and-session-configuration}
+## 智能体与会话配置 {#agent-and-session-configuration}
 
-`RealtimeAgent` 的范围有意设置得比常规 `Agent` 类型更窄：
+与常规的 `Agent` 类型相比，`RealtimeAgent` 的功能范围有意设得更窄：
 
--   模型选择在会话级别配置，而不是按智能体配置。
--   不支持 structured outputs。
--   可以配置语音，但在会话已经生成语音音频后无法更改。
--   实时智能体支持指令、函数工具、任务转移和输出安全防护措施。
--   `RealtimeSession` 不会调用传递给 `RealtimeAgent` 的生命周期钩子。`RealtimeRunner` 不接受运行钩子。
+- 模型在会话级别选择，而不是按智能体选择。
+- 不支持structured outputs。
+- 可以配置音色，但会话一旦生成过语音音频，就无法再更改音色。
+- 实时智能体支持指令、函数工具、任务转移和输出安全防护措施。
+- `RealtimeSession` 不会调用你传给 `RealtimeAgent` 的生命周期钩子。`RealtimeRunner` 不接受运行钩子。
 
-如需观察模型响应、工具调用和任务转移，请迭代[会话事件](#events-history-and-interruptions)。如需决定函数工具是否可以运行，请使用[工具审批](#tool-approvals)。`tool_start` 事件不会暂停执行。
+要观察模型响应、工具调用和任务转移，请遍历[会话事件](#events-history-and-interruptions)。要决定是否允许执行函数工具，请使用[工具审批](#tool-approvals)。`tool_start` 事件不会暂停执行。
 
-`RealtimeSessionModelSettings` 同时支持较新的嵌套 `audio` 配置和较旧的扁平别名。新代码应优先使用嵌套形式；对于新的实时智能体，请从 `gpt-realtime-2.1` 开始：
+`RealtimeSessionModelSettings` 同时支持较新的嵌套式 `audio` 配置和较早的扁平别名。新代码推荐使用嵌套结构，新建实时智能体时建议从 `gpt-realtime-2.1` 开始：
 
 ```python
 runner = RealtimeRunner(
@@ -17007,7 +17043,7 @@ runner = RealtimeRunner(
             "audio": {
                 "input": {
                     "format": "pcm16",
-                    "transcription": {"model": "gpt-4o-mini-transcribe"},
+                    "transcription": {"model": "gpt-live-transcribe"},
                     "turn_detection": {"type": "semantic_vad", "interrupt_response": True},
                 },
                 "output": {"format": "pcm16", "voice": "ash"},
@@ -17018,30 +17054,30 @@ runner = RealtimeRunner(
 )
 ```
 
-实用的会话级设置包括：
+常用的会话级设置包括：
 
--   `audio.input.format`、`audio.output.format`
--   `audio.input.transcription`
--   `audio.input.noise_reduction`
--   `audio.input.turn_detection`
--   `audio.output.voice`、`audio.output.speed`
--   `output_modalities`
--   `tool_choice`
--   `tracing`
+- `audio.input.format`、`audio.output.format`
+- `audio.input.transcription`
+- `audio.input.noise_reduction`
+- `audio.input.turn_detection`
+- `audio.output.voice`、`audio.output.speed`
+- `output_modalities`
+- `tool_choice`
+- `tracing`
 
-`RealtimeRunner(config=...)` 上实用的运行级设置包括：
+`RealtimeRunner(config=...)` 上常用的运行级设置包括：
 
--   `async_tool_calls`
--   `output_guardrails`
--   `guardrails_settings.debounce_text_length`
--   `tool_error_formatter`
--   `tracing_disabled`
+- `async_tool_calls`
+- `output_guardrails`
+- `guardrails_settings.debounce_text_length`
+- `tool_error_formatter`
+- `tracing_disabled`
 
-如需查看完整的类型化接口，请参阅 [`RealtimeRunConfig`][agents.realtime.config.RealtimeRunConfig] 和 [`RealtimeSessionModelSettings`][agents.realtime.config.RealtimeSessionModelSettings]。
+有关带类型定义的完整配置接口，请参阅 [`RealtimeRunConfig`][agents.realtime.config.RealtimeRunConfig] 和 [`RealtimeSessionModelSettings`][agents.realtime.config.RealtimeSessionModelSettings]。
 
 ### 输入转录设置 {#input-transcription-settings}
 
-在 `audio.input.transcription` 下配置输入转录。使用 `gpt-live-transcribe` 获取低延迟的增量转录；或者，在提交音频轮次后才应开始转录，或应用需要输出检测到的语言时，通过 WebSocket 使用 `gpt-transcribe`。Agents SDK会在嵌套会话配置中转发模型特定的 GA 转录设置：
+在 `audio.input.transcription` 下配置输入转录。需要低延迟的增量转录时，使用 `gpt-live-transcribe`；如果要在提交一轮音频后才开始转录，或者应用需要获取检测到的语言，则通过 WebSocket 使用 `gpt-transcribe`。Agents SDK会转发嵌套会话配置中各模型特有的正式发布（GA）版转录设置：
 
 ```python
 runner = RealtimeRunner(
@@ -17064,9 +17100,9 @@ runner = RealtimeRunner(
 )
 ```
 
-对于 `gpt-live-transcribe`，`prompt` 提供自由格式的录音上下文，`keywords` 列出音频中可能出现的字面术语，`languages` 列出预期输入语言。此模型使用复数形式的 `languages`，而不是单数形式的 `language`；不要同时发送这两个字段。
+对于 `gpt-live-transcribe`，`prompt` 提供自由文本形式的录音上下文，`keywords` 列出音频中可能出现的确切词语，`languages` 列出预期的输入语言。此模型使用复数形式的 `languages`，而不是单数形式的 `language`；不要同时发送这两个字段。
 
-此 SDK 固定使用的OpenAI客户端版本仅在搭配 `gpt-realtime-whisper` 时支持 `delay`。按以下方式配置该模型在延迟和准确率之间的权衡：
+此 SDK 锁定的OpenAI客户端版本仅在使用 `gpt-realtime-whisper` 时支持 `delay`。可按如下方式权衡该模型的延迟和准确率：
 
 ```python
 runner = RealtimeRunner(
@@ -17087,15 +17123,15 @@ runner = RealtimeRunner(
 )
 ```
 
-`delay` 设置接受 `minimal`、`low`、`medium`、`high` 或 `xhigh`。较低的值可以更早生成部分文本，而较高的值会为转录模型提供更多音频上下文，并可能提高识别准确率。请使用具有代表性的音频进行基准测试，不要假定任何级别都有固定的时序表现。
+`delay` 设置接受 `minimal`、`low`、`medium`、`high` 或 `xhigh`。较低的值可更早生成部分文本，而较高的值可为转录模型提供更多音频上下文，从而可能提高识别准确率。请使用有代表性的音频进行基准测试，不要假定任何级别都有固定的延迟。
 
-仅当提交音频轮次后才应开始转录，或应用需要输出检测到的语言时，才在通过 WebSocket 连接的实时会话中使用 `gpt-transcribe`。该模型会自动将之前已转录的轮次用作上下文。`gpt-transcribe` 完成事件会在其 `languages` 输出字段中报告检测到的语言。此输出字段不同于上面所示的 `gpt-live-transcribe` 预期语言输入。
+仅当需要在提交一轮音频后才开始转录，或应用需要获取检测到的语言时，才在通过 WebSocket 建立的实时会话中使用 `gpt-transcribe`。模型会自动将先前已转录的轮次用作上下文。`gpt-transcribe` 完成事件会在其 `languages` 输出字段中报告检测到的语言。这个输出字段不同于上文所示的 `gpt-live-transcribe` 预期语言输入字段。
 
-将 `audio.input.turn_detection` 设置为 `None` 会禁用自动轮次检测。随后，应用必须按照[手动响应控制](#manual-response-control)中的说明提交音频轮次并控制响应创建。有关模型行为、验证规则和延迟指导，请参阅OpenAI API的[实时转录指南](https://developers.openai.com/api/docs/guides/realtime-transcription)。
+将 `audio.input.turn_detection` 设置为 `None` 会禁用自动轮次检测。此时，应用必须提交音频轮次并控制响应的创建，具体方法见[手动响应控制](#manual-response-control)。有关模型行为、验证规则和延迟方面的建议，请参阅OpenAI API 的[实时转录指南](https://developers.openai.com/api/docs/guides/realtime-transcription)。
 
-## 输入和输出 {#inputs-and-outputs}
+## 输入与输出 {#inputs-and-outputs}
 
-### 文本和结构化用户消息 {#text-and-structured-user-messages}
+### 文本与结构化用户消息 {#text-and-structured-user-messages}
 
 使用 [`session.send_message()`][agents.realtime.session.RealtimeSession.send_message] 发送纯文本或结构化实时消息。
 
@@ -17115,7 +17151,7 @@ message: RealtimeUserInputMessage = {
 await session.send_message(message)
 ```
 
-结构化消息是在实时对话中加入图像输入的主要方式。[`examples/realtime/app/server.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/app/server.py) 中的示例 Web 演示会以这种方式转发 `input_image` 消息。
+结构化消息是向实时对话添加图像输入的主要方式。[`examples/realtime/app/server.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/app/server.py) 中的 Web 演示就是以这种方式转发 `input_image` 消息的。
 
 ### 音频输入 {#audio-input}
 
@@ -17125,21 +17161,21 @@ await session.send_message(message)
 await session.send_audio(audio_bytes)
 ```
 
-如果禁用了服务器端轮次检测，则需要自行标记轮次边界。高级便捷方式如下：
+如果禁用了服务端轮次检测，你需要自行标记轮次边界。可以使用以下便捷的高级接口：
 
 ```python
 await session.send_audio(audio_bytes, commit=True)
 ```
 
-如果需要更底层的控制，也可以通过底层模型传输直接发送 Realtime API 客户端事件，例如 `input_audio_buffer.commit`。
+如果需要更底层的控制，也可以通过底层模型传输直接发送Realtime API客户端事件，例如 `input_audio_buffer.commit`。
 
 ### 手动响应控制 {#manual-response-control}
 
-`session.send_message()` 会通过高级路径发送用户输入，并为你启动响应。在某些配置中，原始音频缓冲**不会**自动执行相同操作。
+`session.send_message()` 通过高级接口发送用户输入，并自动启动响应。在某些配置下，将原始音频写入缓冲区**不会**自动启动响应。
 
-在Realtime API层面，手动轮次控制是指发送一个 `session.update` 事件，将 `turn_detection` 设置为 `null`，然后自行发送 `input_audio_buffer.commit` 和 `response.create`。
+在Realtime API层面，手动控制轮次意味着先发送 `session.update` 事件，将 `turn_detection` 设置为 `null`，然后自行发送 `input_audio_buffer.commit` 和 `response.create`。
 
-如果正在手动管理轮次，可以通过模型传输发送原始客户端事件：
+手动管理轮次时，可以通过模型传输发送原始客户端事件：
 
 ```python
 from agents.realtime.model_inputs import RealtimeModelSendRawMessage
@@ -17153,37 +17189,39 @@ await session.model.send_event(
 )
 ```
 
-此模式适用于以下情况：
+这种方式适用于以下情形：
 
--   已禁用 `turn_detection`，并且你希望自行决定模型何时响应
--   希望在触发响应前检查用户输入或对其设置门控
--   需要为带外响应使用自定义提示词
+- 已禁用 `turn_detection`，且你希望自行决定何时让模型响应
+- 希望在触发响应前检查用户输入，或决定是否放行
+- 需要为带外响应提供自定义提示词
 
-[`examples/realtime/twilio_sip/server.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/twilio_sip/server.py) 中的 SIP 代码示例使用原始 `response.create` 强制发送开场问候。
+[`examples/realtime/twilio_sip/server.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/twilio_sip/server.py) 中的 SIP 代码示例使用原始的 `response.create` 强制触发开场问候。
 
-## 事件、历史记录和中断 {#events-history-and-interruptions}
+## 事件、历史记录与中断 {#events-history-and-interruptions}
 
-`RealtimeSession` 会发出更高级别的 SDK 事件，同时仍会在需要时转发原始模型事件。
+`RealtimeSession` 会发出较高级别的 SDK 事件，同时也会转发原始模型事件，供你在需要时使用。
 
-重要的会话事件包括：
+常用的会话事件包括：
 
--   `audio`、`audio_end`、`audio_interrupted`
--   `agent_start`、`agent_end`
--   `tool_start`、`tool_end`、`tool_approval_required`
--   `handoff`
--   `history_added`、`history_updated`
--   `guardrail_tripped`
--   `input_audio_timeout_triggered`
--   `error`
--   `raw_model_event`
+- `audio`、`audio_end`、`audio_interrupted`
+- `agent_start`、`agent_end`
+- `tool_start`、`tool_end`、`tool_approval_required`
+- `handoff`
+- `history_added`、`history_updated`
+- `guardrail_tripped`
+- `input_audio_timeout_triggered`
+- `error`
+- `raw_model_event`
 
-对 UI 状态最有用的事件通常是 `history_added` 和 `history_updated`。它们会以 `RealtimeItem` 对象形式公开会话的本地历史记录，其中包括用户消息、助手消息和工具调用。
+在 v0.27.0 及更高版本中，[`tool_start`][agents.realtime.events.RealtimeToolStart] 和 [`tool_end`][agents.realtime.events.RealtimeToolEnd] 提供可选的 `event.call_id`。当两个事件都存在时，使用此 ID 在同一会话内匹配它们。多个调用的工具名称和参数可能相同，完成顺序也可能与发起顺序不同；不要猜测没有 ID 的事件应与哪个事件匹配。被拒绝的调用可能只发出 `tool_end`，而不发出 `tool_start`，因此仅凭结束事件无法证明调用已执行或成功。序列化事件时，请显式复制 `call_id`：`dataclasses.asdict()` 和 `dataclasses.astuple()` 都会省略它。
+
+对于界面状态，最实用的事件通常是 `history_added` 和 `history_updated`。它们以 `RealtimeItem` 对象的形式提供会话的本地历史记录，包括用户消息、助手消息和工具调用。
 
 ### 用量统计 {#usage-accounting}
 
-当已完成的模型响应包含用量信息时，SDK 的OpenAI `RealtimeModel` 传输会在 `raw_model_event` 中发出一个 [`RealtimeModelUsageEvent`][agents.realtime.model_events.RealtimeModelUsageEvent]。其 `usage` 字段包含该响应的 token 数量，而 `input_tokens_details` 和 `output_tokens_details` 则提供可选的模态细分。
+当已完成的模型响应包含用量信息时，SDK 的OpenAI `RealtimeModel` 传输层会在 `raw_model_event` 中发出一个 [`RealtimeModelUsageEvent`][agents.realtime.model_events.RealtimeModelUsageEvent]。其 `usage` 字段包含该响应的 token 计数，`input_tokens_details` 和 `output_tokens_details` 则提供可选的按模态细分数据。
 
-会话还会将每个响应的用量添加到共享的 [`RunContextWrapper.usage`][agents.run_context.RunContextWrapper.usage]。在后续的高级事件（例如 `agent_end`）中，从 `event.info.context.usage` 读取该信息，即可检查实时会话的累计用量。
+会话还会将每个响应的用量累加到共享的 [`RunContextWrapper.usage`][agents.run_context.RunContextWrapper.usage] 中。要查看实时会话的累计用量，可在后续的高级事件（例如 `agent_end`）中从 `event.info.context.usage` 读取。
 
 ```python
 from agents.realtime import RealtimeModelUsageEvent
@@ -17199,25 +17237,25 @@ async for event in session:
         print("Session tokens:", session_usage.total_tokens)
 ```
 
-仅当模型提供方在已完成的响应中包含用量信息时，才会报告用量。累计值涵盖该 `RealtimeSession` 收到的响应；它不是跨会话总计。
+只有模型提供方在已完成的响应中包含用量信息时，SDK 才会报告用量。累计值仅涵盖该 `RealtimeSession` 收到的响应，不是跨会话的总量。
 
-### 中断和播放跟踪 {#interruptions-and-playback-tracking}
+### 中断与播放跟踪 {#interruptions-and-playback-tracking}
 
-使用内置OpenAI Realtime传输时，`await session.interrupt()` 会请求取消当前模型响应，包括纯文本响应。如果应用会缓冲音频，请在会话发出 `audio_interrupted` 时停止本地播放。
+使用内置的OpenAI实时传输时，`await session.interrupt()` 会请求取消当前模型响应，包括纯文本响应。如果应用会缓冲音频，请在会话发出 `audio_interrupted` 时停止本地播放。
 
-对于低延迟本地播放，默认播放跟踪器通常已经足够。在远程或延迟播放场景中，尤其是电话场景，请使用 [`RealtimePlaybackTracker`][agents.realtime.model.RealtimePlaybackTracker]，以便在实际播放位置截断被中断的响应，而不是假设已经听完所有已生成的音频。
+对于低延迟的本地播放，默认的播放跟踪器通常就足够了。在远程播放或存在播放延迟的场景中，尤其是电话场景，请使用 [`RealtimePlaybackTracker`][agents.realtime.model.RealtimePlaybackTracker]，以便在实际播放位置截断被中断的响应，而不是假定用户已经听到了所有生成的音频。
 
-[`examples/realtime/twilio/twilio_handler.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/twilio/twilio_handler.py) 中的 Twilio 代码示例展示了此模式。
+[`examples/realtime/twilio/twilio_handler.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/twilio/twilio_handler.py) 中的 Twilio 代码示例展示了这种用法。
 
-中断响应不会取消正在运行的函数工具，也不会撤销其影响。使用 `async_tool_calls=True`（默认值）时，会话会在后台运行该工具。模型可以在 SDK 发送工具结果之前回复后续消息。工具运行期间，SDK 不会发送占位结果。使用 `async_tool_calls=False` 时，会话在处理函数调用期间会等待工具完成，这可能会延迟回复。
+中断响应不会取消正在运行的函数工具，也不会撤销其影响。使用 `async_tool_calls=True`（默认设置）时，会话在后台运行工具。模型可以在 SDK 发送工具结果之前回复后续消息。工具运行期间，SDK 不会发送占位结果。使用 `async_tool_calls=False` 时，会话在处理函数调用的过程中会等待工具执行完毕，这可能延迟回复。
 
-例如，为每笔退款分配一个 ID，以便应用通过支付服务查询。如果用户要求停止退款，请立即确认停止请求。在报告结果或重试之前，先按 ID 检查退款。即使服务中尚无记录，工具仍可能提交退款。当结果未知时，请告知用户正在检查，并且不要重试。
+例如，为每笔退款分配一个应用可在支付服务中查询的 ID。如果用户要求停止退款，请立即确认已收到停止请求。在告知结果或重试之前，请先按 ID 查询退款状态。即使支付服务暂时没有相关记录，工具仍有可能提交这笔退款。结果尚未确定时，请告知用户你正在核查，不要重试。
 
-## 工具、审批、任务转移和安全防护措施 {#tools-approvals-handoffs-and-guardrails}
+## 工具、审批、任务转移与安全防护措施 {#tools-approvals-handoffs-and-guardrails}
 
 ### 函数工具 {#function-tools}
 
-实时智能体支持在实时对话期间使用函数工具：
+实时智能体支持在实时对话中使用函数工具：
 
 ```python
 from agents.decorators import tool
@@ -17238,9 +17276,9 @@ agent = RealtimeAgent(
 
 ### 工具审批 {#tool-approvals}
 
-函数工具可以要求在执行前进行人工审批。发生这种情况时，会话会发出 `tool_approval_required`，并暂停工具运行，直到调用 `approve_tool_call()` 或 `reject_tool_call()`。
+函数工具可以要求人工审批后才能执行。在这种情况下，会话会发出 `tool_approval_required`，并暂停工具的执行，直到你调用 `approve_tool_call()` 或 `reject_tool_call()`。
 
-如果工具还有输入安全防护措施，这些安全防护措施会在审批后、执行前立即运行。若要在发出审批事件前运行这些安全防护措施，请使用 `RealtimeRunner(..., config={"tool_execution": {"pre_approval_tool_input_guardrails": True}})` 创建运行器。通过此预审批检查的调用在审批后、执行前仍会再次接受检查。
+如果工具还配置了输入安全防护措施，则会在审批通过后、执行前立即运行这些检查。要在发出审批事件之前运行检查，请使用 `RealtimeRunner(..., config={"tool_execution": {"pre_approval_tool_input_guardrails": True}})` 创建运行器。通过审批前检查的调用，在获批后、执行前仍会再次接受检查。
 
 ```python
 async for event in session:
@@ -17248,11 +17286,11 @@ async for event in session:
         await session.approve_tool_call(event.call_id)
 ```
 
-有关具体的服务器端审批循环，请参阅 [`examples/realtime/app/server.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/app/server.py)。[人工介入](../human_in_the_loop.md)文档也会指向此流程。
+有关具体的服务端审批循环，请参阅 [`examples/realtime/app/server.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/app/server.py)。[人工介入](../human_in_the_loop.md)文档也引用了此流程。
 
 ### 任务转移 {#handoffs}
 
-实时任务转移允许一个智能体将实时对话转交给另一名专家：
+实时任务转移允许一个智能体将正在进行的对话交给另一个专家智能体：
 
 ```python
 from agents.realtime import RealtimeAgent, realtime_handoff
@@ -17274,11 +17312,11 @@ main_agent = RealtimeAgent(
 )
 ```
 
-直接用作任务转移的 `RealtimeAgent` 对象会被自动封装，而 `realtime_handoff(...)` 可用于自定义名称、描述、验证、回调和可用性。实时任务转移**不**支持常规任务转移的 `input_filter`。
+直接用作任务转移目标的 `RealtimeAgent` 对象会被自动封装。使用 `realtime_handoff(...)`，可以自定义名称、描述、验证、回调和可用性。实时任务转移**不**支持常规任务转移中的 `input_filter`。
 
 ### 安全防护措施 {#guardrails}
 
-实时智能体支持针对智能体响应的输出安全防护措施，以及针对函数工具调用的输入安全防护措施。输出安全防护措施检查采用防抖机制：每次检查都针对累积的输出文本和音频转录增量运行，而不是针对每个部分增量运行，并且会发出 `guardrail_tripped`，而不是引发异常。单个增量最多安排一次检查。如果该增量跨越多个 `debounce_text_length` 边界，SDK 会将下一个边界推进到所有这些边界之后，而不会在后续出现较小增量时安排补偿检查。
+实时智能体支持针对智能体响应的输出安全防护措施，以及针对函数工具调用的输入安全防护措施。输出安全防护检查采用防抖机制：每次检查基于累积的输出文本和音频转录增量运行，而不是逐个检查每个部分增量；触发时会发出 `guardrail_tripped`，而不是抛出异常。单个增量最多只会安排一次检查。如果该增量跨过多个 `debounce_text_length` 阈值，SDK 会将下一个阈值移到这些阈值之后，而不会在后续较小的增量到来后再安排补做检查。
 
 ```python
 from agents.guardrail import GuardrailFunctionOutput, OutputGuardrail
@@ -17298,15 +17336,15 @@ agent = RealtimeAgent(
 )
 ```
 
-当实时输出安全防护措施在音频转录上触发时，会话会中断当前响应，强制执行 `response.cancel`，发出 `guardrail_tripped`，并发送一条指出已触发安全防护措施的后续用户消息，以便模型生成替代响应。音频播放器仍应监听 `audio_interrupted` 并立即停止本地播放，因为触发时可能已有部分音频进入缓冲区。使用内置OpenAI Realtime传输时，如果安全防护措施检查在其所检查的响应结束后才完成，会话只会中断该响应的缓冲播放，不会取消之后开始的任何响应。对于纯文本输出，会话会改为发送一个限定于该响应的 `response.cancel`；由于没有音频播放需要停止，因此不会发出 `audio_interrupted`。使用内置OpenAI Realtime模型时，纯文本路径也会发出相同的 `guardrail_tripped` 事件和后续用户消息。
+当音频转录触发实时输出安全防护措施时，会话会中断当前响应，强制执行 `response.cancel`，发出 `guardrail_tripped`，并发送一条注明所触发安全防护措施名称的后续用户消息，让模型生成替代响应。音频播放器仍应监听 `audio_interrupted`，并立即停止本地播放，因为触发时可能已有部分音频进入缓冲区。使用内置的OpenAI实时传输时，如果安全防护检查在被检查的响应结束后才完成，会话只会中断该响应中已缓冲的音频播放，不会取消之后启动的任何响应。对于纯文本输出，会话改为发送仅作用于该响应的 `response.cancel`；由于没有音频需要停止播放，因此不会发出 `audio_interrupted`。使用内置的OpenAI实时模型时，纯文本输出路径同样会发出 `guardrail_tripped` 事件并发送后续用户消息。
 
-自定义 `RealtimeModel` 传输必须遵循 `RealtimeModelSendInterrupt.response_id` 和 `playback_only`，才能提供相同的限定源响应范围的音频中断行为。它们还必须重写 `RealtimeModel.send_event_if()`，以支持纯文本输出路径的恢复消息。实现必须在传输实际提交事件的边界重新检查所提供的条件，或者将条件检查与事件提交串行执行。默认实现会安全地跳过恢复消息，因为如果只检查一次条件，然后单独发送事件，那么在检查与事件提交之间可能会开始另一个响应；响应取消和 `guardrail_tripped` 事件仍会发生。
+自定义 `RealtimeModel` 传输必须遵循 `RealtimeModelSendInterrupt.response_id` 和 `playback_only`，才能同样只中断来源响应的音频。自定义传输还必须重写 `RealtimeModel.send_event_if()`，才能支持纯文本输出路径的恢复消息。实现必须在传输层实际提交事件时重新检查传入的条件，或将条件检查与事件提交作为一个不可交错的操作执行。默认实现为安全起见会跳过恢复消息，因为如果只检查一次条件，之后再单独发送事件，就可能有另一个响应在检查与事件提交之间启动；响应仍会被取消，`guardrail_tripped` 事件仍会发出。
 
-## SIP 和电话 {#sip-and-telephony}
+## SIP 与电话接入 {#sip-and-telephony}
 
-Python SDK 通过 [`OpenAIRealtimeSIPModel`][agents.realtime.openai_realtime.OpenAIRealtimeSIPModel] 提供一流的 SIP 附加流程。
+Python SDK 通过 [`OpenAIRealtimeSIPModel`][agents.realtime.openai_realtime.OpenAIRealtimeSIPModel] 原生支持 SIP 附接流程。
 
-当呼叫通过 Realtime Calls API 到达，并且你希望将智能体会话附加到由此产生的 `call_id` 时，请使用此流程：
+当呼叫通过 Realtime Calls API 接入，而你希望将智能体会话附接到得到的 `call_id` 时，请使用此流程：
 
 ```python
 from agents.realtime import RealtimeRunner
@@ -17323,31 +17361,31 @@ async with await runner.run(
         ...
 ```
 
-如果需要先接听呼叫，并希望接听载荷与根据智能体生成的会话配置保持一致，请使用 `OpenAIRealtimeSIPModel.build_initial_session_payload(...)`。完整流程请参阅 [`examples/realtime/twilio_sip/server.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/twilio_sip/server.py)。
+如果需要先接听呼叫，并且希望接听请求的载荷与根据智能体生成的会话配置一致，请使用 `OpenAIRealtimeSIPModel.build_initial_session_payload(...)`。完整流程见 [`examples/realtime/twilio_sip/server.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/twilio_sip/server.py)。
 
-## 底层访问和自定义端点 {#low-level-access-and-custom-endpoints}
+## 底层访问与自定义端点 {#low-level-access-and-custom-endpoints}
 
 可以通过 `session.model` 访问底层传输对象。
 
-以下情况可使用此方式：
+适用场景包括：
 
--   通过 `session.model.add_listener(...)` 使用自定义监听器
--   使用原始客户端事件，例如 `response.create` 或 `session.update`
--   通过 `model_config` 自定义处理 `url`、`headers` 或 `api_key`
--   使用 `call_id` 附加到现有实时呼叫
+- 通过 `session.model.add_listener(...)` 使用自定义监听器
+- 发送 `response.create` 或 `session.update` 等原始客户端事件
+- 通过 `model_config` 自定义处理 `url`、`headers` 或 `api_key`
+- 通过 `call_id` 附接到现有的实时通话
 
 `RealtimeModelConfig` 支持：
 
--   `api_key`
--   `url`
--   `headers`
--   `initial_model_settings`
--   `playback_tracker`
--   `call_id`
+- `api_key`
+- `url`
+- `headers`
+- `initial_model_settings`
+- `playback_tracker`
+- `call_id`
 
-此仓库随附的 `call_id` 代码示例使用 SIP。更广泛的Realtime API还会在某些服务器端控制流程中使用 `call_id`，但此处未将这些流程打包为 Python 代码示例。
+此仓库随附的 `call_id` 代码示例使用 SIP。Realtime API还在部分服务端控制流程中使用 `call_id`，但本仓库未提供这些流程的 Python 代码示例。
 
-连接 Azure OpenAI 时，请传入 GA Realtime 端点 URL 和显式请求头。例如：
+连接到 Azure OpenAI时，请传入正式发布（GA）版实时端点的 URL，并显式指定请求标头。例如：
 
 ```python
 session = await runner.run(
@@ -17358,7 +17396,7 @@ session = await runner.run(
 )
 ```
 
-对于基于 token 的身份验证，请在 `headers` 中使用 bearer token：
+对于基于令牌的身份验证，请在 `headers` 中使用 Bearer 令牌：
 
 ```python
 session = await runner.run(
@@ -17369,15 +17407,15 @@ session = await runner.run(
 )
 ```
 
-如果传入 `headers`，SDK 不会自动添加 `Authorization`。请避免将旧版 beta 路径（`/openai/realtime?api-version=...`）用于实时智能体。
+如果传入 `headers`，SDK 不会自动添加 `Authorization`。使用实时智能体时，请避免使用旧版 Beta 路径（`/openai/realtime?api-version=...`）。
 
 ## 延伸阅读 {#further-reading}
 
--   [实时传输](transport.md)
--   [快速入门](quickstart.md)
--   [OpenAI Realtime对话](https://developers.openai.com/api/docs/guides/realtime-conversations/)
--   [OpenAI Realtime服务器端控制](https://developers.openai.com/api/docs/guides/realtime-server-controls/)
--   [`examples/realtime`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime)
+- [实时传输](transport.md)
+- [快速入门](quickstart.md)
+- [OpenAI实时对话](https://developers.openai.com/api/docs/guides/realtime-conversations/)
+- [OpenAI实时服务端控制](https://developers.openai.com/api/docs/guides/realtime-server-controls/)
+- [`examples/realtime`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime)
 
 ================
 File: docs/zh/realtime/quickstart.md
@@ -17388,21 +17426,21 @@ search:
 ---
 # 快速入门
 
-Python SDK 中的实时智能体是基于 OpenAI Realtime API 构建、通过 WebSocket 传输运行的服务端低延迟智能体。
+Python SDK 中的实时智能体是基于 Realtime API 构建的低延迟服务端智能体，通过 WebSocket 进行通信。
 
-!!! note "Python SDK 的适用范围"
+!!! note "Python SDK 的传输范围"
 
-    Python SDK **不**提供浏览器 WebRTC 传输。本页仅介绍通过服务端 WebSocket、由 Python 管理的实时会话。此 SDK 适用于服务端编排、工具、审批和电话集成。另请参阅[实时传输](transport.md)。
+    Python SDK **不**提供浏览器端 WebRTC 传输。本页仅介绍由 Python 管理、通过服务端 WebSocket 建立的实时会话。此 SDK 适用于服务端编排、工具、审批和电话集成。另请参阅[实时传输](transport.md)。
 
-## 前提条件 {#prerequisites}
+## 前置条件 {#prerequisites}
 
--   Python 3.10 或更高版本
--   OpenAI API 密钥
--   基本熟悉 OpenAI Agents SDK
+- Python 3.10 或更高版本
+- OpenAI API 密钥
+- 对 OpenAI Agents SDK 有基本了解
 
 ## 安装 {#installation}
 
-如果尚未安装，请安装 OpenAI Agents SDK：
+如果尚未安装 OpenAI Agents SDK，请先安装：
 
 ```bash
 pip install openai-agents
@@ -17410,7 +17448,7 @@ pip install openai-agents
 
 ## 服务端实时会话的创建 {#create-a-server-side-realtime-session}
 
-### 1. 实时组件的导入 {#1-import-the-realtime-components}
+### 1. 导入实时组件 {#1-import-the-realtime-components}
 
 ```python
 import asyncio
@@ -17418,7 +17456,7 @@ import asyncio
 from agents.realtime import RealtimeAgent, RealtimeRunner
 ```
 
-### 2. 初始智能体的定义 {#2-define-the-starting-agent}
+### 2. 定义起始智能体 {#2-define-the-starting-agent}
 
 ```python
 agent = RealtimeAgent(
@@ -17427,9 +17465,9 @@ agent = RealtimeAgent(
 )
 ```
 
-### 3. 运行器的配置 {#3-configure-the-runner}
+### 3. 配置运行器 {#3-configure-the-runner}
 
-对于新代码，建议使用嵌套的 `audio.input` / `audio.output` 会话设置结构。对于新的实时智能体，请从 `gpt-realtime-2.1` 开始。
+编写新代码时，建议采用 `audio.input` / `audio.output` 的嵌套会话设置结构。创建新的实时智能体时，建议先使用 `gpt-realtime-2.1`。
 
 ```python
 runner = RealtimeRunner(
@@ -17440,7 +17478,7 @@ runner = RealtimeRunner(
             "audio": {
                 "input": {
                     "format": "pcm16",
-                    "transcription": {"model": "gpt-4o-mini-transcribe"},
+                    "transcription": {"model": "gpt-live-transcribe"},
                     "turn_detection": {
                         "type": "semantic_vad",
                         "interrupt_response": True,
@@ -17456,9 +17494,9 @@ runner = RealtimeRunner(
 )
 ```
 
-### 4. 会话的启动和输入的发送 {#4-start-the-session-and-send-input}
+### 4. 启动会话并发送输入 {#4-start-the-session-and-send-input}
 
-`runner.run()` 会返回一个 `RealtimeSession`。进入会话上下文时，连接即会打开。
+`runner.run()` 返回一个 `RealtimeSession`。进入会话上下文时会建立连接。
 
 ```python
 async def main() -> None:
@@ -17484,62 +17522,62 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-`session.send_message()` 接受纯字符串或结构化实时消息。对于原始音频块，请使用 [`session.send_audio()`][agents.realtime.session.RealtimeSession.send_audio]。
+`session.send_message()` 接受普通字符串或结构化实时消息。要发送原始音频数据块，请使用 [`session.send_audio()`][agents.realtime.session.RealtimeSession.send_audio]。
 
-## 本快速入门未包含的内容 {#what-this-quickstart-does-not-include}
+## 本快速入门未涵盖的内容 {#what-this-quickstart-does-not-include}
 
--   麦克风采集和扬声器播放代码。请参阅 [`examples/realtime`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime) 中的实时功能代码示例。
--   SIP / 电话连接流程。请参阅[实时传输](transport.md)和 [SIP 章节](guide.md#sip-and-telephony)。
+- 麦克风采集和扬声器播放代码。请参阅 [`examples/realtime`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime) 中的实时智能体代码示例。
+- SIP / 电话接入流程。请参阅[实时传输](transport.md)和 [SIP 章节](guide.md#sip-and-telephony)。
 
 ## 关键设置 {#key-settings}
 
-基本会话正常运行后，大多数人接下来会使用以下设置：
+基本会话正常运行后，通常接下来会用到以下设置：
 
--   `model_name`
--   `audio.input.format`、`audio.output.format`
--   `audio.input.transcription`
--   `audio.input.noise_reduction`
--   用于自动轮次检测的 `audio.input.turn_detection`
--   `audio.output.voice`
--   `tool_choice`、`tracing`
--   `async_tool_calls`、`tool_execution.pre_approval_tool_input_guardrails`、`guardrails_settings.debounce_text_length`、`tool_error_formatter`
+- `model_name`
+- `audio.input.format`、`audio.output.format`
+- `audio.input.transcription`
+- `audio.input.noise_reduction`
+- `audio.input.turn_detection`，用于自动轮次检测
+- `audio.output.voice`
+- `tool_choice`、`tracing`
+- `async_tool_calls`、`tool_execution.pre_approval_tool_input_guardrails`、`guardrails_settings.debounce_text_length`、`tool_error_formatter`
 
-较旧的扁平别名（例如 `input_audio_format`、`output_audio_format`、`input_audio_transcription` 和 `turn_detection`）仍然有效，但对于新代码，建议使用嵌套的 `audio` 设置。
+`input_audio_format`、`output_audio_format`、`input_audio_transcription` 和 `turn_detection` 等旧版扁平别名仍可使用，但新代码建议采用嵌套的 `audio` 设置。
 
-如需手动控制轮次，请使用[实时智能体指南](guide.md#manual-response-control)中介绍的底层 `session.update` / `input_audio_buffer.commit` / `response.create` 流程。
+要手动控制对话轮次，请使用[实时智能体指南](guide.md#manual-response-control)中介绍的底层 `session.update` / `input_audio_buffer.commit` / `response.create` 流程。
 
-有关完整架构，请参阅 [`RealtimeRunConfig`][agents.realtime.config.RealtimeRunConfig] 和 [`RealtimeSessionModelSettings`][agents.realtime.config.RealtimeSessionModelSettings]。
+有关完整的配置结构，请参阅 [`RealtimeRunConfig`][agents.realtime.config.RealtimeRunConfig] 和 [`RealtimeSessionModelSettings`][agents.realtime.config.RealtimeSessionModelSettings]。
 
 ## 连接选项 {#connection-options}
 
-在环境中设置 API 密钥：
+在环境变量中设置 API 密钥：
 
 ```bash
 export OPENAI_API_KEY="your-api-key-here"
 ```
 
-或者在启动会话时直接传入：
+也可以在启动会话时直接传入密钥：
 
 ```python
 session = await runner.run(model_config={"api_key": "your-api-key"})
 ```
 
-`model_config` 还支持：
+`model_config` 还支持以下选项：
 
--   `url`：自定义 WebSocket 端点
--   `headers`：自定义请求标头
--   `call_id`：连接到现有实时通话。在此代码仓库中，文档说明的连接流程为 SIP。
--   `playback_tracker`：报告用户实际听到的音频量
+- `url`: 自定义 WebSocket 端点
+- `headers`: 自定义请求头
+- `call_id`: 接入现有实时通话。本仓库介绍的是 SIP 接入流程。
+- `playback_tracker`: 报告用户实际听到了多长时间的音频
 
-如果显式传入 `headers`，SDK 将**不会**自动注入 `Authorization` 标头。
+如果显式传入 `headers`，SDK **不会**自动添加 `Authorization` 请求头。
 
-连接到 Azure OpenAI 时，请将 `model_config["url"]` 设置为 GA Realtime 端点 URL，并显式传入标头。请避免对实时智能体使用旧版 beta 路径（`/openai/realtime?api-version=...`）。详情请参阅[实时智能体指南](guide.md#low-level-access-and-custom-endpoints)。
+连接 Azure OpenAI 时，请将 `model_config["url"]` 设置为正式发布（GA）的 Realtime 端点 URL，并显式传入请求头。使用实时智能体时，请避免使用旧版 beta 路径（`/openai/realtime?api-version=...`）。有关详细信息，请参阅[实时智能体指南](guide.md#low-level-access-and-custom-endpoints)。
 
 ## 后续步骤 {#next-steps}
 
--   阅读[实时传输](transport.md)，以便在服务端 WebSocket 和 SIP 之间进行选择。
--   阅读[实时智能体指南](guide.md)，了解生命周期、结构化输入、审批、任务转移、安全防护措施和底层控制。
--   浏览 [`examples/realtime`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime) 中的代码示例。
+- 阅读[实时传输](transport.md)，了解如何在服务端 WebSocket 和 SIP 之间选择。
+- 阅读[实时智能体指南](guide.md)，了解生命周期、结构化输入、审批、任务转移、安全防护措施和底层控制。
+- 浏览 [`examples/realtime`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime) 中的代码示例。
 
 ================
 File: docs/zh/realtime/transport.md
@@ -24975,7 +25013,7 @@ def get_inventory(sku: str) -> InventoryOutput:
 
 agent = Agent(
     name="Inventory planner",
-    model="gpt-5.6",
+    model="gpt-6.2-sol",
     model_settings=ModelSettings(tool_choice="programmatic_tool_calling"),
     tools=[get_inventory, ProgrammaticToolCallingTool()],
 )
@@ -25781,7 +25819,7 @@ agent = Agent(
             sandbox_mode="workspace-write",
             working_directory="/path/to/repo",
             default_thread_options=ThreadOptions(
-                model="gpt-5.5",
+                model="gpt-6.2-sol",
                 model_reasoning_effort="low",
                 network_access_enabled=True,
                 web_search_mode="disabled",
@@ -31284,7 +31322,7 @@ def get_inventory(sku: str) -> InventoryOutput:
 
 agent = Agent(
     name="Inventory planner",
-    model="gpt-5.6",
+    model="gpt-6.2-sol",
     model_settings=ModelSettings(tool_choice="programmatic_tool_calling"),
     tools=[get_inventory, ProgrammaticToolCallingTool()],
 )
@@ -32131,7 +32169,7 @@ agent = Agent(
             sandbox_mode="workspace-write",
             working_directory="/path/to/repo",
             default_thread_options=ThreadOptions(
-                model="gpt-5.5",
+                model="gpt-6.2-sol",
                 model_reasoning_effort="low",
                 network_access_enabled=True,
                 web_search_mode="disabled",
