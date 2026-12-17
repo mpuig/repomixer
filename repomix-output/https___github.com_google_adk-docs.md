@@ -3095,6 +3095,513 @@ Now that you have created an agent that's exposing a remote agent via an A2A ser
 - [**A2A Quickstart (Consuming)**](./quickstart-consuming.md): Learn how your agent can use other agents using the A2A Protocol.
 
 ================
+File: docs/agents/models/classifiers/gemini-decisions.md
+================
+# Use Gemini Decisions API with ADK
+
+<div class="language-support-tag">
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.16.0</span><span class="lst-preview">Experimental</span>
+</div>
+
+Agent applications built with Agent Development Kit (ADK) often need to make
+structured decisions from a fixed set of outcomes, such as routing a support
+ticket to the right team, checking a tool call before it modifies data, or
+scoring how urgent a customer request is. Instead of prompting a generative
+model to produce text for these checks, you can use a dedicated decision model.
+
+The Gemini Decisions API classifier lets your agents evaluate one
+or more typed questions about an input in a single request and return calibrated
+probabilities without generating output tokens. Since it implements the
+`BaseClassifier` interface, you can call it directly, use it with
+`ClassifierNode` in a workflow, or run it inside a tool callback and swap
+classifiers without changing the surrounding code.
+
+!!! warning "Do not use classifiers as sole safeguard"
+
+    Probabilistic classification is not a reliable security boundary. For
+    destructive or security-sensitive operations, pair classifier checks with
+    deterministic authorization controls or human confirmation.
+
+!!! example "Experimental"
+
+    The Gemini Decisions API classifier feature is an experimental
+    release. It may have limitations, its interface may change between releases,
+    and it is not recommended for production use.
+
+## Get started
+
+Set your Gemini API key in the environment before running a classifier:
+
+```bash
+export GOOGLE_API_KEY="your-api-key"
+```
+
+You do not need to install additional packages beyond `google-adk`. Create an
+instance of `GeminiDecisionsClassifier` and pass your input and typed questions
+to `classify()`, as shown in the following example:
+
+=== "Python"
+
+    ```python
+    import asyncio
+
+    from google.adk.labs.classifiers import Choice
+    from google.adk.labs.classifiers import ChoiceAnswer
+    from google.adk.labs.classifiers import GeminiDecisionsClassifier
+    from google.adk.labs.classifiers import RefusalAnswer
+
+
+    async def main() -> None:
+      classifier = GeminiDecisionsClassifier()
+
+      response = await classifier.classify(
+          input='I was charged twice for my subscription this month.',
+          questions={
+              'team': Choice(
+                  instructions='Which team should handle this support ticket?',
+                  criteria={
+                      'billing': 'Invoices, refunds, or subscription charges',
+                      'technical': 'Bugs, errors, outages, or API problems',
+                  },
+              ),
+          },
+      )
+
+      answer = response.answers['team']
+      if isinstance(answer, RefusalAnswer):
+        print('The input was blocked; escalate for human review.')
+      elif isinstance(answer, ChoiceAnswer):
+        print(f'Choice: {answer.choice}')
+        print(f'Probabilities: {answer.probabilities}')
+        print(f'Confidence: {answer.confidence}')
+
+
+    asyncio.run(main())
+    ```
+
+The keys in `questions` are names that you choose, and the classifier returns
+results in `response.answers` under those same names. For a `Choice` question,
+the keys in `criteria` are the labels the model can select. Every question
+requires `instructions`, because the Decisions model does not see the question
+names.
+
+## Design questions and evaluate answers
+
+When you call `classify()`, the classifier sends your input and all questions to
+the `gemini-decision-1` model in a single request and validates every returned
+answer against its question schema. The Decisions API evaluates all questions in
+a single request and returns calibrated probability distributions instead of
+generated text. Three design decisions determine how reliably the classifier
+behaves in your agent application: choosing the right question type, handling
+safety refusals and errors, and choosing where to place the classifier in your
+architecture.
+
+### Choose the right question type
+
+ADK Python provides three typed question classes in
+`google.adk.labs.classifiers`. Pick the type that matches the decision your
+application needs to make:
+
+| Question type | Answer type | When to use it | Key answer fields |
+| :--- | :--- | :--- | :--- |
+| `Choice` | `ChoiceAnswer` | Pick one label from 2 or more mutually exclusive categories. | `choice` (most likely label), `probabilities` (map of every label to its probability), `confidence` |
+| `Binary` | `BinaryAnswer` | Estimate the probability that a yes or no statement is true. | `probability` (probability the statement is true, from `0` to `1`), `confidence` |
+| `Score` | `ScoreAnswer` | Place the input on an ordered rubric of 2 or more levels starting at `0`. | `score` (probability-weighted expected level), `probabilities` (map of integer level index to probability), `confidence` |
+
+Every non-refusal answer (`ChoiceAnswer`, `BinaryAnswer`, and `ScoreAnswer`) also includes a `confidence` value between `0` and `1` that
+represents the probability of the winning outcome: the chosen label for
+`Choice`, the most likely level for `Score`, or `max(p, 1 - p)` for `Binary`.
+Use `confidence` or `probability` thresholds to decide when to act
+automatically and when to fall back or escalate to a human reviewer.
+
+Follow these guidelines when authoring questions:
+
+*   **Provide clear `instructions` on every question:** Unlike other classifiers
+    in `google.adk.labs.classifiers` where instructions can be optional,
+    `GeminiDecisionsClassifier` requires `instructions` on every question and
+    raises a `ValueError` if any question omits them.
+*   **Describe each criterion concisely:** For `Choice`, map each label to a
+    short description of when it applies, or `None` if the label is
+    self-explanatory. For `Binary`, use the optional `criteria` field to define
+    what counts as true. For `Score`, pass an ordered list of descriptions, one
+    per level starting at `0`.
+*   **Pass structured data when helpful:** Both `input` and question
+    `instructions` or `criteria` accept plain text or JSON objects and arrays,
+    which the classifier serializes as JSON text before sending the request.
+
+### Handle refusals and errors
+
+When input safety filters block a request, the classifier returns a
+`RefusalAnswer` for every question instead of raising an exception.
+Check for `RefusalAnswer` before reading type-specific fields so your agent can
+fail closed or route the request to a fallback path:
+
+=== "Python"
+
+    ```python
+    from google.adk.labs.classifiers import ChoiceAnswer
+    from google.adk.labs.classifiers import RefusalAnswer
+
+    answer = response.answers['team']
+    if isinstance(answer, RefusalAnswer):
+      # Input was blocked by safety filters; escalate instead of proceeding.
+      route_to_human()
+    elif (
+        isinstance(answer, ChoiceAnswer)
+        and answer.confidence is not None
+        and answer.confidence >= 0.8
+    ):
+      route_to_team(answer.choice)
+    else:
+      # Low confidence; request manual triage.
+      route_to_human()
+    ```
+
+For invalid inputs, API failures, or mismatched responses, `classify()` raises
+an exception rather than returning an untrusted answer:
+
+*   **Invalid input or configuration:** The classifier raises `ValueError`
+    before sending a request if no API key is configured, `questions` is empty,
+    a question omits `instructions`, or a multimodal input includes an
+    unsupported part or a media part without a MIME type.
+*   **API errors:** The classifier raises `RuntimeError` when the Decisions API
+    returns an HTTP error other than a blocked-input code. The error message
+    includes the HTTP status code and the start of the response body, which
+    indicates when a request exceeds an API limit.
+*   **Response mismatches:** The classifier raises `ValueError` if the API
+    omits an answer, returns the wrong answer type, returns an unknown label,
+    or returns out-of-range scores or probabilities.
+*   **Transport errors and retries:** The `GeminiDecisionsClassifier` class has no
+    built-in retry logic, and `httpx` network or timeout errors propagate
+    directly rather than as `RuntimeError`.
+
+### Place classifiers in workflows or callbacks
+
+Use `GeminiDecisionsClassifier` directly when your application code needs a
+standalone decision, or pass it to ADK Python components that accept
+`BaseClassifier`:
+
+*   **Workflow routing:** Use `ClassifierNode` to branch a graph workflow on a
+    `Choice` label or a `Binary` threshold without calling an LLM.
+*   **Tool safety gates:** Call the classifier from a `before_tool_callback` to
+    block or request user confirmation before risky tool calls execute.
+
+Since both patterns depend on `BaseClassifier`, you can prototype with or fall
+back to another classifier such as `LlmClassifier` without rewriting your
+routing or callback code.
+
+## Advanced applications
+
+The following patterns show how to batch multiple questions, classify
+multimodal content, route graph workflows, gate risky tool calls, and include
+conversation context.
+
+### Ask multiple questions in one request
+
+You can combine `Choice`, `Score`, and `Binary` questions in a single
+`classify()` call. The classifier sends all questions together in one HTTP
+request with the input included once, avoiding separate round trips for each
+question:
+
+=== "Python"
+
+    ```python
+    from google.adk.labs.classifiers import Binary
+    from google.adk.labs.classifiers import Choice
+    from google.adk.labs.classifiers import GeminiDecisionsClassifier
+    from google.adk.labs.classifiers import Score
+
+    classifier = GeminiDecisionsClassifier()
+
+
+    async def triage_ticket(ticket_text: str):
+      return await classifier.classify(
+          input=ticket_text,
+          questions={
+              'team': Choice(
+                  instructions='Which team should handle this ticket?',
+                  criteria={
+                      'billing': 'Charges and refunds',
+                      'technical': 'Bugs and outages',
+                  },
+              ),
+              'urgency': Score(
+                  instructions='How urgent is this ticket?',
+                  criteria=[
+                      'Can wait',
+                      'Needs an answer today',
+                      'Production is down',
+                  ],
+              ),
+              'angry': Binary(instructions='Is the customer angry?'),
+          },
+      )
+    ```
+
+### Classify images, audio, video, and documents
+
+Pass a `types.Content` object as `input` to classify multimodal content
+alongside text. The classifier converts text parts to text blocks and converts
+inline data parts created with `types.Part.from_bytes` or file URI parts
+created with `types.Part.from_uri` into `image`, `audio`, `video`, or
+`document` blocks based on the MIME type prefix. The classifier skips thought
+parts automatically.
+
+=== "Python"
+
+    ```python
+    from google.adk.labs.classifiers import Binary
+    from google.adk.labs.classifiers import GeminiDecisionsClassifier
+    from google.genai import types
+
+    classifier = GeminiDecisionsClassifier()
+
+
+    async def check_return_photo(image_path: str):
+      with open(image_path, 'rb') as f:
+        image_bytes = f.read()
+
+      return await classifier.classify(
+          input=types.Content(
+              role='user',
+              parts=[
+                  types.Part.from_text(
+                      text='Customer photo for return request #8821.'
+                  ),
+                  types.Part.from_bytes(
+                      data=image_bytes,
+                      mime_type='image/jpeg',
+                  ),
+              ],
+          ),
+          questions={
+              'damaged': Binary(
+                  instructions=(
+                      'Does the photo show physical damage to the device? '
+                      'Ignore the packaging.'
+                  ),
+              ),
+          },
+      )
+    ```
+
+Always set `mime_type` to the actual media format. The classifier encodes inline
+bytes as base64, and accepts Gemini Files API URIs or public or signed HTTPS
+URLs for file URIs.
+
+### Route a graph workflow with `ClassifierNode`
+
+Pass a `GeminiDecisionsClassifier` to `ClassifierNode` to route a graph
+workflow based on a `Choice` or `Binary` question. The node passes its input
+through unchanged as its output so downstream nodes receive the original data,
+optionally saves the full answer to session state under `answer_key`, and raises
+`WorkflowDataError` if the classifier returns a `RefusalAnswer`:
+
+=== "Python"
+
+    ```python
+    from google.adk import Agent
+    from google.adk import Event
+    from google.adk import Workflow
+    from google.adk.labs.classifiers import Binary
+    from google.adk.labs.classifiers import Choice
+    from google.adk.labs.classifiers import ClassifierNode
+    from google.adk.labs.classifiers import GeminiDecisionsClassifier
+
+    classifier = GeminiDecisionsClassifier()
+
+    triage = ClassifierNode(
+        name='triage',
+        classifier=classifier,
+        question=Choice(
+            instructions='Which team should handle this support ticket?',
+            criteria={
+                'billing': 'Invoices, refunds, or subscription charges',
+                'technical': 'Bugs, errors, outages, or API problems',
+            },
+        ),
+        answer_key='triage_answer',
+    )
+
+    is_urgent = ClassifierNode(
+        name='is_urgent',
+        classifier=classifier,
+        question=Binary(
+            instructions='Does this ticket report a production outage?',
+        ),
+        threshold=0.7,
+        answer_key='urgency_answer',
+    )
+
+    billing_agent = Agent(
+        name='billing_agent',
+        instruction='Reply to this billing ticket.',
+    )
+
+
+    def page_oncall(node_input: str):
+      yield Event(message=f'Paged the on-call engineer: {node_input}')
+
+
+    def eng_queue(node_input: str):
+      yield Event(message=f'Filed in the engineering queue: {node_input}')
+
+
+    root_agent = Workflow(
+        name='support_triage',
+        edges=[
+            ('START', triage),
+            (triage, {'billing': billing_agent, 'technical': is_urgent}),
+            (is_urgent, {True: page_oncall, False: eng_queue}),
+        ],
+    )
+    ```
+
+For a complete runnable workflow with two chained classifier nodes, see the
+[`classifier_node` sample](https://github.com/google/adk-python/tree/main/contributing/samples/workflows/classifier_node).
+
+### Gate risky tool calls in a callback
+
+You can call `GeminiDecisionsClassifier` inside a `before_tool_callback` to
+evaluate each tool invocation before it runs. Pass the tool name and arguments
+as a JSON object, and fail closed if the classifier returns a `RefusalAnswer` or
+a risk probability at or above your threshold:
+
+=== "Python"
+
+    ```python
+    from typing import Any
+
+    from google.adk.labs.classifiers import Binary
+    from google.adk.labs.classifiers import BinaryAnswer
+    from google.adk.labs.classifiers import GeminiDecisionsClassifier
+    from google.adk.tools.base_tool import BaseTool
+    from google.adk.tools.tool_context import ToolContext
+
+    classifier = GeminiDecisionsClassifier()
+
+
+    async def gate_risky_tools(
+        tool: BaseTool,
+        args: dict[str, Any],
+        tool_context: ToolContext,
+    ) -> dict[str, Any] | None:
+      response = await classifier.classify(
+          input={'tool': tool.name, 'args': args},
+          questions={
+              'risky': Binary(
+                  instructions='Would this tool call delete or change data?',
+              ),
+          },
+      )
+      answer = response.answers['risky']
+      if not isinstance(answer, BinaryAnswer) or answer.probability >= 0.5:
+        return {
+            'error': (
+                f'The call to {tool.name} was blocked because it was classified '
+                'as risky.'
+            )
+        }
+      return None
+    ```
+
+Since a blocked input returns a `RefusalAnswer` instead of a `BinaryAnswer`,
+checking `not isinstance(answer, BinaryAnswer)` blocks the call on a refusal as
+well. For a complete callback that also supports human-in-the-loop confirmation,
+see the
+[`classifier_tool_gate` sample](https://github.com/google/adk-python/tree/main/contributing/samples/hitl/classifier_tool_gate).
+
+### Include earlier conversation turns
+
+Classifiers are stateless and see only the `input` passed to each `classify()`
+call. To classify a user message in the context of an ongoing conversation,
+include the relevant earlier turns inside `input` as structured JSON, such as a
+list of `{"role": ..., "text": ...}` objects. Do not pass a list of
+`types.Content` objects or parts containing tool calls, which the Decisions API
+does not accept.
+
+## Configuration options
+
+Configure `GeminiDecisionsClassifier` using the following fields:
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `model` | `str` | `'gemini-decision-1'` | The Decisions model identifier. |
+| `api_key` | `str \| None` | `None` | The Gemini API key. When unset, reads `GOOGLE_API_KEY`, then `GEMINI_API_KEY` on each call. |
+| `base_url` | `str \| None` | `None` | The API base URL. Defaults to the base URL of `http_client` if set, then `https://generativelanguage.googleapis.com`. |
+| `timeout` | `float \| None` | `None` | Seconds to wait for each request. Defaults to the timeout of `http_client`, or `30.0` seconds without one. |
+| `http_client` | `httpx.AsyncClient \| None` | `None` | A custom `httpx.AsyncClient` for sending requests, such as one configured with a proxy or custom transport. |
+
+Keep the following configuration behaviors in mind:
+
+*   **Deferred API key lookup and exclusion:** When you leave `api_key` unset,
+    the classifier checks `GOOGLE_API_KEY` and then `GEMINI_API_KEY` on every
+    `classify()` call rather than at construction time, so you can instantiate
+    agents before loading secrets. The classifier excludes `api_key` from
+    `model_dump()` and `repr()` output.
+*   **Connection reuse and custom `http_client`:** By default, the classifier
+    reuses one `httpx.AsyncClient` per event loop with a 30-second timeout, and
+    presents client certificates to `*.googleapis.com` hosts when
+    `GOOGLE_API_USE_CLIENT_CERTIFICATE=true` and a default client certificate
+    source is available. Pass your own `httpx.AsyncClient` to
+    configure proxies, custom transports, or TLS settings. The classifier does
+    not close a client you pass in, so close it when your application shuts
+    down. The classifier excludes `http_client` from `model_dump()` and
+    `repr()` output.
+
+=== "Python"
+
+    ```python
+    import httpx
+    from google.adk.labs.classifiers import GeminiDecisionsClassifier
+
+    client = httpx.AsyncClient(timeout=10.0)
+    classifier = GeminiDecisionsClassifier(http_client=client)
+    ```
+
+## Limitations
+
+The following limitations apply to `GeminiDecisionsClassifier`:
+
+*   **Gemini Developer API only:** Only the Gemini Developer API serves the
+    Decisions API, not Google Cloud Agent Platform. You must supply a Gemini
+    API key.
+*   **Instructions are required:** Every question must specify `instructions`.
+    Other classifiers in `google.adk.labs.classifiers` treat instructions as
+    optional.
+*   **Text-only instructions and criteria:** The classifier accepts multimodal
+    content only in `input`, not in question `instructions` or `criteria`.
+*   **Supported media URIs only:** Pass media as inline data, a Gemini Files
+    API URI, or a public or signed HTTPS URL. The Decisions API does not
+    support Cloud Storage `gs://` or YouTube URIs.
+*   **API request limits:** The Decisions API enforces request limits, such as
+    questions per request, options per `Choice` or levels per `Score`, and 
+    question name character limitations. Since the API enforces and can update
+    these limits, the classifier
+    validates only that at least one question is present and surfaces API limit
+    errors as `RuntimeError`.
+*   **Thresholds require evaluation:** Probabilities returned by the Decisions
+    API are calibrated, but the optimal cutoff depends on your questions and
+    the cost of false positives or false negatives. Validate thresholds against
+    an evaluation dataset before relying on them.
+*   **No tracing or usage metadata:** Classifiers do not emit OpenTelemetry
+    spans, `adk web` traces, or token/usage metadata, and
+    `ClassifierResponse.model_version` is `None` for `GeminiDecisionsClassifier`.
+
+## Next steps
+
+*   [Google Gemini models for ADK agents](/agents/models/google-gemini/):
+    Configure Gemini authentication and standard generative models in ADK.
+*   [Graph routes](/graphs/routes/): Learn how conditional routing works in
+    ADK graph workflows.
+*   [Types of callbacks](/callbacks/types-of-callbacks/): Use
+    `before_tool_callback` and other lifecycle hooks to control agent behavior.
+*   [Action confirmations](/tools-custom/confirmation/): Require user approval
+    before running sensitive tools.
+*   [Classifier models for ADK](/agents/models/classifiers/): Try other
+    classifier models for your agents.
+
+================
 File: docs/agents/models/classifiers/index.md
 ================
 # Use classifier models with ADK
@@ -3926,8 +4433,10 @@ downstream code or workflow nodes. Dedicated decision models return
 classification answers without generating free-form text; built-in dedicated
 decision model implementations vary by language SDK, or you can implement the
 shared classifier interface directly. For example, the
+[Gemini Decisions API classifier](/agents/models/classifiers/gemini-decisions/)
+and the
 [TypeSafe Jev classifier model](/agents/models/classifiers/typesafe-jev/)
-is a dedicated decision model available for use with ADK agents.
+are dedicated decision models available for use with ADK agents.
 
 ### Classify structured inputs and tune generation settings
 
@@ -4102,6 +4611,7 @@ them.
 
 ## Next steps
 
+-   [Gemini Decisions API classifier for ADK](/agents/models/classifiers/gemini-decisions/)
 -   [TypeSafe Jev classifier model for ADK](/agents/models/classifiers/typesafe-jev/)
 -   [Build graph routes for agent workflows](/graphs/routes/)
 -   [AI Models for ADK agents](/agents/models/)
@@ -4830,8 +5340,9 @@ Gemini features, including
 [Code Execution](/integrations/code-execution/),
 [Google Search](/integrations/google-search/),
 [Context caching](/context/caching/),
-[Computer use](/integrations/computer-use/)
-and the [Interactions API](#interactions-api).
+[Computer use](/integrations/computer-use/),
+the [Interactions API](#interactions-api),
+and the [Gemini Decisions API](#decisions-api).
 
 ## Get started
 
@@ -5020,6 +5531,15 @@ parameter:
 In this example, this option converts the built-in `google_search` to a function
 calling tool (via `GoogleSearchAgentTool`), which allows it to work alongside
 custom function tools.
+
+## Gemini Decisions API {#decisions-api}
+
+The Gemini Decisions API is a dedicated decision model that answers typed
+classification questions about an input and returns calibrated probabilities
+without generating output tokens. Use the `GeminiDecisionsClassifier` class to
+route requests, gate tool calls, or score inputs from your agents and graph
+workflows. For details, see
+[Use Gemini Decisions API with ADK](/agents/models/classifiers/gemini-decisions/).
 
 ## Troubleshooting
 
@@ -56879,6 +57399,14 @@ Your agent needs a model that can hold a two-way streaming connection. See
 
     [:octicons-arrow-right-24: Python quickstart](streaming-python.md)
 
+-   :fontawesome-brands-golang:{ .lg .middle } **Go**
+
+    ---
+
+    Set up a Go module, build a voice agent, and talk to it in ADK Web.
+
+    [:octicons-arrow-right-24: Go quickstart](streaming-go.md)
+
 -   :fontawesome-brands-java:{ .lg .middle } **Java**
 
     ---
@@ -56908,6 +57436,226 @@ Your agent needs a model that can hold a two-way streaming connection. See
 - **[Evaluation](../evaluation.md)** — score voice conversations before you ship.
 - **[Build a custom server](../custom-server.md)** — `adk web` is a development client, so
   this is how you run a live agent behind your own server and client.
+
+================
+File: docs/live/get-started/streaming-go.md
+================
+# Build a live streaming agent with Go
+
+<div class="language-support-tag">
+  <span class="lst-supported">Supported in ADK</span><span class="lst-go">Go v2.0.0</span><span class="lst-preview">Experimental</span>
+</div>
+
+With this quickstart, you learn how to build a Go agent using Agent Development Kit (ADK) for real-time, bidirectional voice communication over the Gemini Live API. You install ADK Go, create a Google Search agent, and test live streaming in the ADK web interface.
+
+!!! note "Prerequisites"
+    Make sure you have Go 1.26.10 or later installed.
+
+## Supported models for voice streaming {#supported-models}
+
+Voice streaming requires a Gemini model that supports the Gemini Live API. Find the model IDs that support live streaming in the documentation:
+
+- [Supported models for live agents](../models.md)
+- [Google AI Studio: Gemini Live API](https://ai.google.dev/gemini-api/docs/models#audio-models)
+- [Agent Platform: Gemini Live API](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api)
+
+!!! note "Model support versions"
+    Gemini 3.8 Live on Agent Platform requires `google.golang.org/adk/v2` v2.8.0 or later. Running `go get google.golang.org/adk/v2` installs the latest release.
+
+## Set up your environment and install ADK Go {#setup-environment-install-adk}
+
+Create a project directory and initialize a Go module:
+
+=== "macOS & Linux"
+    ```bash
+    mkdir -p adk-streaming/app
+    cd adk-streaming/app
+    go mod init adk-streaming
+    ```
+=== "Windows PowerShell"
+    ```powershell
+    New-Item -ItemType Directory -Force -Path adk-streaming/app
+    cd adk-streaming/app
+    go mod init adk-streaming
+    ```
+
+Add ADK Go 2.0 as a dependency:
+
+```bash
+go get google.golang.org/adk/v2
+```
+
+## Project structure {#project-structure}
+
+Create the following files in your `adk-streaming/` project directory:
+
+```console
+adk-streaming/          # Project folder
+└── app/                # Application folder
+    ├── .env            # Environment variables (API key or Google Cloud project)
+    ├── go.mod          # Go module definition
+    └── agent.go        # Agent definition and web launcher
+```
+
+### Create the `agent.go` file
+
+Add the following code to `adk-streaming/app/agent.go`.
+
+For the model name passed to `gemini.NewModel`, enter a model ID that supports the Gemini Live API from [Supported models for voice streaming](#supported-models).
+
+```go title="app/agent.go"
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+
+	"google.golang.org/adk/v2/agent"
+	"google.golang.org/adk/v2/agent/llmagent"
+	"google.golang.org/adk/v2/cmd/launcher"
+	"google.golang.org/adk/v2/cmd/launcher/full"
+	"google.golang.org/adk/v2/model/gemini"
+	"google.golang.org/adk/v2/tool"
+	"google.golang.org/adk/v2/tool/geminitool"
+	"google.golang.org/genai"
+)
+
+func main() {
+	ctx := context.Background()
+
+	// Fill in the latest model ID that supports the Gemini Live API from:
+	// https://adk.dev/live/get-started/streaming-go/#supported-models
+	model, err := gemini.NewModel(ctx, "...", &genai.ClientConfig{})
+	if err != nil {
+		log.Fatalf("Failed to create model: %v", err)
+	}
+
+	rootAgent, err := llmagent.New(llmagent.Config{
+		// A unique name for the agent.
+		Name: "basic_search_agent",
+		// The LLM that the agent uses.
+		Model: model,
+		// A short description of the agent's purpose.
+		Description: "Agent to answer questions using Google Search.",
+		// Instructions to set the agent's behavior.
+		Instruction: "You are an expert researcher. You always stick to the facts.",
+		// Add the GoogleSearch tool to ground responses with Google Search.
+		Tools: []tool.Tool{
+			geminitool.GoogleSearch{},
+		},
+	})
+	if err != nil {
+		log.Fatalf("Failed to create agent: %v", err)
+	}
+
+	config := &launcher.Config{
+		AgentLoader: agent.NewSingleLoader(rootAgent),
+	}
+
+	l := full.NewLauncher()
+	if err := l.Execute(ctx, config, os.Args[1:]); err != nil {
+		log.Fatalf("Run failed: %v\n\n%s", err, l.CommandLineSyntax())
+	}
+}
+```
+
+The `agent.go` file defines the agent and wires it to the ADK launcher so you can run the ADK web interface directly from the command line. Leaving `&genai.ClientConfig{}` empty lets `google.golang.org/genai` read the backend and credentials from your environment variables, so the same code works with both Google AI Studio and Google Cloud Agent Platform.
+
+The `llmagent.New` constructor and `geminitool.GoogleSearch{}` tool handle interactions with the LLM and [grounding with Google Search](https://ai.google.dev/gemini-api/docs/grounding?lang=go), so you can focus on the agent's purpose and behavior.
+
+![Diagram showing user input flowing to the basic_search agent, which calls the google_search tool and Google Search API and returns results.](../../assets/quickstart-streaming-tool.png)
+
+Resolve the module dependencies from `adk-streaming/app/`:
+
+```bash
+go mod tidy
+```
+
+## Set up the platform {#set-up-the-platform}
+
+To run the agent, choose a platform from either Google AI Studio or Google Cloud Agent Platform:
+
+=== "Gemini - Google AI Studio"
+    1. Get an API key from [Google AI Studio](https://aistudio.google.com/apikey).
+    2. On macOS or Linux, create an `.env` file in `adk-streaming/app/` and add the following variables. Do not commit `.env` to source control. On Windows, set these variables in PowerShell in the next section instead.
+
+        ```bash title="app/.env"
+        export GOOGLE_GENAI_USE_ENTERPRISE=FALSE
+        export GOOGLE_API_KEY="PASTE_YOUR_ACTUAL_API_KEY_HERE"
+        ```
+
+    3. Replace `PASTE_YOUR_ACTUAL_API_KEY_HERE` with your actual API key.
+
+=== "Gemini - Google Cloud Agent Platform"
+    1. Use an existing [Google Cloud](https://cloud.google.com/) account and project, or create a new one:
+        * Set up a [Google Cloud project](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/start).
+        * Install the [gcloud CLI](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/start).
+        * Authenticate using Application Default Credentials by running `gcloud auth application-default login`.
+        * [Enable the Agent Platform API](https://console.cloud.google.com/flows/enableapi?apiid=aiplatform.googleapis.com).
+    2. On macOS or Linux, create an `.env` file in `adk-streaming/app/`, add the following variables, and update the project ID and regional location. Do not commit `.env` to source control. On Windows, set these variables in PowerShell in the next section instead.
+
+        ```bash title="app/.env"
+        export GOOGLE_GENAI_USE_ENTERPRISE=TRUE
+        export GOOGLE_CLOUD_PROJECT="PASTE_YOUR_ACTUAL_PROJECT_ID"
+        export GOOGLE_CLOUD_LOCATION="us-central1"
+        ```
+
+For more information on connecting to Google Cloud from ADK agents, see [Connect to Google Cloud and Agent Platform](../../get-started/google-cloud.md).
+
+## Try the agent with ADK Web {#try-the-agent-with-adk-web}
+
+Load your environment variables and launch ADK Web from the `adk-streaming/app/` directory.
+
+=== "macOS & Linux"
+    ```bash
+    source .env
+    go run agent.go web api webui
+    ```
+
+=== "Windows PowerShell"
+    ```powershell
+    # Google AI Studio:
+    $env:GOOGLE_GENAI_USE_ENTERPRISE = "FALSE"
+    $env:GOOGLE_API_KEY = "PASTE_YOUR_ACTUAL_API_KEY_HERE"
+
+    # Or Google Cloud Agent Platform:
+    # $env:GOOGLE_GENAI_USE_ENTERPRISE = "TRUE"
+    # $env:GOOGLE_CLOUD_PROJECT = "PASTE_YOUR_ACTUAL_PROJECT_ID"
+    # $env:GOOGLE_CLOUD_LOCATION = "us-central1"
+
+    go run agent.go web api webui
+    ```
+
+!!! warning "Caution: ADK Web for development only"
+
+    Do not use ADK Web in production deployments. Use ADK Web for development and debugging only.
+
+Open the URL printed in your terminal, `http://localhost:8080`, directly in your browser. It redirects to `http://localhost:8080/ui/`. The ADK Web server runs locally on `localhost`. Select `basic_search_agent`.
+
+### Try with voice
+
+To try with voice, reload the browser tab, click the microphone button to enable voice input, and ask the following questions aloud. The agent calls the `geminitool.GoogleSearch` tool to retrieve current information and responds with streaming voice audio.
+
+* What is the weather in New York?
+* What is the time in New York?
+* What is the weather in Paris?
+* What is the time in Paris?
+
+!!! caution "Text input not supported for Live models"
+    Do not use the text input with native-audio, live-only models,
+    including Gemini Live models. Typing a message in ADK Web sends a
+    non-live request to `/run_sse`, which live-only models reject.
+
+### Stop the server
+
+Stop ADK Web by pressing `Ctrl-C` in the terminal.
+
+You have built and run your first live streaming agent with ADK Go.
+
+## Next steps: build a custom streaming app
+
+To build a custom Go web server that connects WebSocket clients to your live agent with `controllers.RuntimeAPIController` and `RunLiveHandler` or `Runner.RunLive`, see the [ADK Go bidirectional streaming example](https://github.com/google/adk-go/tree/main/examples/bidi). To learn more about live agent concepts, see [Sessions](../sessions.md), [Events](../events.md), and [Build a custom server](../custom-server.md).
 
 ================
 File: docs/live/get-started/streaming-java.md
@@ -59427,6 +60175,7 @@ model, or chain speech-to-text, any text LLM, and text-to-speech in a [cascaded 
 
     - [Start here](get-started/index.md) — pick a language and build one
     - Jump straight to [Python](get-started/streaming-python.md),
+      [Go](get-started/streaming-go.md),
       [Java](get-started/streaming-java.md), or
       [Kotlin](get-started/streaming-kotlin.md)
     - [Choose an architecture](architectures/index.md): [speech-to-speech](architectures/speech-to-speech.md) or [cascade](architectures/cascade.md)

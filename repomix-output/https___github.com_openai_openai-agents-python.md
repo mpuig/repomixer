@@ -10897,10 +10897,11 @@ Stateful follow-up requests using `previous_response_id` or `conversation_id` fa
 
 ##### Runner and agent merge behavior
 
-`retry` is deep-merged between runner-level and agent-level `ModelSettings`:
+`retry` and `retry.backoff` merge field by field. Each non-`None` field in `RunConfig.model_settings` takes precedence over the same field in `Agent.model_settings`. Agent fields remain in effect when the corresponding run-level fields are unset.
 
-- An agent can override only `retry.max_retries` and still inherit the runner's `policy`.
-- An agent can override only part of `retry.backoff` and keep sibling backoff fields from the runner.
+- To share a retry policy while keeping per-agent retry limits, set `policy` in `RunConfig.model_settings.retry` and leave its `max_retries` unset. Set `max_retries` on each agent.
+- An explicit run-level `max_retries=0` disables runner-managed retries, even if an agent sets a positive retry limit.
+- If an agent sets `backoff.initial_delay=0` and `RunConfig` sets only `backoff.max_delay=0.2`, the merged backoff uses both values.
 - `policy` is runtime-only, so serialized `ModelSettings` keep `max_retries` and `backoff` but omit the callback itself.
 
 For fuller examples, see [`examples/basic/retry.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry.py) and the [adapter-backed retry example](https://github.com/openai/openai-agents-python/tree/main/examples/basic/retry_litellm.py).
@@ -11004,6 +11005,8 @@ Reach for a third-party adapter only when the SDK's built-in provider integratio
 Any-LLM support is included on a best-effort, beta basis for cases where you need Any-LLM-managed provider coverage or routing.
 
 Depending on the upstream provider path, Any-LLM may use the Responses API, Chat Completions-compatible APIs, or provider-specific compatibility layers.
+
+The Any-LLM adapter requires Python 3.11 or later. On Python 3.10, pip installs the base SDK but skips the dependencies for the `any-llm` extra.
 
 If you need Any-LLM, install `openai-agents[any-llm]`, then start from [`examples/model_providers/any_llm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_auto.py) or [`examples/model_providers/any_llm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_provider.py). You can use `any-llm/...` model names with [`MultiProvider`][agents.MultiProvider], instantiate `AnyLLMModel` directly, or use `AnyLLMProvider` at run scope. If you need to pin the model surface explicitly, pass `api="responses"` or `api="chat_completions"` when constructing `AnyLLMModel`.
 
@@ -11129,10 +11132,14 @@ Useful run-level settings on `RealtimeRunner(config=...)` include:
 -   `async_tool_calls`
 -   `output_guardrails`
 -   `guardrails_settings.debounce_text_length`
--   `tool_error_formatter`
+-   `tool_error_formatter` for tool approval rejections
 -   `tracing_disabled`
 
 See [`RealtimeRunConfig`][agents.realtime.config.RealtimeRunConfig] and [`RealtimeSessionModelSettings`][agents.realtime.config.RealtimeSessionModelSettings] for the full typed surface.
+
+In Realtime, `tool_error_formatter` receives `kind="approval_rejected"` when a function tool call is rejected without an explicit rejection message. An explicit `rejection_message` takes precedence. Returning `None` or raising an exception in the formatter keeps the SDK's default rejection message.
+
+`RealtimeRunConfig.tool_error_formatter` does not format function-tool exceptions or unknown-tool errors. The ordinary `Runner` supports broader error formatting through `RunConfig.tool_error_formatter`. To customize a function tool's error message in Realtime, set `failure_error_function` on `@tool` as shown in [function tool error handling](../tools.md#handling-errors-in-function-tools). Return only details your application approves for the model to see. For an expected business outcome, such as an order that does not exist, you can return a result directly from the tool.
 
 ### Input transcription settings
 
@@ -13777,6 +13784,19 @@ run_config = RunConfig(
 ```
 
 Use this when you want container isolation or want the sandbox image to match the image used in another environment. See [examples/sandbox/docker/docker_runner.py](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/docker/docker_runner.py).
+
+### Empty Docker command output on Windows
+
+On Windows, a Docker connection over a named pipe can return empty output from `pty_exec_start(tty=False)` even when the command ran. The built-in sandbox shell uses this path. Check for file changes or other effects before retrying a command.
+
+For a short, noninteractive command chosen by your application, call `session.exec()` on an existing Docker session prepared for your agent. Pass the agent's `run_as` identity. For example, this fixed command prints the session's workspace root:
+
+```python
+result = await session.exec("pwd", shell=False, user=agent.run_as)
+print(result.stdout, result.stderr, result.exit_code)
+```
+
+Direct calls to `session.exec()` use the session's workspace root, which can differ from the shell tool's working directory. They bypass the tool's approvals and output limits. Only run commands your application chooses and authorizes.
 
 ### Disable Docker networking
 
@@ -32501,7 +32521,7 @@ File: docs/usage.md
 ================
 # Usage
 
-The Agents SDK automatically tracks token usage for every run. You can access it from the run context and use it to monitor costs, enforce limits, or record analytics.
+The SDK tracks token usage across model calls in a run. Use `result.context_wrapper.usage` to monitor usage and estimate costs.
 
 ## What is tracked
 
@@ -32516,6 +32536,8 @@ The Agents SDK automatically tracks token usage for every run. You can access it
   - `output_tokens_details.reasoning_tokens`
 
 A failed model turn can still contribute to these totals. For example, if a streamed turn ends in `ModelBehaviorError` after the model reports usage for the final attempt, `requests` includes the runner's retries. Token totals include only reported usage. If an attempt fails without reporting usage, the SDK cannot tell how many tokens it consumed.
+
+If `result.stream_events()` raises a connection error, treat the run totals as incomplete. The SDK can omit the last request and its tokens from the totals and `request_usage_entries`. This can happen even if your app received a `response.completed` event with usage for that request.
 
 ## Accessing usage from a run
 
@@ -32546,7 +32568,7 @@ Review the adapter-specific notes in the [Third-party adapters](models/index.md#
 
 ## Per-request usage tracking
 
-The SDK automatically tracks usage for each API request in `request_usage_entries`, useful for detailed cost calculation and monitoring context window consumption.
+Use `request_usage_entries` to see how many tokens the SDK counted for each request.
 
 ```python
 result = await Runner.run(agent, "What's the weather in Tokyo?")
