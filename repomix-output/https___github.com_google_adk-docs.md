@@ -3,272 +3,1122 @@ Files
 ================================================================
 
 ================
-File: docs/_includes/homepage/_agent-cli.md
+File: docs/_includes/homepage/u1/_control.md
 ================
-<!-- Developer Tools -->
-<div class="feature-split reverse">
-  <div class="feature-text">
-    <span class="feature-badge">Agents CLI</span>
-    <h2>Build agents <i>with</i> agents.</h2>
-    <p>Go from idea to coded ADK agent in minutes. Use your favorite AI-enabled developer environment to scaffold, build, test, evaluate, and deploy with Agents CLI.</p>
-    <a href="tutorials/coding-with-ai/#agents-cli" class="btn btn-accent" style="margin-top:12px">Learn more</a>
-  </div>
-  <div class="feature-visual">
-    <div class="ui-wrapper">
-      <img src="assets/agent-cli.gif" alt="Agent CLI for building ADK agents" class="devui-img">
-    </div>
-  </div>
-</div>
-
-================
-File: docs/_includes/homepage/_build-cta.md
-================
-<!-- Ready to Build CTA Section -->
-<div class="ceiling-section">
-  <h2>Ready to build agents?</h2>
-  <p class="section-subtitle">We think one of the best ways to learn is by building, so we've created guides that help you get your development environment set up and run an ADK agent in minutes.</p>
-  <a href="get-started/" class="btn btn-primary">Start building</a>
-</div>
-
-================
-File: docs/_includes/homepage/_community.md
-================
-<!-- Community Section -->
-<div class="ceiling-section">
-  <h2>Developer Community</h2>
-  <p class="section-subtitle">Build alongside a growing community of developers engineering the next generation of production-ready AI agents. Whether you want to troubleshoot a graph workflow, share a custom Agent Skill, or shape the future of the framework, we want you involved.</p>
-  <div class="features-grid">
-
-<!-- FEATURED: uncomment/comment cards to control which appear -->
-    <a class="carousel-card" href="community/#adk-community-calls">
-      <span class="card-icon"><svg xmlns="http://www.w3.org/2000/svg" height="40px" viewBox="0 -960 960 960" width="40px" fill="#999999"><path d="M760-480q0-117-81.5-198.5T480-760v-80q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-480h-80Zm-160 0q0-50-35-85t-85-35v-80q83 0 141.5 58.5T680-480h-80Zm198 360q-125 0-247-54.5T329-329Q229-429 174.5-551T120-798q0-18 12-30t30-12h162q14 0 25 9.5t13 22.5l26 140q2 16-1 27t-11 19l-97 98q20 37 47.5 71.5T387-386q31 31 65 57.5t72 48.5l94-94q9-9 23.5-13.5T670-390l138 28q14 4 23 14.5t9 23.5v162q0 18-12 30t-30 12ZM241-600l66-66-17-94h-89q5 41 14 81t26 79Zm358 358q39 17 79.5 27t81.5 13v-88l-94-19-67 67ZM241-600Zm358 358Z"/></svg>
-      </span>
-      <h3>Community call</h3>
-      <p>Join the ADK core engineering team for live demos, technical deep dives, roadmap updates, and Q&A.</p>
-      <span class="card-learn-more">Learn more →</span>
-    </a>
-
-<!-- FEATURED: uncomment/comment cards to control which appear -->
-    <a class="carousel-card" href="community/">
-      <span class="card-icon"><svg xmlns="http://www.w3.org/2000/svg" height="40px" viewBox="0 -960 960 960" width="40px" fill="#999999"><path d="m226-559 78 33q14-28 29-54t33-52l-56-11-84 84Zm142 83 114 113q42-16 90-49t90-75q70-70 109.5-155.5T806-800q-72-5-158 34.5T492-656q-42 42-75 90t-49 90Zm155-121.5q0-33.5 23-56.5t57-23q34 0 57 23t23 56.5q0 33.5-23 56.5t-57 23q-34 0-57-23t-23-56.5ZM565-220l84-84-11-56q-26 18-52 32.5T532-299l33 79Zm313-653q19 121-23.5 235.5T708-419l20 99q4 20-2 39t-20 33L538-80l-84-197-171-171-197-84 167-168q14-14 33.5-20t39.5-2l99 20q104-104 218-147t235-24ZM157-321q35-35 85.5-35.5T328-322q35 35 34.5 85.5T327-151q-25 25-83.5 43T82-76q14-103 32-161.5t43-83.5Zm57 56q-10 10-20 36.5T180-175q27-4 53.5-13.5T270-208q12-12 13-29t-11-29q-12-12-29-11.5T214-265Z"/></svg>
-      </span>
-      <h3>Developer resources</h3>
-      <p>Skip the learning curve with comprehensive training, videos, and deep-dives from community members like you.</p>
-      <span class="card-learn-more">Learn more →</span>
-    </a>
-
-  </div>
-</div>
-
-================
-File: docs/_includes/homepage/_ecosystem.md
-================
-<!-- Ecosystem -->
-<div class="feature-split">
-  <div class="feature-text">
-    <span class="feature-badge">Ecosystem</span>
-    <h2>Open ecosystem. Connect everything.</h2>
-    <p>ADK's open integration partners connect your agents with existing apps, a wide range of AI models, and extend agent capabilities to access data, add resilience, and evaluate performance.</p>
-    <a href="integrations/" class="btn btn-accent" style="margin-top:12px">Learn more</a>
-  </div>
-  <div class="feature-visual">
-    <div class="ui-wrapper">
-      <img src="assets/integrations-list.png" alt="ADK Integrations List" class="devui-img">
-    </div>
-  </div>
-</div>
-
-================
-File: docs/_includes/homepage/_faq.md
-================
-<!-- FAQ Section -->
-<div class="faq-section">
-  <h2>Frequently Asked Questions</h2>
-  <p class="section-subtitle">Still have questions about ADK? Here are some answers:</p>
-
-  <div class="faq-grid">
-
-  <details class="faq-item-arrow">
-    <summary>Can I vibe code agents with ADK?</summary>
-    <p>Yes! ADK is designed to be written by both humans and AI. Connect your favorite coding assistant to our ADK developer Skills and AI-aware developer resources, and generate agents in seconds. Find out more about AI-powered coding of agents in our <a href="tutorials/coding-with-ai/">Coding with AI</a> guide.</p>
-  </details>
-
-  <details class="faq-item-arrow">
-    <summary>What AI models can I use with ADK?</summary>
-    <p>ADK can work with almost any generative AI model. The framework provides easy access to Gemini as well as other leading models, and we provide adapters that let you connect with many other models and model providers, including locally running models. For enterprises, ADK can connect to models on hosted services, including Google Cloud which provides a wide range of models and lets you closely manage performance, reliability, security, access, safety, and costs.</p>
-  </details>
-
-  <details class="faq-item-arrow">
-    <summary>What makes ADK different?</summary>
-    <p>With ADK, we are focused on building an open development framework that lets you build professional, production grade agents, without requiring a pile of code to get started. Our goal is to get you building agents quickly, and let you add functionality and complexity as you need it. ADK provides a basic structure for agents that is easy to build, and that structure is designed with the flexibility to let you extend, expand, and build complex, robust, useful agentic systems. We've put a lot of effort into providing you with development tools for interacting with agents you build, and providing ways to use AI-powered tools for building ADK agents. We are also quite proud of our approach to agent context management and how we manage context to keep it efficient, and also let you tune context management to your needs. We could go on, and if you are interested, you can find more details in our <a href="get-started/about/">developer docs</a>.</p>
-  </details>
-
-  <details class="faq-item-arrow">
-    <summary>How does ADK handle context management?</summary>
-    <p>Unlike tools that simply paste strings together until the context window overflows, ADK <b>manages</b> your context. We treat context like source code—sessions, memory, tool outputs, and artifacts are assembled into a structured view where every token earns its place. ADK automatically filters irrelevant events, summarizes older conversational turns, lazy-loads artifacts, and tracks token usage. This approach keeps your agents fast, efficient, and reliable by default, while giving you the controls to fully customize how context is managed for complex tasks.</p>
-  </details>
-
-  <details class="faq-item-arrow">
-    <summary>How does ADK deploy to production?</summary>
-    <p>ADK is built for <em>deploy anywhere</em> flexibility. You can containerize and run ADK on your own infrastructure, or take advantage of our native, one-command deployment to Google Cloud. When deploying to Google Cloud via Agent Runtime (Agent Platform), Cloud Run, or GKE, your agents instantly inherit managed infrastructure, built-in authentication, Cloud Trace observability, and enterprise-grade security—all without requiring you to change a single line of your agent code. Develop locally, scale globally.</p>
-  </details>
-
-  <details class="faq-item-arrow">
-    <summary>When should I use an agent framework to work with generative AI?</summary>
-    <p>AI chat conversations can accomplish many tasks, but when you need to accomplish complex, multi-step processes, an agent framework lets you create a managed, repeatable task structure that can run <em>hands-off</em> with minimal human input. Agent frameworks like ADK can automatically initiate tasks, make multiple iterative AI model requests, manage context, handle tool calls, record data, run parallel jobs, handle failures, and resume tasks if they get stopped.</p>
-  </details>
-
-  </div>
-</div>
-
-================
-File: docs/_includes/homepage/_framework.md
-================
-<!-- Developer Tools -->
-<div class="feature-split reverse">
-  <div class="feature-text">
-    <span class="feature-badge">Framework</span>
-    <h2>Powerful simplicity. Built for scale.</h2>
-    <p>Start building ADK agents with prompts and tool calls, then grow to multi-agent orchestration, graph-based workflows, performance evaluation, and deployment to world class enterprise services for scalability, reliability, and throughput.</p>
-    <a href="get-started/about/" class="btn btn-accent" style="margin-top:12px">Learn more</a>
-  </div>
-  <div class="feature-visual">
-    <div class="ui-wrapper">
-      <img src="assets/hp-adk-web1.png" alt="ADK Web Dev UI" class="devui-img">
-    </div>
-  </div>
-</div>
-
-================
-File: docs/_includes/homepage/_graphs.md
-================
-<!-- Developer Tools -->
-<div class="feature-split">
-  <div class="feature-text">
-    <span class="feature-badge">Graph Workflows</span>
-    <h2>Reliable logic. Intelligent reasoning.</h2>
-    <p>Weave deterministic code with adaptive AI reasoning. Orchestrate
-    complex tasks through structured, graph-based architectures, with explicit
-    execution paths and predictable outcomes. New in ADK 2.0!</p>
-    <a href="graphs/" class="btn btn-accent" style="margin-top:12px">Learn more</a>
-  </div>
-  <div class="feature-visual">
-    <div class="ui-wrapper">
-      <img src="assets/adk-graphs-fp.png" alt="ADK Graph-based Agents" class="devui-img">
-    </div>
-  </div>
-</div>
-
-================
-File: docs/_includes/homepage/_hero.md
-================
-<!-- Hero Section -->
-<div class="hero-grid">
-  <div class="hero-content">
-    <h1>Build production agents, <span class="hero-punchline">not prototypes.</span></h1>
-    <p>ADK is the open-source agent development framework that lets you build, debug, and deploy reliable AI agents at enterprise scale. Available in Python, TypeScript, Go, Java, and Kotlin.</p>
-    <div class="hero-actions">
-      <a href="get-started/" class="btn btn-primary">Start building</a>
-      <!-- <a href="skills/" class="btn btn-accent">Agent skills</a> -->
-    </div>
-  </div>
-  <div class="hero-visual">
-    <!-- Tabbed Code Window -->
-    <div class="tabbed-area" id="tabbed-area">
-      <div class="mac-window">
-        <div class="iterm-tab-bar">
-          <div class="iterm-tab active" data-lang="python">Python</div>
-          <div class="iterm-tab" data-lang="typescript">TypeScript</div>
-          <div class="iterm-tab" data-lang="go">Go</div>
-          <div class="iterm-tab" data-lang="java">Java</div>
-          <div class="iterm-tab" data-lang="kotlin">Kotlin</div>
-        </div>
-<div class="code-content" id="code-python"><pre><span class="kw">from</span> google.adk <span class="kw">import</span> <span class="fn">Agent</span>
-<span class="kw">from</span> google.adk.tools <span class="kw">import</span> google_search
-
-agent = <span class="fn">Agent</span>(
-    name=<span class="str">"researcher"</span>,
-    model=<span class="str">"gemini-flash-latest"</span>,
-    instruction=<span class="str">"You help users research topics thoroughly."</span>,
-    tools=[google_search],
-)</pre></div>
-
-<div class="code-content" id="code-typescript" style="display:none"><pre><span class="kw">import</span> { <span class="fn">LlmAgent, GOOGLE_SEARCH</span> } <span class="kw">from</span> <span class="str">'@google/adk'</span>;
-
-<span class="kw">const</span> agent = <span class="kw">new</span> <span class="fn">LlmAgent</span>({
-  name: <span class="str">'researcher'</span>,
-  model: <span class="str">'gemini-flash-latest'</span>,
-  instruction: <span class="str">'You help users research topics thoroughly.'</span>,
-  tools: [GOOGLE_SEARCH],
-});
-
-</pre></div>
-
-<div class="code-content" id="code-go" style="display:none"><pre><span class="kw">import</span> <span class="str">"google.golang.org/adk/v2/agent/llmagent"</span>
-
-model, _ := gemini.<span class="fn">NewModel</span>(context.<span class="fn">Background</span>(), <span class="str">"gemini-flash-latest"</span>, <span class="kw">nil</span>)
-a, _ := llmagent.<span class="fn">New</span>(llmagent.<span class="fn">Config</span>{
-    Name:        <span class="str">"researcher"</span>,
-    Model:       model,
-    Instruction: <span class="str">"You help users research topics thoroughly."</span>,
-    Tools:       []tool.Tool{geminitool.<span class="fn">GoogleSearch</span>{}},
-})</pre></div>
-
-<div class="code-content" id="code-java" style="display:none"><pre><span class="kw">import</span> com.google.adk.agents.<span class="fn">LlmAgent</span>;
-<span class="kw">import</span> com.google.adk.tools.<span class="fn">GoogleSearchTool</span>;
-
-<span class="fn">LlmAgent</span> agent = <span class="fn">LlmAgent</span>.builder()
-    .name(<span class="str">"researcher"</span>)
-    .model(<span class="str">"gemini-flash-latest"</span>)
-    .instruction(<span class="str">"You help users research topics thoroughly."</span>)
-    .tools(<span class="kw">new</span> <span class="fn">GoogleSearchTool()</span>)
-    .build();</pre></div>
-
-<div class="code-content" id="code-kotlin" style="display:none"><pre><span class="kw">import</span> com.google.adk.kt.agents.<span class="fn">LlmAgent</span>
-<span class="kw">import</span> com.google.adk.kt.tools.<span class="fn">GoogleSearchTool</span>
-
-<span class="kw">val</span> agent = <span class="fn">LlmAgent</span>(
-    name = <span class="str">"researcher"</span>,
-    model = <span class="fn">Gemini</span>(name = <span class="str">"gemini-flash-latest"</span>),
-    instruction = <span class="fn">Instruction</span>(<span class="str">"You help users research topics thoroughly."</span>),
-    tools = listOf(<span class="fn">GoogleSearchTool</span>()),
-)</pre></div>
-
-</div>
-      <!-- Install info synced with tabs -->
-      <div class="install-info" id="install-python">
-        <div class="install-cmd">
-          <code>pip install google-adk</code>
-          <button class="copy-btn" data-copy="pip install google-adk" title="Copy to clipboard">📋</button>
-        </div>
+<section id="control" class="sec control" data-module="control" data-scroll-tabs data-steps="4" aria-labelledby="control-title">
+  <div class="wrap control-wrap">
+      <header class="sec-head control-head" data-reveal="scroll">
+        <h2 id="control-title" class="h2">Manage every step, every token.</h2>
+      </header>
+      <div class="tabs control-tabs" data-reveal="scroll" role="tablist" aria-label="Controls" data-control-tabs>
+        <button class="tab" type="button" role="tab" id="control-tab-0" aria-controls="control-panel" aria-selected="true">Write the rules in code</button>
+        <button class="tab" type="button" role="tab" id="control-tab-1" aria-controls="control-panel" aria-selected="false">Run it safely</button>
+        <span class="control-br" aria-hidden="true"></span>
+        <button class="tab" type="button" role="tab" id="control-tab-2" aria-controls="control-panel" aria-selected="false">Keep an audit trail</button>
+        <button class="tab" type="button" role="tab" id="control-tab-3" aria-controls="control-panel" aria-selected="false">Spend tokens on what matters</button>
+        <span class="tabs-ind" aria-hidden="true"></span>
       </div>
-      <div class="install-info" id="install-typescript" style="display:none">
-        <div class="install-cmd">
-          <code>npm install @google/adk</code>
-          <button class="copy-btn" data-copy="npm install @google/adk" title="Copy to clipboard">📋</button>
-        </div>
+      <div class="control-panel" id="control-panel" role="tabpanel" aria-labelledby="control-tab-0" tabindex="0" data-control-panel data-reveal="scroll">
+        <figure class="code control-code">
+          <div class="control-stack">
+<pre class="code-pre control-pre is-on" data-i="0"><code><span class="ln"><span class="tk-k">from</span> <span class="tk-v">google</span><span class="tk-p">.</span><span class="tk-v">adk</span> <span class="tk-k">import</span> <span class="tk-t">Agent</span><span class="tk-p">,</span> <span class="tk-t">Workflow</span></span><span class="ln"> </span><span class="ln"><span class="tk-v">review</span>  <span class="tk-p">=</span> <span class="tk-t">Agent</span><span class="tk-p">(</span><span class="tk-a">name</span><span class="tk-p">=</span><span class="tk-s">"review_invoice"</span><span class="tk-p">,</span> <span class="tk-p">...)</span>  <span class="tk-c"># agent</span></span><span class="ln"><span class="tk-k">def</span>       <span class="tk-f">get_approval</span><span class="tk-p">(</span><span class="tk-a">node_input</span><span class="tk-p">:</span> <span class="tk-t">str</span><span class="tk-p">,</span> <span class="tk-p">...)</span> <span class="tk-c"># code tool</span></span><span class="ln"><span class="tk-k">def</span>       <span class="tk-f">issue_credit</span><span class="tk-p">(</span><span class="tk-a">node_input</span><span class="tk-p">:</span> <span class="tk-t">str</span><span class="tk-p">,</span> <span class="tk-p">...)</span> <span class="tk-c"># code tool</span></span><span class="ln"> </span><span class="ln"><span class="tk-v">root_agent</span> <span class="tk-p">=</span> <span class="tk-t">Workflow</span><span class="tk-p">(</span></span><span class="ln">    <span class="tk-a">name</span><span class="tk-p">=</span><span class="tk-s">"billing_workflow"</span><span class="tk-p">,</span></span><span class="ln hl">    <span class="tk-a">edges</span><span class="tk-p">=[(</span><span class="tk-s">"START"</span><span class="tk-p">,</span> <span class="tk-v">review</span><span class="tk-p">,</span> <span class="tk-v">get_approval</span><span class="tk-p">,</span> <span class="tk-v">issue_credit</span><span class="tk-p">)],</span></span><span class="ln"><span class="tk-p">)</span></span></code></pre>
+<pre class="code-pre control-pre" data-i="1" aria-hidden="true"><code><span class="ln"><span class="tk-k">from</span> <span class="tk-v">google</span><span class="tk-p">.</span><span class="tk-v">adk</span><span class="tk-p">.</span><span class="tk-v">agents</span> <span class="tk-k">import</span> <span class="tk-t">LlmAgent</span></span><span class="ln"><span class="tk-k">from</span> <span class="tk-v">google</span><span class="tk-p">.</span><span class="tk-v">adk</span><span class="tk-p">.</span><span class="tk-v">tools</span> <span class="tk-k">import</span> <span class="tk-t">FunctionTool</span></span><span class="ln"><span class="tk-v">root_agent</span> <span class="tk-p">=</span> <span class="tk-t">LlmAgent</span><span class="tk-p">(</span></span><span class="ln">    <span class="tk-a">name</span><span class="tk-p">=</span><span class="tk-s">"billing_agent"</span><span class="tk-p">,</span></span><span class="ln">    <span class="tk-a">model</span><span class="tk-p">=</span><span class="tk-s">"gemini-4-neon"</span><span class="tk-p">,</span></span><span class="ln">    <span class="tk-a">tools</span><span class="tk-p">=[</span></span><span class="ln">        <span class="tk-v">get_invoice</span><span class="tk-p">,</span></span><span class="ln hl">        <span class="tk-t">FunctionTool</span><span class="tk-p">(</span><span class="tk-v">issue_credit</span><span class="tk-p">,</span> <span class="tk-a">require_confirmation</span><span class="tk-p">=</span><span class="tk-k">True</span><span class="tk-p">),</span></span><span class="ln">    <span class="tk-p">],</span></span><span class="ln"><span class="tk-p">)</span></span></code></pre>
+<pre class="code-pre control-pre" data-i="2" aria-hidden="true"><code><span class="ln"><span class="tk-k">async</span> <span class="tk-k">for</span> <span class="tk-v">event</span> <span class="tk-k">in</span> <span class="tk-v">runner</span><span class="tk-p">.</span><span class="tk-f">run_async</span><span class="tk-p">(...):</span></span><span class="ln">    <span class="tk-f">print</span><span class="tk-p">(</span><span class="tk-v">event</span><span class="tk-p">.</span><span class="tk-v">author</span><span class="tk-p">)</span></span><span class="ln hl">    <span class="tk-k">if</span> <span class="tk-v">event</span><span class="tk-p">.</span><span class="tk-f">get_function_calls</span><span class="tk-p">():</span>        <span class="tk-c"># tool call requested</span></span><span class="ln">        <span class="tk-p">...</span></span><span class="ln hl">    <span class="tk-k">elif</span> <span class="tk-v">event</span><span class="tk-p">.</span><span class="tk-f">get_function_responses</span><span class="tk-p">():</span>  <span class="tk-c"># tool result</span></span><span class="ln">        <span class="tk-p">...</span></span><span class="ln hl">    <span class="tk-k">elif</span> <span class="tk-v">event</span><span class="tk-p">.</span><span class="tk-v">actions</span><span class="tk-p">.</span><span class="tk-v">state_delta</span><span class="tk-p">:</span>       <span class="tk-c"># state changed</span></span><span class="ln">        <span class="tk-p">...</span></span></code></pre>
+<pre class="code-pre control-pre" data-i="3" aria-hidden="true"><code><span class="ln"><span class="tk-k">from</span> <span class="tk-v">google</span><span class="tk-p">.</span><span class="tk-v">adk</span><span class="tk-p">.</span><span class="tk-v">apps</span><span class="tk-p">.</span><span class="tk-v">app</span> <span class="tk-k">import</span> <span class="tk-t">App</span><span class="tk-p">,</span> <span class="tk-t">EventsCompactionConfig</span></span><span class="ln"> </span><span class="ln"><span class="tk-v">app</span> <span class="tk-p">=</span> <span class="tk-t">App</span><span class="tk-p">(</span></span><span class="ln">    <span class="tk-a">name</span><span class="tk-p">=</span><span class="tk-s">"billing_app"</span><span class="tk-p">,</span></span><span class="ln">    <span class="tk-a">root_agent</span><span class="tk-p">=</span><span class="tk-v">root_agent</span><span class="tk-p">,</span></span><span class="ln hl">    <span class="tk-a">events_compaction_config</span><span class="tk-p">=</span><span class="tk-t">EventsCompactionConfig</span><span class="tk-p">(</span></span><span class="ln hl">        <span class="tk-a">token_threshold</span><span class="tk-p">=</span><span class="tk-n">4000</span><span class="tk-p">,</span>    <span class="tk-c"># compact past this many tokens</span></span><span class="ln hl">        <span class="tk-a">event_retention_size</span><span class="tk-p">=</span><span class="tk-n">5</span><span class="tk-p">,</span>  <span class="tk-c"># keep the latest events as is</span></span><span class="ln hl">    <span class="tk-p">),</span></span><span class="ln"><span class="tk-p">)</span></span></code></pre>
+          </div>
+          <figcaption class="code-bar control-foot">
+            <span class="control-caps code-cap">
+              <span class="control-line is-on" data-i="0">Combine adaptive AI reasoning with code logic you define for predictable outcomes.</span>
+              <span class="control-line" data-i="1" aria-hidden="true">Sandboxed code execution, tool confirmations and an identity for each agent.</span>
+              <span class="control-line" data-i="2" aria-hidden="true">Events you can store in your own database or export via OpenTelemetry.</span>
+              <span class="control-line" data-i="3" aria-hidden="true">Context compaction, caching and model routing are built in.</span>
+            </span>
+          </figcaption>
+        </figure>
       </div>
-      <div class="install-info" id="install-go" style="display:none">
-        <div class="install-cmd">
-          <code>go get google.golang.org/adk/v2</code>
-          <button class="copy-btn" data-copy="go get google.golang.org/adk/v2" title="Copy to clipboard">📋</button>
-        </div>
+  </div>
+</section>
+
+================
+File: docs/_includes/homepage/u1/_deploy.md
+================
+<!-- Agents CLI lifecycle section (#deploy):
+     Borrows the 4-step lifecycle stepper & live coding-agent session window from google/agents-cli,
+     styled strictly in u1's design system (--sec-bg/--sec-alt monochrome surfaces, --r-box/--r-cmd/--r-control
+     100% smoothed corners, 4 semantic accent tokens, full syntax highlighting, zero shadows/emojis/capsules). -->
+<section id="deploy" class="sec ss-sec" data-module="journey" aria-labelledby="deploy-title">
+  <div class="wrap ss-wrap">
+    <header class="sec-head" data-reveal>
+      <h2 class="h2" id="deploy-title">The whole lifecycle, one command line.</h2>
+      <p class="sub">Your coding agent builds until evals pass, ships to production, and learns from live&nbsp;traces.</p>
+    </header>
+
+    <div class="ss" data-ss>
+      <div class="ss-side">
+        <ol class="ss-steps" aria-label="The four steps">
+          <li class="ss-step is-cur">
+            <button type="button" class="ss-hd" id="ss-hd-build" aria-controls="ss-build" aria-current="step">
+              <span class="ss-node" aria-hidden="true">1</span>
+              <span class="ss-nm">Build</span>
+              <span class="ss-oc">A working agent with one tool</span>
+            </button>
+            <div class="ss-more"><div class="ss-more-in">
+              <span class="ss-oc ss-oc2">A working agent with one tool</span>
+              <a class="ss-guide" href="get-started/agents-cli/">Development guide<svg class="ext-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a>
+            </div></div>
+          </li>
+          <li class="ss-step">
+            <button type="button" class="ss-hd" id="ss-hd-evaluate" aria-controls="ss-evaluate">
+              <span class="ss-node" aria-hidden="true">2</span>
+              <span class="ss-nm">Evaluate</span>
+              <span class="ss-oc">4.71 of 5, above your 4.5 bar</span>
+            </button>
+            <div class="ss-more"><div class="ss-more-in">
+              <span class="ss-oc ss-oc2">4.71 of 5, above your 4.5 bar</span>
+              <a class="ss-guide" href="evaluate/">Evaluation guide<svg class="ext-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a>
+            </div></div>
+          </li>
+          <li class="ss-step">
+            <button type="button" class="ss-hd" id="ss-hd-deploy" aria-controls="ss-deploy">
+              <span class="ss-node" aria-hidden="true">3</span>
+              <span class="ss-nm">Deploy</span>
+              <span class="ss-oc">Make your agent ready to serve at scale</span>
+            </button>
+            <div class="ss-more"><div class="ss-more-in">
+              <span class="ss-oc ss-oc2">Make your agent ready to serve at scale</span>
+              <a class="ss-guide" href="deploy/">Deployment guide<svg class="ext-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a>
+            </div></div>
+          </li>
+          <li class="ss-step">
+            <button type="button" class="ss-hd" id="ss-hd-observe" aria-controls="ss-observe">
+              <span class="ss-node" aria-hidden="true">4</span>
+              <span class="ss-nm">Observe</span>
+              <span class="ss-oc">Trace production runs and turn them into evals</span>
+            </button>
+            <div class="ss-more"><div class="ss-more-in">
+              <span class="ss-oc ss-oc2">Trace production runs and turn them into evals</span>
+              <a class="ss-guide" href="observability/traces/">Tracing guide<svg class="ext-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a>
+            </div></div>
+          </li>
+          <li class="ss-loop" aria-hidden="true">
+            <svg class="ss-ret" focusable="false">
+              <defs><linearGradient id="ss-grad" gradientUnits="userSpaceOnUse" x1="0" y1="1" x2="0" y2="0"><stop offset="0" class="ss-g-b" /><stop offset="1" class="ss-g-y" /></linearGradient></defs>
+              <path class="ss-ret-base" />
+              <path class="ss-ret-fill" pathLength="1" stroke="url(#ss-grad)" />
+              <path class="ss-ret-head" />
+            </svg>
+          </li>
+        </ol>
       </div>
-      <div class="install-info" id="install-java" style="display:none">
-        <div class="install-cmd">
-          <code>com.google.adk:google-adk</code>
-          <button class="copy-btn" data-copy="com.google.adk:google-adk" title="Copy to clipboard">📋</button>
-        </div>
-      </div>
-      <div class="install-info" id="install-kotlin" style="display:none">
-        <div class="install-cmd">
-          <code>com.google.adk:google-adk-kotlin-core</code>
-          <button class="copy-btn" data-copy="com.google.adk:google-adk-kotlin-core" title="Copy to clipboard">📋</button>
-        </div>
+
+      <div class="ss-wins">
+        <!-- Stage 1: Build -->
+        <section class="ss-win is-cur" id="ss-build" role="region" aria-labelledby="ss-hd-build">
+          <div class="ss-bar">
+            <span class="ss-bar-file">agents-cli · build</span>
+            <button type="button" class="ss-replay" data-ss-replay="0" aria-label="Replay Build stage" title="Replay stage"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 1 1.4 3.5"/><path d="M3 4.5V8h3.5"/></svg><span>Replay</span></button>
+          </div>
+          <div class="ss-body ss-chat" tabindex="0">
+            <div class="ss-msg ss-you"><span class="sr-only">You: </span><p>Build a support agent that looks up orders.</p></div>
+            <p class="ss-skl"><span class="ss-skl-i" aria-hidden="true"></span>Using the <code>scaffold</code> skill</p>
+            <div class="ss-tool"><span class="ss-tl sr-only">Terminal</span><pre class="ss-sh ss-tb"><span class="ss-ln ss-cmd"><span class="jr-ps" aria-hidden="true">$ </span><span class="ss-nw tk-f">agents-cli</span> <span class="ss-nw tk-a">create</span> <span class="ss-nw tk-v">support-agent</span> <span class="ss-nw"><span class="tk-k">--agent</span> <span class="tk-s">adk_python</span></span> <span class="ss-nw tk-k">--prototype</span></span>
+<span class="ss-ln ss-out"><svg class="ss-chk" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>Success! Your agent project is ready.</span></pre></div>
+            <div class="ss-tool"><span class="ss-tl">app/agent.py</span><div class="ss-code"><pre class="jr-pre ss-pre"><code><span class="line ss-add"><span class="ss-lt"><span class="tk-k">def</span> <span class="tk-f">lookup_order</span><span class="tk-p">(</span><span class="tk-a">order_id</span><span class="tk-p">:</span> <span class="tk-t">str</span><span class="tk-p">) -&gt;</span> <span class="tk-t">dict</span><span class="tk-p">:</span></span></span>
+<span class="line ss-add"><span class="ss-lt">    <span class="tk-k">return</span> <span class="tk-p">{</span><span class="tk-s">"order_id"</span><span class="tk-p">:</span> <span class="tk-v">order_id</span><span class="tk-p">,</span> <span class="tk-s">"status"</span><span class="tk-p">:</span> <span class="tk-s">"shipped"</span><span class="tk-p">}</span></span></span>
+<span class="line"></span>
+<span class="line"><span class="tk-v">root_agent</span> <span class="tk-p">=</span> <span class="tk-f">Agent</span><span class="tk-p">(</span></span>
+<span class="line">    <span class="tk-a">name</span><span class="tk-p">=</span><span class="tk-s">"support_agent"</span><span class="tk-p">,</span></span>
+<span class="line">    <span class="tk-a">instruction</span><span class="tk-p">=</span><span class="tk-s">"You answer questions about orders."</span><span class="tk-p">,</span></span>
+<span class="line ss-add"><span class="ss-lt">    <span class="tk-a">tools</span><span class="tk-p">=[</span><span class="tk-v">lookup_order</span><span class="tk-p">],</span></span></span>
+<span class="line"><span class="tk-p">)</span></span></code></pre></div></div>
+            <div class="ss-msg ss-ag"><span class="sr-only">Coding agent: </span><p>I created the project and wrote a <code>lookup_order</code> tool.</p><span class="ss-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          </div>
+          <div class="ss-ask" aria-hidden="true"><span class="ss-ask-t"></span><span class="ss-ask-ph">Ask your coding agent</span><span class="ss-send"></span></div>
+        </section>
+
+        <!-- Stage 2: Evaluate -->
+        <section class="ss-win" id="ss-evaluate" role="region" aria-labelledby="ss-hd-evaluate">
+          <div class="ss-bar">
+            <span class="ss-bar-file">agents-cli · evaluate</span>
+            <button type="button" class="ss-replay" data-ss-replay="1" aria-label="Replay Evaluate stage" title="Replay stage"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 1 1.4 3.5"/><path d="M3 4.5V8h3.5"/></svg><span>Replay</span></button>
+          </div>
+          <div class="ss-body ss-chat" tabindex="0">
+            <div class="ss-msg ss-you"><span class="sr-only">You: </span><p>Evaluate it before we ship. Aim for 4.5 out of 5.</p></div>
+            <p class="ss-skl"><span class="ss-skl-i" aria-hidden="true"></span>Using the <code>eval</code> skill</p>
+            <div class="ss-tool"><span class="ss-tl sr-only">Terminal</span><pre class="jr-pre ss-pre ss-term ss-tb"><span class="ss-ln ss-cmd"><span class="jr-ps" aria-hidden="true">$ </span><span class="ss-nw tk-f">agents-cli</span> <span class="ss-nw tk-a">eval</span> <span class="ss-nw tk-a">run</span></span>
+<span class="ss-rule">Step 1/2: eval generate</span>
+<span class="ss-rule">Step 2/2: eval grade</span>
+<span class="ss-ln ss-key">RESULT: PASS (custom_response_quality 4.71 &gt;= 4.50)</span></pre></div>
+            <div class="ss-tool ss-card"><span class="ss-tl">Eval results</span>
+              <div class="ss-tb ss-ev" style="--v:0.942;--b:0.9">
+                <div class="ss-ev-l">
+                  <span class="ss-k">Mean score</span>
+                  <span class="ss-ev-n">4.71<span class="ss-ev-of"> / 5</span></span>
+                  <span class="ss-ok"><svg class="ss-chk" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>Above your 4.5 bar</span>
+                </div>
+                <div class="ss-ev-r">
+                  <ol class="ss-ev-cs" aria-label="Score of each of the 7 cases">
+                    <li style="--h:1;--k:0"><span class="ss-ev-c" aria-hidden="true"></span><span class="ss-ev-cn">5</span></li>
+                    <li style="--h:1;--k:1"><span class="ss-ev-c" aria-hidden="true"></span><span class="ss-ev-cn">5</span></li>
+                    <li class="is-low" style="--h:0.8;--k:2"><span class="ss-ev-c" aria-hidden="true"></span><span class="ss-ev-cn">4</span></li>
+                    <li style="--h:1;--k:3"><span class="ss-ev-c" aria-hidden="true"></span><span class="ss-ev-cn">5</span></li>
+                    <li style="--h:1;--k:4"><span class="ss-ev-c" aria-hidden="true"></span><span class="ss-ev-cn">5</span></li>
+                    <li class="is-low" style="--h:0.8;--k:5"><span class="ss-ev-c" aria-hidden="true"></span><span class="ss-ev-cn">4</span></li>
+                    <li style="--h:1;--k:6"><span class="ss-ev-c" aria-hidden="true"></span><span class="ss-ev-cn">5</span></li>
+                  </ol>
+                  <span class="ss-k">7 cases, 0 errors</span>
+                </div>
+              </div>
+            </div>
+            <div class="ss-msg ss-ag"><span class="sr-only">Coding agent: </span><p>I added 4 order cases, 7 in total, and ran the evals.</p><span class="ss-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          </div>
+          <div class="ss-ask" aria-hidden="true"><span class="ss-ask-t"></span><span class="ss-ask-ph">Ask your coding agent</span><span class="ss-send"></span></div>
+        </section>
+
+        <!-- Stage 3: Deploy -->
+        <section class="ss-win" id="ss-deploy" role="region" aria-labelledby="ss-hd-deploy">
+          <div class="ss-bar">
+            <span class="ss-bar-file">agents-cli · deploy</span>
+            <button type="button" class="ss-replay" data-ss-replay="2" aria-label="Replay Deploy stage" title="Replay stage"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 1 1.4 3.5"/><path d="M3 4.5V8h3.5"/></svg><span>Replay</span></button>
+          </div>
+          <div class="ss-body ss-chat" tabindex="0">
+            <div class="ss-msg ss-you"><span class="sr-only">You: </span><p>Looks good. Deploy it to Cloud Run.</p></div>
+            <p class="ss-skl"><span class="ss-skl-i" aria-hidden="true"></span>Using the <code>deploy</code> skill</p>
+            <div class="ss-tool"><span class="ss-tl sr-only">Terminal</span><pre class="jr-pre ss-pre ss-term ss-tb"><span class="ss-ln ss-cmd"><span class="jr-ps" aria-hidden="true">$ </span><span class="ss-nw tk-f">agents-cli</span> <span class="ss-nw tk-a">scaffold</span> <span class="ss-nw tk-a">enhance</span> <span class="ss-nw tk-v">.</span> <span class="ss-nw"><span class="tk-k">--deployment-target</span> <span class="tk-s">cloud_run</span></span></span>
+<span class="ss-ln ss-ok"><svg class="ss-chk" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>Enhancement complete!</span>
+<span class="ss-ln ss-cmd"><span class="jr-ps" aria-hidden="true">$ </span><span class="ss-nw tk-f">agents-cli</span> <span class="ss-nw tk-a">deploy</span> <span class="ss-nw"><span class="tk-k">--project</span> <span class="tk-s">my-project</span></span></span>
+<span class="ss-ln ss-ok"><svg class="ss-chk" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>Deployed to Cloud Run.</span></pre></div>
+            <div class="ss-tool ss-card"><span class="ss-tl">Deploy target</span>
+              <div class="ss-tb ss-svc">
+                <ul class="ss-tg" aria-label="Deployment targets">
+                  <li>Agent Runtime</li>
+                  <li class="is-sel" aria-current="true"><svg class="ss-chk" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>Cloud Run</li>
+                  <li>GKE</li>
+                </ul>
+                <div class="ss-svc-top"><span class="ss-svc-n">support-agent</span><span class="ss-svc-st"><i aria-hidden="true"></i>Live</span></div>
+                <p class="ss-svc-kv"><span class="ss-k">Region</span> us-east1 <span class="ss-k">Revision</span> support-agent-00001-k7d</p>
+                <div class="ss-svc-tr"><span class="ss-k">Traffic</span><span class="ss-svc-bar"><span class="ss-svc-f" style="--t:1">100%</span></span></div>
+                <span class="ss-svc-url">support-agent-123456789012.us-east1.run.app</span>
+              </div>
+            </div>
+            <div class="ss-msg ss-ag"><span class="sr-only">Coding agent: </span><p>I added Cloud Run to the project and deployed it.</p><span class="ss-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          </div>
+          <div class="ss-ask" aria-hidden="true"><span class="ss-ask-t"></span><span class="ss-ask-ph">Ask your coding agent</span><span class="ss-send"></span></div>
+        </section>
+
+        <!-- Stage 4: Observe -->
+        <section class="ss-win" id="ss-observe" role="region" aria-labelledby="ss-hd-observe">
+          <div class="ss-bar">
+            <span class="ss-bar-file">agents-cli · observe</span>
+            <button type="button" class="ss-replay" data-ss-replay="3" aria-label="Replay Observe stage" title="Replay stage"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 1 1.4 3.5"/><path d="M3 4.5V8h3.5"/></svg><span>Replay</span></button>
+          </div>
+          <div class="ss-body ss-chat" tabindex="0">
+            <div class="ss-msg ss-you"><span class="sr-only">You: </span><p>Is it calling the tool in production?</p></div>
+            <p class="ss-skl"><span class="ss-skl-i" aria-hidden="true"></span>Using the <code>observability</code> skill</p>
+            <div class="ss-tool"><span class="ss-tl sr-only">Terminal</span><pre class="ss-sh ss-tb"><span class="ss-ln ss-cmd"><span class="jr-ps" aria-hidden="true">$ </span><span class="ss-nw tk-f">agents-cli</span> <span class="ss-nw tk-a">run</span> <span class="ss-nw tk-k">--url</span> <span class="ss-nw tk-v">https://</span><wbr><span class="ss-nw tk-v">support-agent-</span><wbr><span class="ss-nw tk-v">482910375521.us-east1.run.app</span> <span class="ss-nw"><span class="tk-k">--mode</span> <span class="tk-s">a2a</span></span> <span class="ss-nw tk-s">"Where is order 1042?"</span></span></pre></div>
+            <div class="ss-tool"><span class="ss-tl">Trace explorer</span>
+              <div class="ss-trace ss-tb">
+                <div class="ss-axis" aria-hidden="true">
+                  <span style="--x:0">0</span>
+                  <span style="--x:0.249">0.6 s</span>
+                  <span style="--x:0.498">1.2 s</span>
+                  <span style="--x:0.747">1.8 s</span>
+                  <span style="--x:0.996">2.4 s</span>
+                </div>
+                <ol class="ss-wf" aria-label="Spans, with duration">
+                  <li class="ss-span k-run" style="--d:0;--x:0;--w:1">
+                    <span class="ss-sn">invoke_workflow support_agent</span>
+                    <span class="ss-sd">2.41 s</span>
+                    <span class="ss-track" aria-hidden="true"><span class="ss-sb"></span></span>
+                  </li>
+                  <li class="ss-span k-run" style="--d:1;--x:0.0017;--w:0.9963">
+                    <span class="ss-sn">invoke_agent support_agent</span>
+                    <span class="ss-sd">2.40 s</span>
+                    <span class="ss-track" aria-hidden="true"><span class="ss-sb"></span></span>
+                  </li>
+                  <li class="ss-span k-model" style="--d:2;--x:0.0041;--w:0.4025">
+                    <span class="ss-sn">call_llm</span>
+                    <span class="ss-sd">970 ms</span>
+                    <span class="ss-track" aria-hidden="true"><span class="ss-sb"></span></span>
+                  </li>
+                  <li class="ss-span k-tool" style="--d:2;--x:0.4087;--w:0.0519">
+                    <span class="ss-sn">execute_tool lookup_order</span>
+                    <span class="ss-sd">125 ms</span>
+                    <span class="ss-track" aria-hidden="true"><span class="ss-sb"></span></span>
+                  </li>
+                  <li class="ss-span k-model" style="--d:2;--x:0.4631;--w:0.532">
+                    <span class="ss-sn">call_llm</span>
+                    <span class="ss-sd">1.28 s</span>
+                    <span class="ss-track" aria-hidden="true"><span class="ss-sb"></span></span>
+                  </li>
+                </ol>
+              </div>
+            </div>
+            <div class="ss-msg ss-ag"><span class="sr-only">Coding agent: </span><p>I sent a test request and opened its trace.</p><span class="ss-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          </div>
+          <div class="ss-ask" aria-hidden="true"><span class="ss-ask-t"></span><span class="ss-ask-ph">Ask your coding agent</span><span class="ss-send"></span></div>
+        </section>
       </div>
     </div>
   </div>
+</section>
+
+================
+File: docs/_includes/homepage/u1/_faq.md
+================
+<!-- Questions. One source of truth: the five canonical pairs live once in the list below, followed by the open-ended
+     "Ask anything else" row. With JavaScript off, all five questions and answers show as plain text. -->
+<section id="faq" class="sec faq" data-module="faq" aria-labelledby="faq-title">
+  <div class="wrap">
+    <div class="sec-head" data-reveal><h2 id="faq-title" class="h2">Questions</h2></div>
+    <div class="faq-body" data-reveal>
+      <ol class="faq-list" data-faq-src>
+        <li class="faq-item">
+          <h3 class="faq-h"><span class="faq-q">Can I use ADK with Claude, GPT, open-weight models, and existing tools?</span></h3>
+          <div class="faq-p"><div class="faq-pi"><p class="faq-a">Yes. ADK is Apache 2.0 open-source and model-agnostic. Run agents with Gemini, Claude, GPT, Llama, Mistral, DeepSeek, and 100+ more through <a class="inline-link" href="agents/models/litellm/">LiteLLM</a>, or locally with Ollama, and connect any MCP server or A2A endpoint.</p></div></div>
+        </li>
+        <li class="faq-item">
+          <h3 class="faq-h"><span class="faq-q">Why use ADK instead of LangGraph, CrewAI, or calling a model API directly?</span></h3>
+          <div class="faq-p"><div class="faq-pi"><p class="faq-a">Direct model APIs suit single-turn prompts. ADK gives you multi-step orchestration, built-in trajectory evaluation, live bidirectional voice streaming, and five idiomatic SDKs across Python, Go, TypeScript, Java, and Kotlin. See <a class="inline-link" href="get-started/about/">About ADK</a> for an overview of the architecture.</p></div></div>
+        </li>
+        <li class="faq-item">
+          <h3 class="faq-h"><span class="faq-q">How do I govern agents and control which tools they can call in production?</span></h3>
+          <div class="faq-p"><div class="faq-pi"><p class="faq-a">In ADK, governing an agent means defining what it can access and do in code: use tool callbacks and guardrails to restrict allowed actions, add human confirmation before sensitive tool calls run, isolate code execution in sandboxes, and scope permissions with dedicated agent or user identities. See the <a class="inline-link" href="safety/">Safety</a> and <a class="inline-link" href="tools-custom/confirmation/">Tool Confirmation</a> docs for current SDK support across languages.</p></div></div>
+        </li>
+        <li class="faq-item">
+          <h3 class="faq-h"><span class="faq-q">How do I audit what an agent did in production?</span></h3>
+          <div class="faq-p"><div class="faq-pi"><p class="faq-a">Every user message, model response, tool call, approval, and state change is captured as a structured <a class="inline-link" href="events/">Event</a> with a timestamp, author, and invocation ID. You can persist events in your own database, stream them to BigQuery with the Agent Analytics plugin, or export OpenTelemetry traces and logs to Cloud Trace, Datadog, Arize, or Langfuse. See the <a class="inline-link" href="observability/">Observability docs</a> for per-language support.</p></div></div>
+        </li>
+        <li class="faq-item">
+          <h3 class="faq-h"><span class="faq-q">Who builds and maintains ADK, and is it locked to Google Cloud?</span></h3>
+          <div class="faq-p"><div class="faq-pi"><p class="faq-a">ADK is built and maintained by Google under the Apache 2.0 open source license, with active public releases and issue tracking on <a class="inline-link" href="https://github.com/google/adk-python" target="_blank" rel="noopener">GitHub</a>, and is used by teams inside Google as well as external companies. ADK is model-agnostic and deployment agnostic, so you can run Gemini, Claude, GPT, or local models through LiteLLM and Ollama, and deploy anywhere Docker or Kubernetes runs.</p></div></div>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+================
+File: docs/_includes/homepage/u1/_footer.md
+================
+<!-- Footer (#start): two-column architectural drafting sheet (headline + refs | 3x2 Docs & SDK grid + capability strip),
+     full-width drafted isometric contour ADK plate (one-shot vector trace + scroll-scrubbed depth), and colophon. -->
+<footer id="start" class="foot" data-module="foot" aria-labelledby="foot-title-v2">
+  <div class="foot-v foot-v--2" data-foot-variant="2">
+    <div class="wrap fv2-wrap">
+      <div class="fv2-sheet">
+        <!-- Bay 1: two-column drafting header & ADK pillar cards -->
+        <div class="fv2-top">
+          <!-- Cell 1: Closing heading and governance provenance -->
+          <div class="fv2-cell-id">
+            <h2 id="foot-title-v2" class="h2 fv2-title">Build your first agent today.</h2>
+            <div class="fv2-id-body" data-fv-reveal>
+              <p class="fv2-desc"></p>
+            </div>
+          </div>
+
+          <!-- Cell 2: 2x2 hairline-ruled ADK pillar cards -->
+          <div class="fv2-cell-sdk" data-fv-reveal>
+            <nav class="fv2-sdk-grid fv2-pillar-grid" aria-label="ADK documentation pillars">
+              <a class="fv2-sdk fv2-pillar" href="evaluate/">
+                <span class="fv2-sdk-top" aria-hidden="true"><svg class="foot-docs-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+                <span class="fv2-sdk-name">Evaluate</span>
+                <span class="fv2-pillar-d">Test trajectories and score quality before every release.</span>
+              </a>
+              <a class="fv2-sdk fv2-pillar" href="observability/">
+                <span class="fv2-sdk-top" aria-hidden="true"><svg class="foot-docs-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+                <span class="fv2-sdk-name">Monitor</span>
+                <span class="fv2-pillar-d">Inspect traces, tool calls, and token usage over OpenTelemetry.</span>
+              </a>
+              <a class="fv2-sdk fv2-pillar" href="deploy/">
+                <span class="fv2-sdk-top" aria-hidden="true"><svg class="foot-docs-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.01M6 17.5h.01"/></svg></span>
+                <span class="fv2-sdk-name">Deploy</span>
+                <span class="fv2-pillar-d">Roll out agents on your own infrastructure, Google Cloud, and other hosting services.</span>
+              </a>
+              <a class="fv2-sdk fv2-pillar" href="safety/">
+                <span class="fv2-sdk-top" aria-hidden="true"><svg class="foot-docs-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
+                <span class="fv2-sdk-name">Protect</span>
+                <span class="fv2-pillar-d">Enforce callbacks, tool approvals, and policy guardrails.</span>
+              </a>
+            </nav>
+          </div>
+        </div>
+
+        <!-- Bay 2: Full-Width Drafted Isometric Contour ADK Plate -->
+        <div class="fv2-plate" data-fv-reveal data-fv2-plate aria-hidden="true">
+          <svg class="fv2-cad-svg" xmlns="http://www.w3.org/2000/svg" viewBox="-20 -18 543 216" focusable="false">
+            <g class="fv2-guides" fill="none">
+              <path class="fv2-guide-line" d="M-12 0H515M-12 180H515"/>
+              <path class="fv2-witness" d="M0 -10V-2M171 -10V-2M191 -10V-2M346 -10V-2M373 -10V-2M503 -10V-2M0 182V190M171 182V190M191 182V190M346 182V190M373 182V190M503 182V190M-10 0H-2M505 0H513M-10 180H-2M505 180H513"/>
+              <path class="fv2-crosshair" d="M250 90H262M256 84V96"/>
+              <circle class="fv2-datum-dot" cx="256" cy="90" r="2.5"/>
+              <path class="fv2-centerline" stroke-linecap="round" stroke-linejoin="round" d="M16 164L85.5 16L155 164M35.72 122H135.28M207 164V16H256A74 74 0 0 1 256 164ZM389 16V164M487 16L389 90L487 164"/>
+            </g>
+
+            <!-- 3 stacked parallax isometric contour echo layers (scroll-scrubbed depth) -->
+            <g class="fv2-echo fv2-echo--3" data-fv2-echo="3" fill="none" stroke-linejoin="round">
+              <path d="M71.02 9.20 A16 16 0 0 1 99.98 9.20 L169.48 157.20 A16 16 0 0 1 140.52 170.80 L125.12 138 H45.88 L30.48 170.80 A16 16 0 0 1 1.52 157.20 Z"/>
+              <path d="M85.5 53.64 L110.09 106 H60.91 Z"/>
+              <path d="M191 16 A16 16 0 0 1 207 0 H256 A90 90 0 0 1 256 180 H207 A16 16 0 0 1 191 164 Z"/>
+              <path d="M223 32 H256 A58 58 0 0 1 256 148 H223 Z"/>
+              <path d="M373 16 A16 16 0 0 1 405 16 V57.87 L477.36 3.23 A16 16 0 0 1 496.64 28.77 L415.55 90 L496.64 151.23 A16 16 0 0 1 477.36 176.77 L405 122.13 V164 A16 16 0 0 1 373 164 Z"/>
+            </g>
+            <g class="fv2-echo fv2-echo--2" data-fv2-echo="2" fill="none" stroke-linejoin="round">
+              <path d="M71.02 9.20 A16 16 0 0 1 99.98 9.20 L169.48 157.20 A16 16 0 0 1 140.52 170.80 L125.12 138 H45.88 L30.48 170.80 A16 16 0 0 1 1.52 157.20 Z"/>
+              <path d="M85.5 53.64 L110.09 106 H60.91 Z"/>
+              <path d="M191 16 A16 16 0 0 1 207 0 H256 A90 90 0 0 1 256 180 H207 A16 16 0 0 1 191 164 Z"/>
+              <path d="M223 32 H256 A58 58 0 0 1 256 148 H223 Z"/>
+              <path d="M373 16 A16 16 0 0 1 405 16 V57.87 L477.36 3.23 A16 16 0 0 1 496.64 28.77 L415.55 90 L496.64 151.23 A16 16 0 0 1 477.36 176.77 L405 122.13 V164 A16 16 0 0 1 373 164 Z"/>
+            </g>
+            <g class="fv2-echo fv2-echo--1" data-fv2-echo="1" fill="none" stroke-linejoin="round">
+              <path d="M71.02 9.20 A16 16 0 0 1 99.98 9.20 L169.48 157.20 A16 16 0 0 1 140.52 170.80 L125.12 138 H45.88 L30.48 170.80 A16 16 0 0 1 1.52 157.20 Z"/>
+              <path d="M85.5 53.64 L110.09 106 H60.91 Z"/>
+              <path d="M191 16 A16 16 0 0 1 207 0 H256 A90 90 0 0 1 256 180 H207 A16 16 0 0 1 191 164 Z"/>
+              <path d="M223 32 H256 A58 58 0 0 1 256 148 H223 Z"/>
+              <path d="M373 16 A16 16 0 0 1 405 16 V57.87 L477.36 3.23 A16 16 0 0 1 496.64 28.77 L415.55 90 L496.64 151.23 A16 16 0 0 1 477.36 176.77 L405 122.13 V164 A16 16 0 0 1 373 164 Z"/>
+            </g>
+
+            <!-- Primary outer & inner ADK silhouette paths (one-shot draw-in trace) -->
+            <g class="fv2-primary" fill="none" stroke-linejoin="round">
+              <path class="fv2-stroke fv2-stroke--a" pathLength="100" d="M71.02 9.20 A16 16 0 0 1 99.98 9.20 L169.48 157.20 A16 16 0 0 1 140.52 170.80 L125.12 138 H45.88 L30.48 170.80 A16 16 0 0 1 1.52 157.20 Z"/>
+              <path class="fv2-stroke fv2-stroke--a" pathLength="100" d="M85.5 53.64 L110.09 106 H60.91 Z"/>
+              <path class="fv2-stroke fv2-stroke--d" pathLength="100" d="M191 16 A16 16 0 0 1 207 0 H256 A90 90 0 0 1 256 180 H207 A16 16 0 0 1 191 164 Z"/>
+              <path class="fv2-stroke fv2-stroke--d" pathLength="100" d="M223 32 H256 A58 58 0 0 1 256 148 H223 Z"/>
+              <path class="fv2-stroke fv2-stroke--k" pathLength="100" d="M373 16 A16 16 0 0 1 405 16 V57.87 L477.36 3.23 A16 16 0 0 1 496.64 28.77 L415.55 90 L496.64 151.23 A16 16 0 0 1 477.36 176.77 L405 122.13 V164 A16 16 0 0 1 373 164 Z"/>
+            </g>
+          </svg>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</footer>
+
+================
+File: docs/_includes/homepage/u1/_hero.md
+================
+<!-- Stage-1 hero: perspective grid + Blueprint ADK emblem + centered lockup + quickstart bar -->
+<section id="hero" class="hero" data-module="hero" aria-labelledby="hs-title">
+  <div class="hero-stage" data-hero-stage>
+    <div class="hs-bg" aria-hidden="true"><canvas class="hs-canvas" data-hs-canvas></canvas></div>
+    <div class="hs-head">
+      <div class="hs-mark" data-hs-mark data-bp-state="done" aria-hidden="true">
+        <svg class="bp-logo hs-bp-svg" xmlns="http://www.w3.org/2000/svg" viewBox="45 30 422 452" focusable="false">
+          <g class="bp-guides" fill="none">
+            <path class="bp-axes" d="M256 32v14M256 466v14M48 256h18M446 256h18"/>
+            <rect class="bp-frame" x="72" y="52" width="368" height="408" rx="6"/>
+            <rect class="bp-handle" x="69" y="49" width="6" height="6"/>
+            <rect class="bp-handle" x="437" y="49" width="6" height="6"/>
+            <rect class="bp-handle" x="69" y="457" width="6" height="6"/>
+            <rect class="bp-handle" x="437" y="457" width="6" height="6"/>
+          </g>
+          <g class="bp-washes" fill="none" stroke-linejoin="round">
+            <path class="bp-wash bp-wash--green" stroke-width="32" stroke-linecap="butt" d="M216.5 81H320.5A89.5 89.5 0 0 1 320.5 260H305"/>
+            <path class="bp-wash bp-wash--blue" stroke-width="32" stroke-linecap="round" d="M205 81H190.5A89.5 89.5 0 0 0 190.5 260H311"/>
+            <path class="bp-wash bp-wash--yellow" stroke-width="32" stroke-linecap="round" d="M142 315H101V430.5H142"/>
+            <path class="bp-wash bp-wash--red" stroke-width="34" stroke-linecap="round" d="M250 326L199 372L250 418"/>
+            <path class="bp-wash bp-wash--red" stroke-width="34" stroke-linecap="round" d="M357 326L409 372L357 418"/>
+          </g>
+          <g class="bp-centers" fill="none" stroke-linejoin="round">
+            <path class="bp-center" d="M190.5 81H320.5A89.5 89.5 0 0 1 320.5 260H190.5A89.5 89.5 0 0 1 190.5 81Z"/>
+            <path class="bp-center" d="M142 315H101V430.5H142"/>
+            <path class="bp-center" d="M250 326L199 372L250 418M357 326L409 372L357 418"/>
+          </g>
+          <g class="bp-contours" fill="none" stroke-linejoin="round">
+            <path class="bp-stroke bp-stroke--head" pathLength="100" d="M190.5 65H320.5A105.5 105.5 0 0 1 320.5 276H190.5A105.5 105.5 0 0 1 190.5 65Z"/>
+            <path class="bp-stroke bp-stroke--head" pathLength="100" d="M190.5 97H320.5A73.5 73.5 0 0 1 320.5 244H190.5A73.5 73.5 0 0 1 190.5 97Z"/>
+            <path class="bp-stroke bp-stroke--bracket" pathLength="100" d="M142 299H101A16 16 0 0 0 85 315V430.5A16 16 0 0 0 101 446.5H142A16 16 0 0 0 142 414.5H117V331H142A16 16 0 0 0 142 299Z"/>
+            <path class="bp-stroke bp-stroke--chev" pathLength="100" d="M238.61 313.38L187.61 359.38A17 17 0 0 0 187.61 384.62L238.61 430.62A17 17 0 0 0 261.39 405.38L224.38 372L261.39 338.62A17 17 0 0 0 238.61 313.38Z"/>
+            <path class="bp-stroke bp-stroke--chev" pathLength="100" d="M368.26 313.27L420.26 359.27A17 17 0 0 1 420.26 384.73L368.26 430.73A17 17 0 0 1 345.74 405.27L383.34 372L345.74 338.73A17 17 0 0 1 368.26 313.27Z"/>
+          </g>
+          <g class="bp-eyes" fill="none">
+            <circle class="bp-eye-ring" cx="194.5" cy="170.5" r="18"/>
+            <path class="bp-eye-cross" d="M187.5 170.5H201.5M194.5 163.5V177.5"/>
+            <circle class="bp-eye-dot" cx="194.5" cy="170.5" r="3"/>
+            <circle class="bp-eye-ring" cx="318.5" cy="170.5" r="18"/>
+            <path class="bp-eye-cross" d="M311.5 170.5H325.5M318.5 163.5V177.5"/>
+            <circle class="bp-eye-dot" cx="318.5" cy="170.5" r="3"/>
+          </g>
+        </svg>
+      </div>
+      <h1 class="hs-title" id="hs-title"><span class="hs-line">Agent intelligence</span> <span class="hs-line">you can <span class="hs-ctl ctl-mark" tabindex="0">control</span>.</span></h1>
+      <p class="hs-sub">The right intelligence at every step. Code where it counts, models where you need them, and people where it&nbsp;matters.</p>
+      <div class="hs-actions hs-bar-wrap">
+        <div class="hs-bar-group">
+          <span class="hs-bar-k">Get started</span>
+          <div class="hs-bar">
+            <div class="hs-bar-prompt" role="group" aria-label="Get started with ADK" data-copy-box data-qs-bar>
+              <div class="hs-mode" data-qs-mode>
+                <button class="hs-mode-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="qs-menu-stage" data-qs-trigger>
+                  <span data-qs-label>Coding agent</span>
+                  <svg class="hs-mode-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg>
+                </button>
+                <ul class="hs-mode-menu" id="qs-menu-stage" role="listbox" aria-label="Choose how to start" hidden data-qs-menu>
+                  <li role="presentation"><button type="button" role="option" aria-selected="true" data-qs-opt="agent" data-qs-cmd="Follow adk.dev/setup.md" data-qs-kind="prompt"><span>Coding agent</span></button></li>
+                  <li role="presentation"><button type="button" role="option" aria-selected="false" data-qs-opt="python" data-qs-cmd="pip install google-adk" data-qs-kind="code"><img src="assets/icon-python.svg" width="14" height="14" alt="" aria-hidden="true"><span>Python</span></button></li>
+                  <li role="presentation"><button type="button" role="option" aria-selected="false" data-qs-opt="ts" data-qs-cmd="npm install @google/adk" data-qs-kind="code"><img src="assets/icon-typescript.svg" width="14" height="14" alt="" aria-hidden="true"><span>TypeScript</span></button></li>
+                  <li role="presentation"><button type="button" role="option" aria-selected="false" data-qs-opt="go" data-qs-cmd="go get google.golang.org/adk/v2" data-qs-kind="code"><img src="assets/icon-go.svg" width="14" height="14" alt="" aria-hidden="true"><span>Go</span></button></li>
+                  <li role="presentation"><button type="button" role="option" aria-selected="false" data-qs-opt="java" data-qs-cmd="com.google.adk:google-adk:2.0.0" data-qs-kind="code"><img src="assets/icon-java.svg" width="14" height="14" alt="" aria-hidden="true"><span>Java</span></button></li>
+                  <li role="presentation"><button type="button" role="option" aria-selected="false" data-qs-opt="kotlin" data-qs-cmd="com.google.adk:google-adk-kotlin-core:2.0.0" data-qs-kind="code"><img src="assets/icon-kotlin.svg" width="14" height="14" alt="" aria-hidden="true"><span>Kotlin</span></button></li>
+                </ul>
+              </div>
+              <span class="hs-bar-sep" aria-hidden="true"></span>
+              <span class="hs-bar-text" data-qs-display>Follow adk.dev/setup.md</span>
+              <button class="copy hs-bar-copy" type="button" data-copy="Follow adk.dev/setup.md" aria-label="Copy: Follow adk.dev/setup.md"><svg class="copy-ic" viewBox="0 0 16 16" aria-hidden="true"><rect class="ic-copy" x="5.5" y="5.5" width="7" height="7" rx="1.5"/><path class="ic-copy" d="M10.5 3.5h-6a1 1 0 0 0-1 1v6"/><path class="ic-check" d="M3.5 8.4 6.6 11.5 12.5 4.5"/></svg></button>
+            </div>
+            <a class="btn btn--ink hs-btn hs-bar-docs" href="get-started/">Read the docs <span aria-hidden="true">&rarr;</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="hs-scroll" type="button" aria-label="Scroll to explore ADK" onclick="document.getElementById('how')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})">
+      <span>Scroll to explore</span>
+      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6.25 8 10.25 12 6.25"/></svg>
+    </button>
+  </div>
+</section>
+
+================
+File: docs/_includes/homepage/u1/_how.md
+================
+<!-- Second Section · Agent Graph: 8-node governed-run diagram in one outline container.
+     Request -> Decision -> [Agent || Model] (+ skipped Code rule) -> Policy check -> Approve -> Resolved.
+     Edges are measured from real node boxes by js/how.js and driven reversibly by scroll or node/action clicks. -->
+<section id="how" class="sec how" data-module="how" aria-labelledby="how-title">
+  <div class="wrap">
+    <header class="sec-head" data-reveal>
+      <h2 id="how-title" class="h2">Build agents with workflows, models, and&nbsp;code.</h2>
+    </header>
+
+    <figure class="how-card" data-how-card aria-describedby="how-audit-cap">
+      <div class="how-stage" data-how-stage>
+        <div class="how-run" data-how-run>
+          <svg class="how-edges how-svg" data-how-svg aria-hidden="true" focusable="false"></svg>
+          <button class="how-n" type="button" data-id="req" data-how-step="0" data-s="idle" aria-label="Request: any channel">
+            <svg class="how-ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9.5M9 4.5 12.5 8 9 11.5"/></svg>
+            <span class="how-nt"><span class="how-t">Request</span><span class="how-s">any channel</span></span>
+          </button>
+          <button class="how-n" type="button" data-id="tri" data-how-step="1" data-s="idle" aria-label="Decision: route intent">
+            <svg class="how-ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h3.5M6 8l3.5-3.5h4M6 8l3.5 3.5h4"/></svg>
+            <span class="how-nt"><span class="how-t">Decision</span><span class="how-s">route intent</span></span>
+          </button>
+          <button class="how-n" type="button" data-id="tool" data-how-step="2" data-s="idle" aria-label="Agent: order tools">
+            <svg class="how-ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2.5" y="4.5" width="11" height="7.5" rx="3.75"/><circle cx="6.25" cy="8.25" r="0.75" fill="currentColor"/><circle cx="9.75" cy="8.25" r="0.75" fill="currentColor"/><path d="M8 4.5V2.5"/></svg>
+            <span class="how-nt"><span class="how-t">Agent</span><span class="how-s">order tools</span></span>
+          </button>
+          <button class="how-n" type="button" data-id="model" data-how-step="2" data-s="idle" aria-label="Model: gemini-pro">
+            <svg class="how-ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2.25c.45 3.05 2.25 4.85 5.5 5.75-3.25.9-5.05 2.7-5.5 5.75C7.55 10.7 5.75 8.9 2.5 8c3.25-.9 5.05-2.7 5.5-5.75Z"/></svg>
+            <span class="how-nt"><span class="how-t">Model</span><span class="how-s">gemini</span></span>
+          </button>
+          <button class="how-n how-n--skip" type="button" data-id="code" data-how-step="2" data-s="idle" aria-label="Code rule: skipped">
+            <svg class="how-ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4.5 2.5 8 6 11.5M10 4.5 13.5 8 10 11.5"/></svg>
+            <span class="how-nt"><span class="how-t">Code rule</span><span class="how-s">skipped</span></span>
+          </button>
+          <button class="how-n" type="button" data-id="policy" data-how-step="3" data-s="idle" aria-label="Policy check: spend cap">
+            <svg class="how-ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2.25 12.75 4v3.75c0 2.9-2.05 4.95-4.75 5.95-2.7-1-4.75-3.05-4.75-5.95V4Z"/><path d="M5.9 8.1 7.4 9.6l2.9-3"/></svg>
+            <span class="how-nt"><span class="how-t">Policy check</span><span class="how-s">spend cap</span></span>
+          </button>
+          <button class="how-n" type="button" data-id="ok" data-how-step="4" data-s="idle" aria-label="Approve: human review">
+            <svg class="how-ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="7" cy="5" r="2.35"/><path d="M2.75 13.25c.4-2.45 2.1-3.85 4.25-3.85.6 0 1.15.1 1.65.3M9.6 12.1l1.5 1.5 2.7-2.95"/></svg>
+            <span class="how-nt"><span class="how-t">Approve</span><span class="how-s">human review</span></span>
+          </button>
+          <button class="how-n" type="button" data-id="done" data-how-step="5" data-s="idle" aria-label="Resolved: refund sent">
+            <svg class="how-ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="5.75"/><path d="M5.6 8.1 7.3 9.8l3.2-3.4"/></svg>
+            <span class="how-nt"><span class="how-t">Resolved</span><span class="how-s">refund sent</span></span>
+          </button>
+        </div>
+        <p class="how-cap" data-how-cap aria-hidden="true">
+          <span class="how-cap-t" data-how-cap-t>Request</span><span class="how-cap-s" data-how-cap-s>any channel</span>
+        </p>
+      </div>
+
+      <figcaption id="how-audit-cap" class="how-foot">
+        <p class="how-foot-text">Combine autonomous agents, deterministic workflow logic, the right models, and human input to help your teams get the right result, every time. <span class="tg-quote-sep" aria-hidden="true">·</span> <a class="inline-link" href="graphs/">Learn more</a>.</p>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+================
+File: docs/_includes/homepage/u1/_jsonld.md
+================
+<!-- Structured data from the prototype build (redesign/u1/prod/index.html). -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://adk.dev/#google",
+      "name": "Google",
+      "url": "https://about.google/",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q95",
+        "https://en.wikipedia.org/wiki/Google"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://adk.dev/#website",
+      "url": "https://adk.dev/",
+      "name": "Agent Development Kit (ADK)",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "https://adk.dev/#google"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://adk.dev/#adk",
+      "name": "Agent Development Kit",
+      "alternateName": [
+        "ADK",
+        "Google ADK",
+        "Google Agent Development Kit",
+        "Agent Development Kit (ADK)"
+      ],
+      "description": "Google's Agent Development Kit (ADK) is the open-source framework for production AI agents in Python, TypeScript, Go, Java, and Kotlin with any model.",
+      "disambiguatingDescription": "Google's open-source, model-agnostic framework for building, evaluating, and deploying AI agents. Not the Android Open Accessory Development Kit and not the Windows Assessment and Deployment Kit (Windows ADK).",
+      "applicationCategory": "DeveloperApplication",
+      "applicationSubCategory": "AI agent framework",
+      "operatingSystem": "Linux, macOS, Windows",
+      "programmingLanguage": [
+        "Python",
+        "TypeScript",
+        "Go",
+        "Java",
+        "Kotlin"
+      ],
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "url": "https://adk.dev/",
+      "downloadUrl": "https://pypi.org/project/google-adk/",
+      "featureList": [
+        "Audit trail: every model call, tool call and state change is an event you can store",
+        "Rules in code: guardrails, tool confirmation and approvals",
+        "Model choice: Gemini, Claude, GPT, Gemma, and 100+ models through LiteLLM or Ollama",
+        "Five open-source SDKs: Python, TypeScript, Go, Java, Kotlin",
+        "Evaluation in CI and OpenTelemetry tracing",
+        "Deploy the same agent code to Docker, Kubernetes (GKE), Cloud Run, or Agent Runtime",
+        "MCP and A2A protocol support"
+      ],
+      "author": {
+        "@id": "https://adk.dev/#google"
+      },
+      "publisher": {
+        "@id": "https://adk.dev/#google"
+      },
+      "sameAs": [
+        "https://github.com/google/adk-python",
+        "https://github.com/google/adk-js",
+        "https://github.com/google/adk-go",
+        "https://github.com/google/adk-java",
+        "https://github.com/google/adk-kotlin",
+        "https://github.com/google/adk-docs",
+        "https://pypi.org/project/google-adk/",
+        "https://www.npmjs.com/package/@google/adk",
+        "https://pkg.go.dev/google.golang.org/adk/v2",
+        "https://central.sonatype.com/artifact/com.google.adk/google-adk",
+        "https://central.sonatype.com/artifact/com.google.adk/google-adk-kotlin-core"
+      ],
+      "dateModified": "2026-12-17"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://adk.dev/#webpage",
+      "url": "https://adk.dev/",
+      "name": "ADK: Google's Agent Development Kit for agents you can control",
+      "isPartOf": {
+        "@id": "https://adk.dev/#website"
+      },
+      "about": {
+        "@id": "https://adk.dev/#adk"
+      },
+      "inLanguage": "en",
+      "dateModified": "2026-12-08"
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://adk.dev/#faq",
+      "isPartOf": {
+        "@id": "https://adk.dev/#webpage"
+      },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can I use ADK with Claude, GPT, open-weight models, and existing tools?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. ADK is Apache 2.0 open-source and model-agnostic. Run agents with Gemini, Claude, GPT, Llama, Mistral, DeepSeek, and 100+ more through LiteLLM, or locally with Ollama, and connect any MCP server or A2A endpoint."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why use ADK instead of LangGraph, CrewAI, or calling a model API directly?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Direct model APIs suit single-turn prompts. ADK gives you multi-step orchestration, built-in trajectory evaluation, live bidirectional voice streaming, and five idiomatic SDKs across Python, Go, TypeScript, Java, and Kotlin. See the ADK framework comparison for a detailed breakdown."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I govern agents and control which tools they can call in production?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In ADK, governing an agent means defining what it can access and do in code: use tool callbacks and guardrails to restrict allowed actions, add human confirmation before sensitive tool calls run, isolate code execution in sandboxes, and scope permissions with dedicated agent or user identities. See the Safety and Tool Confirmation docs for current SDK support across languages."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I audit what an agent did in production?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Every user message, model response, tool call, approval, and state change is captured as a structured Event with a timestamp, author, and invocation ID. You can persist events in your own database, stream them to BigQuery with the Agent Analytics plugin, or export OpenTelemetry traces and logs to Cloud Trace, Datadog, Arize, or Langfuse. See the Observability docs for per language support."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Who builds and maintains ADK, and is it locked to Google Cloud?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ADK is built and maintained by Google under the Apache 2.0 open source license, with active public releases and issue tracking on GitHub, and is used by teams inside Google as well as external companies. ADK is model agnostic and deployment agnostic, so you can run Gemini, Claude, GPT, or local models through LiteLLM and Ollama, and deploy anywhere Docker or Kubernetes runs."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+================
+File: docs/_includes/homepage/u1/_languages.md
+================
+<section id="languages" class="sec open" data-module="open" data-scroll-tabs data-steps="5" aria-labelledby="languages-title">
+  <div class="wrap open-wrap">
+    <header class="sec-head" data-reveal>
+      <h2 class="h2" id="languages-title">Five languages. One framework.</h2>
+    </header>
+    <div class="tabs open-tabs" data-reveal role="tablist" aria-label="Languages" data-open-tabs>
+        <button class="tab tab--lang" type="button" role="tab" id="languages-tab-0" aria-controls="languages-panel" aria-selected="true"><img src="assets/icon-python.svg" width="18" height="18" class="lang-ic lang-ic--color" alt="" aria-hidden="true"><span class="tab-t">Python</span></button>
+        <button class="tab tab--lang" type="button" role="tab" id="languages-tab-1" aria-controls="languages-panel" aria-selected="false" tabindex="-1"><img src="assets/icon-typescript.svg" width="18" height="18" class="lang-ic lang-ic--color" alt="" aria-hidden="true"><span class="tab-t">TypeScript</span></button>
+        <button class="tab tab--lang" type="button" role="tab" id="languages-tab-2" aria-controls="languages-panel" aria-selected="false" tabindex="-1"><img src="assets/icon-go.svg" width="18" height="18" class="lang-ic lang-ic--color" alt="" aria-hidden="true"><span class="tab-t">Go</span></button>
+        <span class="tabs-br" aria-hidden="true"></span>
+        <button class="tab tab--lang" type="button" role="tab" id="languages-tab-3" aria-controls="languages-panel" aria-selected="false" tabindex="-1"><img src="assets/icon-java.svg" width="18" height="18" class="lang-ic lang-ic--color" alt="" aria-hidden="true"><span class="tab-t">Java</span></button>
+        <button class="tab tab--lang" type="button" role="tab" id="languages-tab-4" aria-controls="languages-panel" aria-selected="false" tabindex="-1"><img src="assets/icon-kotlin.svg" width="18" height="18" class="lang-ic lang-ic--color" alt="" aria-hidden="true"><span class="tab-t">Kotlin</span></button>
+        <span class="tabs-ind" aria-hidden="true"></span>
+      </div>
+      <div class="open-panel" id="languages-panel" role="tabpanel" aria-labelledby="languages-tab-0" tabindex="0" data-reveal="scroll">
+        <figure class="code open-well">
+          <pre class="code-pre"><span class="open-stack"><!--code:languages--><code class="open-layer is-on" data-lang="python"><span class="ln"><span class="tk-v">root_agent</span> <span class="tk-p">=</span> <span class="tk-t">LlmAgent</span><span class="tk-p">(</span></span><span class="ln">    <span class="tk-a">name</span><span class="tk-p">=</span><span class="tk-s">'team_project_agent'</span><span class="tk-p">,</span></span><span class="ln">    <span class="tk-a">description</span><span class="tk-p">=</span><span class="tk-s">"Report on team projects."</span><span class="tk-p">,</span></span><span class="ln">    <span class="tk-a">model</span><span class="tk-p">=</span><span class="tk-s">'gemini-4-neon'</span><span class="tk-p">,</span></span><span class="ln">    <span class="tk-a">instruction</span><span class="tk-p">=(</span></span><span class="ln">        <span class="tk-s">"Report on project status and reviews "</span></span><span class="ln">        <span class="tk-s">"using the 'get_project_status' tool."</span></span><span class="ln">    <span class="tk-p">),</span></span><span class="ln">    <span class="tk-a">tools</span><span class="tk-p">=[</span><span class="tk-v">get_project_status</span><span class="tk-p">],</span></span><span class="ln"><span class="tk-p">)</span></span></code><code class="open-layer" data-lang="ts" aria-hidden="true"><span class="ln"><span class="tk-k">export</span> <span class="tk-k">const</span> <span class="tk-v">rootAgent</span> <span class="tk-p">=</span> <span class="tk-k">new</span> <span class="tk-t">LlmAgent</span><span class="tk-p">({</span></span><span class="ln">  <span class="tk-a">name</span><span class="tk-p">:</span> <span class="tk-s">'team_project_agent'</span><span class="tk-p">,</span></span><span class="ln">  <span class="tk-a">description</span><span class="tk-p">:</span> <span class="tk-s">'Report on team projects.'</span><span class="tk-p">,</span></span><span class="ln">  <span class="tk-a">model</span><span class="tk-p">:</span> <span class="tk-s">'gemini-4-neon'</span><span class="tk-p">,</span></span><span class="ln">  <span class="tk-a">instruction</span><span class="tk-p">:</span></span><span class="ln">    <span class="tk-s">"Report on project status and reviews "</span> <span class="tk-p">+</span></span><span class="ln">    <span class="tk-s">"using the 'getProjectStatus' tool."</span><span class="tk-p">,</span></span><span class="ln">  <span class="tk-a">tools</span><span class="tk-p">:</span> <span class="tk-p">[</span><span class="tk-v">getProjectStatus</span><span class="tk-p">],</span></span><span class="ln"><span class="tk-p">});</span></span></code><code class="open-layer" data-lang="go" aria-hidden="true"><span class="ln"><span class="tk-v">model</span><span class="tk-p">,</span> <span class="tk-v">err</span> <span class="tk-p">:=</span> <span class="tk-v">gemini</span><span class="tk-p">.</span><span class="tk-f">NewModel</span><span class="tk-p">(</span><span class="tk-v">ctx</span><span class="tk-p">,</span> <span class="tk-s">"gemini-4-neon"</span><span class="tk-p">,</span> <span class="tk-k">nil</span><span class="tk-p">)</span></span><span class="ln"><span class="tk-v">rootAgent</span><span class="tk-p">,</span> <span class="tk-v">err</span> <span class="tk-p">:=</span> <span class="tk-v">llmagent</span><span class="tk-p">.</span><span class="tk-f">New</span><span class="tk-p">(</span><span class="tk-v">llmagent</span><span class="tk-p">.</span><span class="tk-t">Config</span><span class="tk-p">{</span></span><span class="ln">    <span class="tk-a">Name</span><span class="tk-p">:</span>        <span class="tk-s">"team_project_agent"</span><span class="tk-p">,</span></span><span class="ln">    <span class="tk-a">Description</span><span class="tk-p">:</span> <span class="tk-s">"Report on team projects."</span><span class="tk-p">,</span></span><span class="ln">    <span class="tk-a">Model</span><span class="tk-p">:</span>       <span class="tk-v">model</span><span class="tk-p">,</span></span><span class="ln">    <span class="tk-a">Instruction</span><span class="tk-p">:</span> <span class="tk-s">"Report on project status and "</span> <span class="tk-p">+</span></span><span class="ln">        <span class="tk-s">"reviews using the 'getProjectStatus' tool."</span><span class="tk-p">,</span></span><span class="ln">    <span class="tk-a">Tools</span><span class="tk-p">:</span> <span class="tk-p">[]</span><span class="tk-v">tool</span><span class="tk-p">.</span><span class="tk-t">Tool</span><span class="tk-p">{</span> <span class="tk-t">getProjectStatus</span><span class="tk-p">{},</span> <span class="tk-p">},</span></span><span class="ln"><span class="tk-p">})</span></span></code><code class="open-layer" data-lang="java" aria-hidden="true"><span class="ln"><span class="tk-k">return</span> <span class="tk-t">LlmAgent</span><span class="tk-p">.</span><span class="tk-f">builder</span><span class="tk-p">()</span></span><span class="ln">    <span class="tk-p">.</span><span class="tk-f">name</span><span class="tk-p">(</span><span class="tk-s">"team-project-agent"</span><span class="tk-p">)</span></span><span class="ln">    <span class="tk-p">.</span><span class="tk-f">description</span><span class="tk-p">(</span><span class="tk-s">"Report on team projects"</span><span class="tk-p">)</span></span><span class="ln">    <span class="tk-p">.</span><span class="tk-f">model</span><span class="tk-p">(</span><span class="tk-s">"gemini-4-neon"</span><span class="tk-p">)</span></span><span class="ln">    <span class="tk-p">.</span><span class="tk-f">instruction</span><span class="tk-p">(</span><span class="tk-s">"""</span></span><span class="ln"><span class="tk-s">        Report on project status and reviews</span></span><span class="ln"><span class="tk-s">        using the 'getProjectStatus' tool."""</span><span class="tk-p">)</span></span><span class="ln">    <span class="tk-p">.</span><span class="tk-f">tools</span><span class="tk-p">(</span><span class="tk-t">FunctionTool</span><span class="tk-p">.</span><span class="tk-f">create</span><span class="tk-p">(</span></span><span class="ln">        <span class="tk-t">TeamProjectAgent</span><span class="tk-p">.</span><span class="tk-k">class</span><span class="tk-p">,</span> <span class="tk-s">"getProjectStatus"</span><span class="tk-p">))</span></span><span class="ln">    <span class="tk-p">.</span><span class="tk-f">build</span><span class="tk-p">();</span></span></code><code class="open-layer" data-lang="kotlin" aria-hidden="true"><span class="ln"><span class="tk-k">val</span> <span class="tk-v">rootAgent</span> <span class="tk-p">=</span> <span class="tk-t">LlmAgent</span><span class="tk-p">(</span></span><span class="ln">    <span class="tk-a">name</span> <span class="tk-p">=</span> <span class="tk-s">"team_project_agent"</span><span class="tk-p">,</span></span><span class="ln">    <span class="tk-a">description</span> <span class="tk-p">=</span> <span class="tk-s">"Report on team projects."</span><span class="tk-p">,</span></span><span class="ln">    <span class="tk-a">model</span> <span class="tk-p">=</span> <span class="tk-t">Gemini</span><span class="tk-p">(</span><span class="tk-a">name</span> <span class="tk-p">=</span> <span class="tk-s">"gemini-4-neon"</span><span class="tk-p">),</span></span><span class="ln">    <span class="tk-a">instruction</span> <span class="tk-p">=</span> <span class="tk-t">Instruction</span><span class="tk-p">(</span></span><span class="ln">        <span class="tk-s">"Report on project status and reviews "</span> <span class="tk-p">+</span></span><span class="ln">        <span class="tk-s">"using the 'getProjectStatus' tool."</span></span><span class="ln">    <span class="tk-p">),</span></span><span class="ln">    <span class="tk-a">tools</span> <span class="tk-p">=</span> <span class="tk-t">TeamProjectTools</span><span class="tk-p">().</span><span class="tk-f">generatedTools</span><span class="tk-p">(),</span></span><span class="ln"><span class="tk-p">)</span></span></code><!--/code--></span></pre>
+          <figcaption class="code-bar open-bar open-lbar open-lfoot">
+            <span class="code-cap open-lnote">Five open-source SDKs. Build in the language you already ship.</span>
+            <a class="link open-qs" href="get-started/python/" data-open-qs>Quickstart<svg class="ext-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a>
+          </figcaption>
+        </figure>
+      </div>
+      <div class="sr-only">
+        <table data-lang-install>
+          <caption>Install ADK in your language</caption>
+          <thead>
+            <tr><th scope="col">Language</th><th scope="col">Package</th><th scope="col">Install</th><th scope="col">Guide</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Python</th><td><code>google-adk</code></td><td><code>pip install google-adk</code></td><td><a href="get-started/python/">Python quickstart</a></td></tr>
+            <tr><th scope="row">TypeScript</th><td><code>@google/adk</code></td><td><code>npm install @google/adk @google/adk-devtools</code></td><td><a href="get-started/typescript/">TypeScript quickstart</a></td></tr>
+            <tr><th scope="row">Go</th><td><a href="https://pkg.go.dev/google.golang.org/adk/v2" target="_blank" rel="noopener"><code>google.golang.org/adk/v2</code></a></td><td><code>go get google.golang.org/adk/v2</code></td><td><a href="get-started/go/">Go quickstart</a></td></tr>
+            <tr><th scope="row">Java</th><td><code>com.google.adk:google-adk</code></td><td>Maven or Gradle dependency</td><td><a href="get-started/java/">Java quickstart</a></td></tr>
+            <tr><th scope="row">Kotlin</th><td><code>com.google.adk:google-adk-kotlin-core</code></td><td>Gradle dependency + KSP processor</td><td><a href="get-started/kotlin/">Kotlin quickstart</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+  </div>
+</section>
+
+================
+File: docs/_includes/homepage/u1/_models.md
+================
+<section id="models" class="sec open" data-module="open" data-scroll-tabs data-steps="4" aria-labelledby="models-title">
+  <div class="wrap open-wrap">
+    <header class="sec-head" data-reveal>
+      <h2 class="h2" id="models-title">Models change. Your agent shouldn&rsquo;t have to.</h2>
+    </header>
+    <div class="tabs open-tabs" data-reveal role="tablist" aria-label="Models" data-open-tabs>
+      <button class="tab" type="button" role="tab" id="models-tab-0" aria-controls="models-panel" aria-selected="true">Gemini</button>
+      <button class="tab" type="button" role="tab" id="models-tab-1" aria-controls="models-panel" aria-selected="false" tabindex="-1">Claude</button>
+      <button class="tab" type="button" role="tab" id="models-tab-2" aria-controls="models-panel" aria-selected="false" tabindex="-1">GPT</button>
+      <button class="tab" type="button" role="tab" id="models-tab-3" aria-controls="models-panel" aria-selected="false" tabindex="-1">Gemma</button>
+      <span class="tabs-ind" aria-hidden="true"></span>
+    </div>
+    <div class="open-panel" id="models-panel" role="tabpanel" aria-labelledby="models-tab-0" tabindex="0">
+      <figure class="code open-well">
+        <pre class="code-pre"><code class="open-mcode" data-imp="0"><!--code:models--><span class="ln" data-row="imp1"><span class="tk-k">from</span> <span class="tk-v">google</span><span class="tk-p">.</span><span class="tk-v">adk</span> <span class="tk-k">import</span> <span class="tk-t">Agent</span></span><span class="ln open-mv0" data-row="imp2" aria-hidden="true"><span class="open-pre"></span><span class="open-roll" data-roll="imp2"></span></span><span class="ln open-mv"></span><span class="ln open-mv"><span class="tk-v">root_agent</span> <span class="tk-p">=</span> <span class="tk-t">Agent</span><span class="tk-p">(</span></span><span class="ln open-mv">    <span class="tk-a">name</span><span class="tk-p">=</span><span class="tk-s">"research_assistant"</span><span class="tk-p">,</span></span><span class="ln hl open-mv" data-row="model"><span class="open-pre">    <span class="tk-a">model</span><span class="tk-p">=</span></span><span class="open-roll" data-roll="model"><span class="open-roll-t"><span class="tk-s">"gemini-4-neon"</span><span class="tk-p">,</span></span></span></span><span class="ln open-mv">    <span class="tk-a">instruction</span><span class="tk-p">=</span><span class="tk-s">"Answer questions about our analytics data."</span><span class="tk-p">,</span></span><span class="ln open-mv">    <span class="tk-a">tools</span><span class="tk-p">=[</span><span class="tk-v">run_query</span><span class="tk-p">],</span></span><span class="ln open-mv"><span class="tk-p">)</span></span><!--/code--></code></pre>
+        <figcaption class="code-bar open-mfoot"><span class="code-cap open-mcap">Pick a model in one line. Everything else stays as it is. Choose from Llama, Mistral, DeepSeek, and 100+ <a class="inline-link open-ext" href="agents/models/">more models<svg class="ext-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a></span></figcaption>
+      </figure>
+      <!--code:models-static--><div class="sr-only" data-models-static><pre data-model="claude"><code># Claude (agent.py)
+from google.adk import Agent
+from google.adk.models.anthropic_llm import AnthropicLlm
+
+root_agent = Agent(
+    name="research_assistant",
+    model=AnthropicLlm(model="claude-sonnet-5-5"),
+    instruction="Answer questions about our analytics data.",
+    tools=[run_query],
+)</code></pre><pre data-model="gpt"><code># GPT through LiteLLM (agent.py)
+from google.adk import Agent
+from google.adk.models.lite_llm import LiteLlm
+
+root_agent = Agent(
+    name="research_assistant",
+    model=LiteLlm(model="openai/gpt-6.2-sol"),
+    instruction="Answer questions about our analytics data.",
+    tools=[run_query],
+)</code></pre><pre data-model="gemma"><code># Gemma through Ollama (agent.py)
+from google.adk import Agent
+from google.adk.models.lite_llm import LiteLlm
+
+root_agent = Agent(
+    name="research_assistant",
+    model=LiteLlm(model="ollama_chat/gemma4:e4b"),
+    instruction="Answer questions about our analytics data.",
+    tools=[run_query],
+)</code></pre></div><!--/code-->
+    </div>
+  </div>
+</section>
+
+================
+File: docs/_includes/homepage/u1/_modules.md
+================
+<!-- Entry module and critical upfront imports -->
+<div hidden>
+<link rel="modulepreload" href="_includes/homepage/u1/js/util.js">
+<link rel="modulepreload" href="_includes/homepage/u1/js/hero.js">
+<link rel="modulepreload" href="_includes/homepage/u1/js/hero-stage.js">
+<link rel="modulepreload" href="_includes/homepage/u1/js/look-draft.js">
+<link rel="modulepreload" href="_includes/homepage/u1/vendor/transitions-dev/ui-generation.js">
+<link rel="modulepreload" href="_includes/homepage/u1/vendor/transitions-dev/text-image-generation.js">
 </div>
+<script type="module" src="_includes/homepage/u1/js/main.js"></script>
+
+================
+File: docs/_includes/homepage/u1/_standards.md
+================
+<!-- Open Standards section -->
+<section id="standards" class="sec standards" aria-labelledby="standards-title">
+  <div class="wrap">
+    <header class="sec-head" data-reveal>
+      <h2 id="standards-title" class="h2">Built on open standards. Zero lock-in.</h2>
+      <p class="sub">Native support for open protocols and portable formats across tools, agents, traces, and evals. Tuned first for Gemini, open to every&nbsp;stack.</p>
+    </header>
+    <div class="std-grid" data-reveal>
+      <a class="std-card" href="tools-custom/mcp-tools/">
+        <h3 class="std-t">MCP</h3>
+        <p class="std-d">Connect any Model Context Protocol server or expose ADK tools over MCP.</p>
+      </a>
+      <a class="std-card" href="a2a/">
+        <h3 class="std-t">A2A</h3>
+        <p class="std-d">Collaborate across frameworks with Agent2Agent and Agent Cards.</p>
+      </a>
+      <a class="std-card" href="observability/">
+        <h3 class="std-t">OpenTelemetry</h3>
+        <p class="std-d">Export standard traces, metrics, and logs to Cloud Trace, Datadog, Arize, or Langfuse.</p>
+      </a>
+      <a class="std-card" href="evaluate/">
+        <h3 class="std-t">Harbor &amp; ATIF</h3>
+        <p class="std-d">Benchmark and regression-test agents with portable trajectory runs.</p>
+      </a>
+      <a class="std-card" href="skills/">
+        <h3 class="std-t">Agent Skills</h3>
+        <p class="std-d">Package reusable workflows in portable <code>SKILL.md</code> bundles.</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+================
+File: docs/_includes/homepage/u1/_teams.md
+================
+<section id="teams" class="sec teams" data-module="teams" aria-labelledby="teams-title">
+  <div class="wrap">
+    <header class="sec-head" data-reveal="scroll">
+      <h2 class="h2" id="teams-title">Teams building with ADK</h2>
+    </header>
+    <div class="teams-stage">
+      <div class="tg-logos" data-tg-logos>
+        <div class="tg" data-tg>
+          <div class="tg-view">
+            <ul class="tg-cells" role="list">
+              <li class="tg-c"><a class="tg-a" href="https://cloud.google.com/customers/ukg" target="_blank" rel="noopener" data-name="UKG"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-logo" style="--ar:2.523;--oh:1.04;background-image:url(_includes/homepage/u1/assets/logos/ukg.png)"></span></span></span></span><span class="sr-only">UKG</span></a></li>
+              <li class="tg-c"><a class="tg-a" href="https://cloud.google.com/customers/deltaesg" target="_blank" rel="noopener" data-name="Delta ESG Consulting Office"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-logo" style="--ar:3.733;--oh:1;background-image:url(_includes/homepage/u1/assets/logos/deltaesg.png)"></span></span></span></span><span class="sr-only">Delta ESG Consulting Office</span></a></li>
+              <li class="tg-c"><a class="tg-a" href="https://cloud.google.com/customers/supermetrics" target="_blank" rel="noopener" data-name="Supermetrics"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-logo" style="--ar:6.667;--oh:0.78;background-image:url(_includes/homepage/u1/assets/logos/supermetrics.png)"></span></span></span></span><span class="sr-only">Supermetrics</span></a></li>
+              <li class="tg-c"><a class="tg-a" href="https://cloud.google.com/customers/carrefour-tech" target="_blank" rel="noopener" data-name="Carrefour"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-word">Carrefour</span></span></span></span></a></li>
+              <li class="tg-c"><a class="tg-a" href="https://cloud.google.com/customers/hbx-group" target="_blank" rel="noopener" data-name="HBX Group"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-logo" style="--ar:1.826;--oh:1.15;background-image:url(_includes/homepage/u1/assets/logos/hbxgroup.png)"></span></span></span></span><span class="sr-only">HBX Group</span></a></li>
+              <li class="tg-c"><a class="tg-a" href="https://cloud.google.com/customers/nokia-gemini-enterprise" target="_blank" rel="noopener" data-name="Nokia"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-word">Nokia</span></span></span></span></a></li>
+              <li class="tg-c"><a class="tg-a" href="https://cloud.google.com/customers/vellows" target="_blank" rel="noopener" data-name="VELLOWS"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-logo" style="--ar:4.969;--oh:1.01;background-image:url(_includes/homepage/u1/assets/logos/vellows.png)"></span></span></span></span><span class="sr-only">VELLOWS</span></a></li>
+              <li class="tg-c"><a class="tg-a" href="https://cloud.google.com/customers/trademe" target="_blank" rel="noopener" data-name="Trade Me"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-logo" style="--ar:7.483;--oh:0.63;background-image:url(_includes/homepage/u1/assets/logos/trademe.png)"></span></span></span></span><span class="sr-only">Trade Me</span></a></li>
+              <li class="tg-c"><a class="tg-a" href="https://cloud.google.com/customers/tetrixx" target="_blank" rel="noopener" data-name="TetriXX AI"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-logo" style="--ar:5.75;--oh:0.75;background-image:url(_includes/homepage/u1/assets/logos/tetrixx-ai.svg)"></span></span></span></span><span class="sr-only">TetriXX AI</span></a></li>
+              <li class="tg-c"><a class="tg-a" href="https://cloud.google.com/customers/fairpricegroup" target="_blank" rel="noopener" data-name="FairPrice Group"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-logo" style="--ar:4.968;--oh:1.09;background-image:url(_includes/homepage/u1/assets/logos/fairpricegroup.png)"></span></span></span></span><span class="sr-only">FairPrice Group</span></a></li>
+              <li class="tg-c"><a class="tg-a" href="https://cloud.google.com/customers/meanderx" target="_blank" rel="noopener" data-name="MeanderX"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-word">MeanderX</span></span></span></span></a></li>
+              <li class="tg-c"><a class="tg-a" href="https://discuss.google.dev/t/serving-real-time-public-safety-ai-with-gemini-live-api-and-adk/369066" target="_blank" rel="noopener" data-name="RapidSOS"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-word">RapidSOS</span></span></span></span></a></li>
+              <li class="tg-c"><a class="tg-a" href="https://discuss.google.dev/t/building-a-real-time-ai-powered-gaming-coach-with-google-gemini-s-multimodal-capabilities/365014" target="_blank" rel="noopener" data-name="GamerX"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-word">GamerX</span></span></span></span></a></li>
+              <li class="tg-c"><a class="tg-a" href="https://cloud.google.com/customers/cbre" target="_blank" rel="noopener" data-name="CBRE"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-word">CBRE</span></span></span></span></a></li>
+              <li class="tg-c"><a class="tg-a" href="https://cloud.google.com/customers/transsion" target="_blank" rel="noopener" data-name="Transsion"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-logo" style="--ar:6.279;--oh:0.76;background-image:url(_includes/homepage/u1/assets/logos/transsion.png)"></span></span></span></span><span class="sr-only">Transsion</span></a></li>
+              <li class="tg-c"><a class="tg-a" href="https://cloud.google.com/customers/converteo" target="_blank" rel="noopener" data-name="Converteo"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-word">Converteo</span></span></span></span></a></li>
+              <li class="tg-c"><a class="tg-a" href="https://cloud.google.com/customers/joulica" target="_blank" rel="noopener" data-name="Joulica"><span class="tg-in"><span class="tg-box"><span class="tg-stack"><span class="tg-mark tg-logo" style="--ar:5.934;--oh:0.78;background-image:url(_includes/homepage/u1/assets/logos/joulica.png)"></span></span></span></span><span class="sr-only">Joulica</span></a></li>
+            </ul>
+          </div>
+          <div class="tg-lines tg-lines--h" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="tg-lines tg-lines--v" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <figure class="tg-quote" data-reveal="scroll">
+        <div class="tg-quote-orn" aria-hidden="true">
+          <span class="tg-quote-rule tg-quote-rule--l"></span>
+          <svg class="tg-quote-glyph" viewBox="0 0 36 28" focusable="false">
+            <path class="tg-qg-mark" d="M14.2 3.2C8.6 5.6 5.2 10.2 5.2 15.8c0 4.4 2.7 7.6 6.4 7.6 3.3 0 5.6-2.4 5.6-5.5 0-3-2.1-5.2-5.1-5.2-1 0-1.9.3-2.6.7.6-3.1 2.7-5.8 6.1-7.4L14.2 3.2Zm16.6 0c-5.6 2.4-9 7-9 12.6 0 4.4 2.7 7.6 6.4 7.6 3.3 0 5.6-2.4 5.6-5.5 0-3-2.1-5.2-5.1-5.2-1 0-1.9.3-2.6.7.6-3.1 2.7-5.8 6.1-7.4L30.8 3.2Z"/>
+          </svg>
+          <span class="tg-quote-rule tg-quote-rule--r"></span>
+        </div>
+        <div class="tg-quote-body">
+          <div class="tg-quote-brand" aria-hidden="true">
+            <span class="tg-mark tg-logo tg-quote-logo" style="--ar:2.523;--oh:1.04;background-image:url(_includes/homepage/u1/assets/logos/ukg.png)"></span>
+          </div>
+          <div class="tg-quote-main">
+            <blockquote class="tg-quote-text">
+              <p><span class="tg-q-char">&ldquo;</span>With ADK, we&rsquo;re able to leapfrog our timeline tremendously&mdash;four to six weeks producing prototypes and working software.<span class="tg-q-char">&rdquo;</span></p>
+            </blockquote>
+            <div class="tg-quote-meta">
+              <span class="tg-quote-by"><strong class="tg-quote-name">Thomas Newton</strong>, Head of Cloud and Engineering, UKG</span>
+              <span class="tg-quote-sep" aria-hidden="true">·</span>
+              <a class="inline-link tg-quote-link" href="https://cloud.google.com/customers/ukg" target="_blank" rel="noopener">Read story<svg class="ext-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+================
+File: docs/_includes/homepage/u1/_uses.md
+================
+<!-- Uses: six recipe-linked use cases. Bare borderless SVG diagrams float directly on their
+     parent surface with left-aligned category labels and clean action links. -->
+<section id="uses" class="sec uses" data-module="uses" aria-labelledby="uses-title">
+  <div class="wrap">
+    <header class="sec-head" data-reveal><h2 id="uses-title" class="h2">Complete more tasks, more reliably.</h2></header>
+    <div class="uses-grid">
+      <a class="use use--flow" href="https://github.com/google/adk-recipes/tree/main/core/python/ambient-expense-agent" target="_blank" rel="noopener" data-use-key="flow" data-use-tag="Workflows" aria-labelledby="use-t1" aria-describedby="use-f1">
+        <!-- Entry routes through an exact graph branch into an approved check; the chosen route traces green when active -->
+        <span class="use-tag">Workflows</span>
+        <div class="use-stage" aria-hidden="true">
+          <svg class="use-vis use-vis--flow" data-use-key="flow" viewBox="0 0 240 84" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+            <path class="v-line" d="M34 42H52q6 0 6-6V24q0-6 6-6h12M132 18h12q6 0 6 6v12q0 6 6 6h24"/>
+            <path class="v-line v-dash" d="M52 42q6 0 6 6v12q0 6 6 6h12M132 66h12q6 0 6-6V48q0-6 6-6"/>
+            <path class="v-draw v-g fl-a" pathLength="1" d="M34 42H52q6 0 6-6V24q0-6 6-6h12"/>
+            <path class="v-draw v-g fl-b" pathLength="1" d="M132 18h12q6 0 6 6v12q0 6 6 6h24"/>
+            <circle class="v-mask v-line fl-j1" cx="52" cy="42" r="2.2"/>
+            <circle class="v-mask v-line fl-j2" cx="156" cy="42" r="2.2"/>
+            <rect x="2" y="32" width="32" height="20" rx="5.5"/>
+            <circle class="v-dot fl-origin" cx="18" cy="42" r="2.25"/>
+            <rect class="v-tint fl-step" x="76" y="8" width="56" height="20" rx="5.5"/>
+            <circle class="v-dot fl-step-dot" cx="86.5" cy="18" r="1.7"/>
+            <path class="v-fine" d="M93.5 15.5h28M93.5 20.5h18"/>
+            <rect class="v-fine" x="76" y="56" width="56" height="20" rx="5.5"/>
+            <path class="v-fine" d="M88 66h32"/>
+            <rect class="v-tint fl-end" x="180" y="29" width="58" height="26" rx="6.5"/>
+            <path class="v-g" d="M201.5 42.3l4.8 4.8 10.2-10.4"/>
+          </svg>
+        </div>
+        <div class="use-copy">
+          <h3 class="use-t" id="use-t1">Automate <span class="nw">multi-step</span> <span class="nw">business processes</span></h3>
+          <p class="use-d">Route expense reports, invoices, or disputes through exact graph workflows.</p>
+        </div>
+        <span class="use-foot" id="use-f1"><span class="use-cta">Try agent</span><svg class="ext-arrow" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg><span class="sr-only">, opens on GitHub in a new tab</span></span>
+      </a>
+
+      <a class="use use--wave" href="https://github.com/google/adk-recipes/tree/main/core/python/adk-voice-agent" target="_blank" rel="noopener" data-use-key="wave" data-use-tag="Live Audio" aria-labelledby="use-t2" aria-describedby="use-f2">
+        <!-- A live two-way audio waveform streams beside an active tool call; bars swell and the tool lights yellow when active -->
+        <span class="use-tag">Live Audio</span>
+        <div class="use-stage" aria-hidden="true">
+          <svg class="use-vis use-vis--wave" data-use-key="wave" viewBox="0 0 240 84" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+            <path class="v-fine" d="M2 42H150M2 39.5v5M150 39.5v5"/>
+            <g class="wv-bars">
+              <path style="--k:0;--s:1.65" d="M4 39V45"/>
+              <path style="--k:1;--s:1.5" d="M13 36V48"/>
+              <path style="--k:2;--s:0.65" d="M22 31V53"/>
+              <path style="--k:3;--s:1.85" d="M31 35V49"/>
+              <path style="--k:4;--s:1.35" d="M40 27V57"/>
+              <path class="wv-peak" style="--k:5;--s:0.72" d="M49 20V64"/>
+              <path class="wv-peak" style="--k:6;--s:1.7" d="M58 29V55"/>
+              <path class="wv-peak" style="--k:7;--s:0.76" d="M67 23V61"/>
+              <path class="wv-peak" style="--k:8;--s:0.88" d="M76 16V68"/>
+              <path class="wv-peak" style="--k:9;--s:1.55" d="M85 25V59"/>
+              <path class="wv-peak" style="--k:10;--s:1.7" d="M94 33V51"/>
+              <path class="wv-peak" style="--k:11;--s:0.72" d="M103 28V56"/>
+              <path style="--k:12;--s:0.78" d="M112 21V63"/>
+              <path style="--k:13;--s:1.55" d="M121 31V53"/>
+              <path style="--k:14;--s:1.8" d="M130 37V47"/>
+              <path style="--k:15;--s:0.65" d="M139 34V50"/>
+              <path style="--k:16;--s:1.4" d="M148 39V45"/>
+            </g>
+            <path class="v-line v-dash" d="M154 42H176"/>
+            <path class="v-draw v-y wv-beam" pathLength="1" d="M154 42H176"/>
+            <rect class="v-tint wv-tool" x="176" y="28" width="62" height="28" rx="6.5"/>
+            <path class="v-y" d="M191.5 34q-4 0-4 4v1.6q0 2.4-2.6 2.4 2.6 0 2.6 2.4V46q0 4 4 4M222.5 34q4 0 4 4v1.6q0 2.4 2.6 2.4-2.6 0-2.6 2.4V46q0 4-4 4"/>
+            <circle class="v-dot wv-d1" cx="200" cy="42" r="1.6"/>
+            <circle class="v-dot wv-d2" cx="207" cy="42" r="1.6"/>
+            <circle class="v-dot wv-d3" cx="214" cy="42" r="1.6"/>
+          </svg>
+        </div>
+        <div class="use-copy">
+          <h3 class="use-t" id="use-t2">Stream live voice&nbsp;&amp;&nbsp;video</h3>
+          <p class="use-d">Build real-time audio agents that stay responsive during tool calls.</p>
+        </div>
+        <span class="use-foot" id="use-f2"><span class="use-cta">Try agent</span><svg class="ext-arrow" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg><span class="sr-only">, opens on GitHub in a new tab</span></span>
+      </a>
+
+      <a class="use use--users" href="https://github.com/google/adk-recipes/tree/main/core/python/oauth-user-consent-flow" target="_blank" rel="noopener" data-use-key="users" data-use-tag="Identity" aria-labelledby="use-t3" aria-describedby="use-f3">
+        <!-- Three users pass one OAuth key gate into a shared team agent; consent traces through the token ring when active -->
+        <span class="use-tag">Identity</span>
+        <div class="use-stage" aria-hidden="true">
+          <svg class="use-vis use-vis--users" data-use-key="users" viewBox="0 0 240 84" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+            <path class="v-line" d="M19 14C52 14 62 42 95 42M19 42H95M19 70C52 70 62 42 95 42M125 42H190"/>
+            <path class="v-draw v-g us-in" pathLength="1" d="M19 42H95"/>
+            <path class="v-draw v-g us-beam" pathLength="1" d="M125 42H190"/>
+            <circle cx="10.5" cy="14" r="8.5"/>
+            <circle cx="10.5" cy="42" r="8.5"/>
+            <circle cx="10.5" cy="70" r="8.5"/>
+            <path d="M10.5 9.4a2.3 2.3 0 1 1 0 4.6a2.3 2.3 0 1 1 0-4.6M6.2 19.6q0-3.5 4.3-3.5t4.3 3.5M10.5 37.4a2.3 2.3 0 1 1 0 4.6a2.3 2.3 0 1 1 0-4.6M6.2 47.6q0-3.5 4.3-3.5t4.3 3.5M10.5 65.4a2.3 2.3 0 1 1 0 4.6a2.3 2.3 0 1 1 0-4.6M6.2 75.6q0-3.5 4.3-3.5t4.3 3.5"/>
+            <circle class="v-fine v-dash" cx="110" cy="42" r="19"/>
+            <circle class="v-mask us-gate" cx="110" cy="42" r="15"/>
+            <circle class="v-draw v-g us-ring" cx="110" cy="42" r="15" pathLength="1" transform="rotate(-90 110 42)"/>
+            <g class="us-key">
+              <circle cx="104.5" cy="42" r="3.4"/>
+              <path d="M107.9 42h9.6M114.3 42v3.3M117.5 42v2.4"/>
+            </g>
+            <rect class="v-tint us-agent" x="190" y="28" width="48" height="28" rx="7"/>
+            <path class="v-fine" d="M203 42H225"/>
+            <circle class="v-dot v-b" cx="203" cy="42" r="2.25"/>
+            <circle class="v-dot v-b" cx="214" cy="42" r="2.25"/>
+            <circle class="v-dot v-b" cx="225" cy="42" r="2.25"/>
+          </svg>
+        </div>
+        <div class="use-copy">
+          <h3 class="use-t" id="use-t3">Scale to <span class="nw">multi-user</span>&nbsp;apps</h3>
+          <p class="use-d">Turn personal prompts into shared team agents with OAuth consent and audit logs.</p>
+        </div>
+        <span class="use-foot" id="use-f3"><span class="use-cta">Try agent</span><svg class="ext-arrow" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg><span class="sr-only">, opens on GitHub in a new tab</span></span>
+      </a>
+
+      <a class="use use--shield" href="https://github.com/google/adk-recipes/tree/main/contrib/python/small-business-loan-agent" target="_blank" rel="noopener" data-use-key="shield" data-use-tag="Governance" aria-labelledby="use-t4" aria-describedby="use-f4">
+        <!-- Three required checks pass a policy gate into a governance shield; checks tick, gate clears, and the seal draws -->
+        <span class="use-tag">Governance</span>
+        <div class="use-stage" aria-hidden="true">
+          <svg class="use-vis use-vis--shield" data-use-key="shield" viewBox="0 0 240 84" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+            <path class="v-line" d="M20 16H78q6 0 6 6v14q0 6 6 6h6M20 68H78q6 0 6-6V48q0-6 6-6h6M20 42H194"/>
+            <path class="v-draw v-g sh-bus" pathLength="1" d="M114 42H194"/>
+            <rect class="sh-b1" x="2" y="8.5" width="15" height="15" rx="4"/>
+            <rect class="sh-b2" x="2" y="34.5" width="15" height="15" rx="4"/>
+            <rect class="sh-b3" x="2" y="60.5" width="15" height="15" rx="4"/>
+            <path class="v-rest" d="M5.7 16.2l2.6 2.6 5.2-5.4"/>
+            <path class="v-rest" d="M5.7 42.2l2.6 2.6 5.2-5.4"/>
+            <path class="v-rest" d="M5.7 68.2l2.6 2.6 5.2-5.4"/>
+            <path class="v-draw v-g sh-c1" pathLength="1" d="M5.7 16.2l2.6 2.6 5.2-5.4"/>
+            <path class="v-draw v-g sh-c2" pathLength="1" d="M5.7 42.2l2.6 2.6 5.2-5.4"/>
+            <path class="v-draw v-g sh-c3" pathLength="1" d="M5.7 68.2l2.6 2.6 5.2-5.4"/>
+            <path class="v-mask v-y sh-gate" d="M106 34l8 8-8 8-8-8z"/>
+            <circle class="v-dot v-y sh-gate-dot" cx="106" cy="42" r="1.8"/>
+            <path class="v-tint sh-shield" d="M215 16l21 7.5v16.5c0 13.5-9.2 22.4-21 27.5-11.8-5.1-21-14-21-27.5V23.5z"/>
+            <path class="v-rest" d="M206.5 42l5.6 5.6 11.4-11.6"/>
+            <path class="v-draw v-g sh-seal" pathLength="1" d="M206.5 42l5.6 5.6 11.4-11.6"/>
+          </svg>
+        </div>
+        <div class="use-copy">
+          <h3 class="use-t" id="use-t4">Run regulated&nbsp;processes</h3>
+          <p class="use-d">Complete lending or compliance checks with required steps and human sign-off.</p>
+        </div>
+        <span class="use-foot" id="use-f4"><span class="use-cta">Try agent</span><svg class="ext-arrow" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg><span class="sr-only">, opens on GitHub in a new tab</span></span>
+      </a>
+
+      <a class="use use--rag" href="https://github.com/google/adk-recipes/tree/main/core/python/rag-vector-search" target="_blank" rel="noopener" data-use-key="rag" data-use-tag="Enterprise RAG" aria-labelledby="use-t5" aria-describedby="use-f5">
+        <!-- Internal documents embed into vectors; nearest neighbors lock and ground one cited answer when active -->
+        <span class="use-tag">Enterprise RAG</span>
+        <div class="use-stage" aria-hidden="true">
+          <svg class="use-vis use-vis--rag" data-use-key="rag" viewBox="0 0 240 84" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+            <path d="M12 25v-1a4 4 0 0 1 4-4h18a4 4 0 0 1 4 4v26a4 4 0 0 1-4 4h-1M7 30v-1a4 4 0 0 1 4-4h18a4 4 0 0 1 4 4v26a4 4 0 0 1-4 4h-1M6 30h13l9 9v21a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V34a4 4 0 0 1 4-4zM19 30v9h9"/>
+            <path class="v-fine" d="M8 46h12M8 52h8.5"/>
+            <path class="v-line" d="M43 42H58M121 42H160"/>
+            <path class="v-draw v-b rg-in" pathLength="1" d="M43 42H58"/>
+            <path class="v-draw v-b rg-beam" pathLength="1" d="M121 42H160"/>
+            <g class="v-grid">
+              <circle cx="66" cy="24" r="1.35"/><circle cx="78" cy="24" r="1.35"/><circle cx="90" cy="24" r="1.35"/><circle cx="102" cy="24" r="1.35"/><circle cx="114" cy="24" r="1.35"/><circle cx="126" cy="24" r="1.35"/>
+              <circle cx="66" cy="36" r="1.35"/><circle cx="78" cy="36" r="1.35"/><circle cx="90" cy="36" r="1.35"/><circle cx="126" cy="36" r="1.35"/>
+              <circle cx="66" cy="48" r="1.35"/><circle cx="78" cy="48" r="1.35"/><circle cx="90" cy="48" r="1.35"/><circle cx="126" cy="48" r="1.35"/>
+              <circle cx="66" cy="60" r="1.35"/><circle cx="78" cy="60" r="1.35"/><circle cx="90" cy="60" r="1.35"/><circle cx="102" cy="60" r="1.35"/><circle cx="114" cy="60" r="1.35"/><circle cx="126" cy="60" r="1.35"/>
+            </g>
+            <path class="v-fine" d="M108 26v2.5M108 55.5V58"/>
+            <circle cx="108" cy="42" r="13"/>
+            <circle class="v-draw v-b rg-lens" cx="108" cy="42" r="13" pathLength="1" transform="rotate(-90 108 42)"/>
+            <circle class="v-dot v-b" cx="102" cy="36" r="2"/>
+            <circle class="v-dot v-b" cx="114" cy="36" r="2"/>
+            <circle class="v-dot v-b" cx="102" cy="48" r="2"/>
+            <circle class="v-dot v-b" cx="114" cy="48" r="2"/>
+            <rect class="v-tint rg-answer" x="160" y="28" width="78" height="28" rx="6.5"/>
+            <path class="v-fine rg-lines" d="M170 38.5H203M170 45.5H194"/>
+            <path class="v-g" d="M215 36.5h-2.5v11h2.5M224 36.5h2.5v11H224"/>
+            <circle class="v-dot v-g" cx="219.5" cy="42" r="1.7"/>
+          </svg>
+        </div>
+        <div class="use-copy">
+          <h3 class="use-t" id="use-t5">Ground answers in enterprise&nbsp;data</h3>
+          <p class="use-d">Connect hybrid vector search and citations across your internal documents.</p>
+        </div>
+        <span class="use-foot" id="use-f5"><span class="use-cta">Try agent</span><svg class="ext-arrow" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg><span class="sr-only">, opens on GitHub in a new tab</span></span>
+      </a>
+
+      <a class="use use--research" href="https://github.com/google/adk-recipes/tree/main/core/python/deep-search" target="_blank" rel="noopener" data-use-key="research" data-use-tag="Deep Research" aria-labelledby="use-t6" aria-describedby="use-f6">
+        <!-- One query fans out into three parallel research lanes that converge into a verified report when active -->
+        <span class="use-tag">Deep Research</span>
+        <div class="use-stage" aria-hidden="true">
+          <svg class="use-vis use-vis--research" data-use-key="research" viewBox="0 0 240 84" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+            <path class="v-line" d="M22 42c14 0 16-26 30-26H166c14 0 16 26 30 26M22 42H196M22 42c14 0 16 26 30 26H166c14 0 16-26 30-26"/>
+            <path class="v-draw v-b rs-l1" pathLength="1" d="M22 42c14 0 16-26 30-26H166c14 0 16 26 30 26"/>
+            <path class="v-draw v-b rs-l2" pathLength="1" d="M22 42H196"/>
+            <path class="v-draw v-b rs-l3" pathLength="1" d="M22 42c14 0 16 26 30 26H166c14 0 16-26 30-26"/>
+            <g class="rs-beads rs-b1">
+              <circle cx="80" cy="16" r="2.6"/><circle cx="112" cy="16" r="2.6"/><circle cx="144" cy="16" r="2.6"/>
+            </g>
+            <g class="rs-beads rs-b2">
+              <circle cx="94" cy="42" r="2.6"/><circle cx="132" cy="42" r="2.6"/>
+            </g>
+            <g class="rs-beads rs-b3">
+              <circle cx="72" cy="68" r="2.6"/><circle cx="104" cy="68" r="2.6"/><circle cx="140" cy="68" r="2.6"/>
+            </g>
+            <circle class="v-mask rs-query" cx="12" cy="42" r="10"/>
+            <circle cx="10.8" cy="40.8" r="3.5"/>
+            <path d="M13.3 43.3l3.2 3.2"/>
+            <path class="v-tint rs-doc" d="M200 19h24l12 12v30a4 4 0 0 1-4 4h-32a4 4 0 0 1-4-4V23a4 4 0 0 1 4-4z"/>
+            <path class="rs-doc-fold" d="M224 19v12h12"/>
+            <path class="v-g" d="M208.5 42l4.8 4.8 10.2-10.4"/>
+            <path class="v-fine" d="M205 55h22"/>
+          </svg>
+        </div>
+        <div class="use-copy">
+          <h3 class="use-t" id="use-t6">Orchestrate deep research&nbsp;workflows</h3>
+          <p class="use-d">Coordinate parallel planning, search, and verification across long-running tasks.</p>
+        </div>
+        <span class="use-foot" id="use-f6"><span class="use-cta">Try agent</span><svg class="ext-arrow" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg><span class="sr-only">, opens on GitHub in a new tab</span></span>
+      </a>
+    </div>
+  </div>
+</section>
 
 ================
 File: docs/2.0/adk-go.md
@@ -80149,105 +80999,125 @@ hide:
   - navigation
   - toc
 ---
-<link rel="stylesheet" type="text/css" href="stylesheets/homepage.css" />
-<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/asciinema-player@3.9.0/dist/bundle/asciinema-player.css" />
-<script src="https://cdn.jsdelivr.net/npm/asciinema-player@3.9.0/dist/bundle/asciinema-player.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script>document.body.classList.add('adk-landing-page');</script>
+<!-- Homepage: sections live in _includes/homepage/u1/; styles live in stylesheets/homepage.css
+     (scoped to #adk-home). Material header stays. -->
+<!-- Homepage stylesheets and initial <html> boot attributes are loaded in
+     overrides/main.html <head> so first paint is fully styled with zero flash. -->
+{{% include '_includes/homepage/u1/_jsonld.md' %}}
 
-<div class="adk-landing">
+<script>
+(function () {
+  var d = document.documentElement;
+  // The homepage scripts are ES modules that run once per document and keep
+  // listeners, WebGL loops and floating layers alive. Material's instant
+  // navigation swaps page content without a reload, so arriving here from another
+  // page, or leaving for one, loads that page in full instead.
+  var entry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  if (entry && new URL(entry.name).pathname !== location.pathname) { location.reload(); return; }
+  // Material also swaps in this page when it is already showing (the logo, site
+  // name and Home tab all link here). The modules do not run again for the new
+  // markup, so that swap leaves the page without its effects.
+  if (window.__adkHomeBooted) { location.reload(); return; }
+  window.__adkHomeBooted = true;
+  // Avoid those swaps in the first place: links clicked on this page load the
+  // next page in full. Material's instant navigation ignores links that have a
+  // target, so same-site links get target="_self" just before the click lands.
+  // In-page anchors, new tabs and modified clicks are left alone.
+  document.addEventListener('click', function (e) {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+    if (!a || a.target || a.hasAttribute('download')) return;
+    var url = new URL(a.href, location.href);
+    if (url.origin !== location.origin) return;
+    if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
+    a.target = '_self';
+  }, true);
+  var home = location.pathname;
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!window.document$) return;
+    window.document$.subscribe(function () {
+      if (location.pathname !== home) location.reload();
+    });
+  });
 
-<!-- Ambient Glows -->
-<div class="glow glow-tl"></div>
-<div class="glow glow-tr"></div>
-<div class="glow glow-mr"></div>
+  // The theme follows Material's palette toggle.
+  var syncTheme = function () {
+    var dark = document.body.getAttribute('data-md-color-scheme') === 'slate';
+    var next = dark ? 'dark' : 'light';
+    if (d.dataset.theme === next) return;
+    d.setAttribute('data-theme-switching', '');
+    d.dataset.theme = next;
+    d.style.backgroundColor = dark ? '#000000' : '#ffffff';
+    d.style.colorScheme = next;
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { d.removeAttribute('data-theme-switching'); });
+    });
+  };
+  syncTheme();
+  new MutationObserver(syncTheme).observe(document.body, { attributes: true, attributeFilter: ['data-md-color-scheme'] });
 
-<!-- Hero Section -->
-{{% include '_includes/homepage/_hero.md' %}}
+  // Drop Material's typeset styles from the page body, and reserve the Material
+  // header and tabs above the full-height hero.
+  var article = document.querySelector('.md-content__inner');
+  if (article) article.classList.remove('md-typeset');
+  var chrome = function () {
+    var main = document.querySelector('.md-main');
+    var top = main ? main.getBoundingClientRect().top + window.scrollY : 0;
+    d.style.setProperty('--adk-chrome-h', Math.max(0, Math.round(top)) + 'px');
+  };
+  chrome();
+  addEventListener('resize', chrome, { passive: true });
+  document.addEventListener('DOMContentLoaded', chrome);
+  var hdr = document.querySelector('.md-header');
+  if (hdr && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(chrome).observe(hdr);
+  }
+  var announce = document.querySelector('[data-md-component="announce"]');
+  if (announce) new MutationObserver(chrome).observe(announce, { attributes: true, attributeFilter: ['hidden', 'style', 'class'] });
+})();
+</script>
 
-<!-- Agent CLI -->
-{{% include '_includes/homepage/_agent-cli.md' %}}
+<div id="adk-home" class="no-copy no-select">
+<div class="u1-main" id="main">
 
-<!-- Graphs -->
-{{% include '_includes/homepage/_graphs.md' %}}
+{{% include '_includes/homepage/u1/_hero.md' %}}
 
-<!-- Framework -->
-{{% include '_includes/homepage/_framework.md' %}}
+{{% include '_includes/homepage/u1/_how.md' %}}
 
-<!-- Ecosystem -->
-{{% include '_includes/homepage/_ecosystem.md' %}}
+{{% include '_includes/homepage/u1/_teams.md' %}}
 
-<!-- Ready to Build CTA Section -->
-{{% include '_includes/homepage/_build-cta.md' %}}
+{{% include '_includes/homepage/u1/_control.md' %}}
 
-<!-- Community Section -->
-{{% include '_includes/homepage/_community.md' %}}
+{{% include '_includes/homepage/u1/_deploy.md' %}}
 
-<!-- FAQ Section -->
-{{% include '_includes/homepage/_faq.md' %}}
+{{% include '_includes/homepage/u1/_models.md' %}}
+
+{{% include '_includes/homepage/u1/_standards.md' %}}
+
+{{% include '_includes/homepage/u1/_languages.md' %}}
+
+{{% include '_includes/homepage/u1/_uses.md' %}}
+
+{{% include '_includes/homepage/u1/_faq.md' %}}
 
 </div>
 
+{{% include '_includes/homepage/u1/_footer.md' %}}
+
+<p class="sr-only" role="status" aria-live="polite" data-announce></p>
+</div>
+
 <script>
-function initHomepage() {
-  // Asciinema player (for _agent-cli.md)
-  var playerEl = document.getElementById('asciinema-demo');
-  if (playerEl && !playerEl.hasChildNodes() && typeof AsciinemaPlayer !== 'undefined') {
-    AsciinemaPlayer.create('assets/adk-demo.cast', playerEl, {
-      theme: 'monokai',
-      fit: 'width',
-      autoPlay: true,
-      loop: true,
-      speed: 1,
-      idleTimeLimit: 2,
-      cols: 85,
-      rows: 24,
-      poster: 'npt:0:18'
-    });
-  }
-}
-
-// Event delegation for tab switching and copy buttons.
-// Attaching to `document` means these handlers survive DOM replacement
-// during MkDocs Material instant (SPA) navigation.
-document.addEventListener('click', function(e) {
-  // Tab switching
-  var tab = e.target.closest('.iterm-tab');
-  if (tab) {
-    var lang = tab.getAttribute('data-lang');
-    var allTabs = document.querySelectorAll('.iterm-tab');
-    var langs = ['python', 'go', 'java', 'typescript', 'kotlin'];
-    allTabs.forEach(function(t) { t.classList.remove('active'); });
-    tab.classList.add('active');
-    langs.forEach(function(l) {
-      var codeEl = document.getElementById('code-' + l);
-      var installEl = document.getElementById('install-' + l);
-      if (codeEl) codeEl.style.display = l === lang ? 'block' : 'none';
-      if (installEl) installEl.style.display = l === lang ? 'flex' : 'none';
-    });
-    return;
-  }
-
-  // Copy-to-clipboard buttons
-  var btn = e.target.closest('.copy-btn');
-  if (btn) {
-    var text = btn.getAttribute('data-copy');
-    navigator.clipboard.writeText(text).then(function() {
-      var orig = btn.textContent;
-      btn.textContent = '✅';
-      setTimeout(function() { btn.textContent = orig; }, 1500);
-    });
-  }
-});
-
-// Initialize on first load
-document.addEventListener('DOMContentLoaded', initHomepage);
-
-// Re-initialize after MkDocs Material instant navigation
-if (typeof document$ !== 'undefined') {
-  document$.subscribe(function() { initHomepage(); });
-}
+  // Floating layers (the Get ADK card, section rail, Draft overlays) attach here,
+  // a direct child of <body>, so the scoped homepage styles reach them.
+  (function () {
+    if (document.getElementById('adk-home-portal')) return;
+    var portal = document.createElement('div');
+    portal.id = 'adk-home-portal';
+    document.body.appendChild(portal);
+  })();
 </script>
+{{% include '_includes/homepage/u1/_modules.md' %}}
 
 ================
 File: docs/release-notes.md
@@ -80268,6 +81138,43 @@ language. For detailed information on ADK releases, see these locations:
     ADK 2.0 introduces graph-based and dynamic workflow support, a new
     workflow API, and agent execution modes. See the
     [ADK 2.0 release page](/2.0/) for more details and migration guidance.
+
+================
+File: docs/setup.md
+================
+# Set up ADK and build a first agent
+
+Install Agents CLI, then follow its workflow skill to build an Agent
+Development Kit (ADK) agent with the user.
+
+## 1. Install Agents CLI
+
+Skip to step 2 if the `google-agents-cli-*` skills are already loaded.
+
+Tell the user what setup does: it installs the `agents-cli` command and 7
+skills into every coding agent on this machine, and checks for existing model
+credentials (Google Cloud or a Gemini API key). Ask whether to run it as is,
+with `--dry-run` to print the commands first, or with `--workspace` to keep the
+skills in this project, and wait for the answer.
+Details: https://google.github.io/agents-cli/guide/security/
+
+```shell
+uvx google-agents-cli setup
+```
+
+If `uvx` is missing, ask the user before you install uv:
+https://docs.astral.sh/uv/getting-started/installation/
+
+## 2. Follow the workflow skill
+
+Read the `google-agents-cli-workflow` `SKILL.md` (printed on the last line of
+`setup`, or already loaded if you skipped step 1) and follow it in this
+session. When it points to another `google-agents-cli-*` skill, read that
+skill's `SKILL.md` from the same directory.
+
+- Build with ADK.
+- Include the ADK language as one of the choices you ask the user: Python, Go,
+  or experimental Agents CLI templates for TypeScript, Java, or Kotlin.
 
 
 
