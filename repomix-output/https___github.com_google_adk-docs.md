@@ -459,7 +459,7 @@ File: docs/_includes/homepage/u1/_hero.md
                   <li role="presentation"><button type="button" role="option" aria-selected="false" data-qs-opt="ts" data-qs-cmd="npm install @google/adk" data-qs-kind="code"><img src="assets/icon-typescript.svg" width="14" height="14" alt="" aria-hidden="true"><span>TypeScript</span></button></li>
                   <li role="presentation"><button type="button" role="option" aria-selected="false" data-qs-opt="go" data-qs-cmd="go get google.golang.org/adk/v2" data-qs-kind="code"><img src="assets/icon-go.svg" width="14" height="14" alt="" aria-hidden="true"><span>Go</span></button></li>
                   <li role="presentation"><button type="button" role="option" aria-selected="false" data-qs-opt="java" data-qs-cmd="com.google.adk:google-adk:2.0.0" data-qs-kind="code"><img src="assets/icon-java.svg" width="14" height="14" alt="" aria-hidden="true"><span>Java</span></button></li>
-                  <li role="presentation"><button type="button" role="option" aria-selected="false" data-qs-opt="kotlin" data-qs-cmd="com.google.adk:google-adk-kotlin-core:2.0.0" data-qs-kind="code"><img src="assets/icon-kotlin.svg" width="14" height="14" alt="" aria-hidden="true"><span>Kotlin</span></button></li>
+                  <li role="presentation"><button type="button" role="option" aria-selected="false" data-qs-opt="kotlin" data-qs-cmd="com.google.adk:google-adk-kotlin-core:2.2.0" data-qs-kind="code"><img src="assets/icon-kotlin.svg" width="14" height="14" alt="" aria-hidden="true"><span>Kotlin</span></button></li>
                 </ul>
               </div>
               <span class="hs-bar-sep" aria-hidden="true"></span>
@@ -769,13 +769,13 @@ root_agent = Agent(
     model=AnthropicLlm(model="claude-sonnet-5-5"),
     instruction="Answer questions about our analytics data.",
     tools=[run_query],
-)</code></pre><pre data-model="gpt"><code># GPT through LiteLLM (agent.py)
+)</code></pre><pre data-model="gpt"><code># GPT (agent.py)
 from google.adk import Agent
-from google.adk.models.lite_llm import LiteLlm
+from google.adk.integrations.openai import OpenAIResponsesLlm
 
 root_agent = Agent(
     name="research_assistant",
-    model=LiteLlm(model="openai/gpt-6.2-sol"),
+    model=OpenAIResponsesLlm(model="gpt-6.2-sol"),
     instruction="Answer questions about our analytics data.",
     tools=[run_query],
 )</code></pre><pre data-model="gemma"><code># Gemma through Ollama (agent.py)
@@ -2758,7 +2758,7 @@ compile classpath as well, because `A2AAgent`'s `httpClient` parameter defaults
 to `JdkA2AHttpClient()`:
 
 ```kotlin title="build.gradle.kts"
-implementation("com.google.adk:google-adk-kotlin-a2a:2.1.0")
+implementation("com.google.adk:google-adk-kotlin-a2a:2.2.0")
 implementation("org.a2aproject.sdk:a2a-java-sdk-client:1.3.2.Final")
 ```
 
@@ -4414,7 +4414,7 @@ Keep the following configuration behaviors in mind:
 The following limitations apply to `GeminiDecisionsClassifier`:
 
 *   **Gemini Developer API only:** Only the Gemini Developer API serves the
-    Decisions API, not Google Cloud Agent Platform. You must supply a Gemini
+    Decisions API, not Google Cloud. You must supply a Gemini
     API key.
 *   **Instructions are required:** Every question must specify `instructions`.
     Other classifiers in `google.adk.labs.classifiers` treat instructions as
@@ -6117,7 +6117,7 @@ the hosting platform's request timeout the effective limit on a deferred run:
     still runs and still consumes billed usage, and you lose its output.
 
 For deferred workloads that may wait a long time, deploy to
-[Agent Runtime](/deploy/agent-runtime/) on Google Cloud Agent Platform instead.
+[Agent Runtime](/deploy/agent-runtime/) on Google Cloud instead.
 Agent Runtime runs the invocation in a managed container and does not hold an
 HTTP connection open for it.
 
@@ -6283,12 +6283,10 @@ in your agents:
 
 ## Gemini model authentication
 
-When using an AI model through a service, such as the Gemini API or Gemini
-Enterprise Agent Platform on Google Cloud, you must provide an API key or
-authenticate with the service. The most direct way to provide this information
+When using an AI model through a service, such as the Gemini API or Google
+Cloud, you must provide an API key or authenticate with the service. The most direct way to provide this information
 is to use environment variables or an `.env` file. The following examples show
-the most common way to configure an agent for use with the Gemini API or Gemini
-Enterprise Agent Platform.
+the most common way to configure an agent for use with the Gemini API or Google Cloud.
 
 === "Gemini API"
 
@@ -6297,7 +6295,7 @@ Enterprise Agent Platform.
     GOOGLE_API_KEY="PASTE_YOUR_GEMINI_API_KEY_HERE"
     ```
 
-=== "Google Cloud Agent Platform"
+=== "Google Cloud"
 
     ```
     # .env configuration file
@@ -6307,8 +6305,8 @@ Enterprise Agent Platform.
     ```
 
 For more details on connecting ADK agents to Google Cloud hosted models and services,
-including Gemini Enterprise Agent Platform, see the
-[Connect to Google Cloud and Agent Platform](/get-started/google-cloud/) guide.
+see the
+[Connect to Google Cloud](/get-started/google-cloud/) guide.
 
 ## Voice and video streaming support
 
@@ -6317,7 +6315,7 @@ models that support the Live API. You can find the **model ID(s)** that
 support the Gemini Live API in the documentation:
 
 - [Google AI Studio: Gemini Live API](https://ai.google.dev/gemini-api/docs/models#live-api)
-- [Agent Platform: Gemini Live API](https://cloud.google.com/vertex-ai/generative-ai/docs/live-api)
+- [Google Cloud: Gemini Live API](https://docs.cloud.google.com/gemini/platform/models/live-api)
 
 ## Gemini Interactions API {#interactions-api}
 
@@ -6529,21 +6527,21 @@ To mitigate this, you can do one of the following:
 ================
 File: docs/agents/models/agent-platform.md
 ================
-# Agent Platform hosted models for ADK agents
+# Google Cloud hosted models for ADK agents
 
 For enterprise-grade scalability, reliability, and integration with Google
-Cloud's MLOps ecosystem, you can use models deployed to Agent Platform Endpoints.
+Cloud's MLOps ecosystem, you can use models deployed to Google Cloud endpoints.
 This includes models from Model Garden or your own fine-tuned models.
 
-**Integration Method:** Pass the full Agent Platform Endpoint resource string
+**Integration Method:** Pass the full Google Cloud endpoint resource string
 (`projects/PROJECT_ID/locations/LOCATION/endpoints/ENDPOINT_ID`) directly to the
 `model` parameter of `LlmAgent`.
 
-## Agent Platform Setup
+## Google Cloud Setup
 
 For more details on connecting ADK agents to Google Cloud hosted models and services,
-including Gemini Enterprise Agent Platform, see the
-[Connect to Google Cloud and Agent Platform](/get-started/google-cloud/) guide.
+see the
+[Connect to Google Cloud](/get-started/google-cloud/) guide.
 
 ## Model Garden Deployments
 
@@ -6609,7 +6607,7 @@ to an endpoint.
 </div>
 
 Deploying your fine-tuned models (whether based on Gemini or other architectures
-supported by Agent Platform) results in an endpoint that can be used directly.
+supported by Google Cloud) results in an endpoint that can be used directly.
 
 **Example:**
 
@@ -6652,36 +6650,36 @@ supported by Agent Platform) results in an endpoint that can be used directly.
         .build();
     ```
 
-## Anthropic Claude on Agent Platform {#anthropic-claude}
+## Anthropic Claude on Google Cloud {#anthropic-claude}
 
 <div class="language-support-tag">
     <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v0.2.0</span><span class="lst-typescript">TypeScript v2.4.0</span><span class="lst-go">Go v2.7.0</span><span class="lst-java">Java v0.1.0</span><span class="lst-kotlin">Kotlin v1.4.0</span>
 </div>
 
 Some providers, like Anthropic, make their models available directly through
-Agent Platform. To set up and use Claude models on Agent Platform, including
+Google Cloud. To set up and use Claude models on Google Cloud, including
 extended thinking and prompt caching, see
-[Connect through Agent Platform](/agents/models/anthropic/#connect-through-agent-platform)
+[Connect through Google Cloud](/agents/models/anthropic/#connect-through-agent-platform)
 in the Claude models guide.
 
-## Open Models on Agent Platform {#open-models}
+## Open Models on Google Cloud {#open-models}
 
 <div class="language-support-tag">
     <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v0.1.0</span><span class="lst-java">Java v0.1.0</span>
 </div>
 
-Agent Platform offers a curated selection of open-source models, such as Meta Llama, through Model-as-a-Service (MaaS). These models are accessible via managed APIs, allowing you to deploy and scale without managing the underlying infrastructure. For a full list of available options, see the [Agent Platform open models for MaaS](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/maas/use-open-models#open-models) documentation.
+Google Cloud offers a curated selection of open-source models, such as Meta Llama, through Model-as-a-Service (MaaS). These models are accessible via managed APIs, allowing you to deploy and scale without managing the underlying infrastructure. For a full list of available options, see the [Google Cloud open models for MaaS](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/maas/use-open-models#open-models) documentation.
 
 === "Python"
 
-    You can use the [LiteLLM](https://docs.litellm.ai/) library to access open models like Meta's Llama on Agent Platform MaaS
+    You can use the [LiteLLM](https://docs.litellm.ai/) library to access open models like Meta's Llama on Google Cloud MaaS
 
     **Integration Method:** Use the `LiteLlm` wrapper class and set it
     as the `model` parameter of `LlmAgent`. Make sure you go through the [LiteLLM model connector for ADK agents](/agents/models/litellm/#litellm-model-connector-for-adk-agents) documentation on how to use LiteLLM in ADK
 
     **Setup:**
 
-    1. **Agent Platform Environment:** Ensure the consolidated Agent Platform setup (ADC, Env
+    1. **Google Cloud Environment:** Ensure the consolidated Google Cloud setup (ADC, Env
        Vars, `GOOGLE_GENAI_USE_ENTERPRISE=TRUE`) is complete.
 
     2. **Install LiteLLM:** ADK requires `litellm>=1.84`.
@@ -6766,14 +6764,14 @@ export ANTHROPIC_API_KEY="YOUR_ANTHROPIC_API_KEY"
 
 === "TypeScript"
 
-    In TypeScript, Claude is available through Google Cloud Agent Platform only. 
+    In TypeScript, Claude is available through Google Cloud only. 
     Install the ADK integrations package and the Anthropic SDKs:
 
     ```shell
     npm install @google/adk @google/adk-integrations @anthropic-ai/sdk @anthropic-ai/vertex-sdk
     ```
 
-    Complete the [Agent Platform setup](#connect-through-agent-platform), then
+    Complete the [Google Cloud setup](#connect-through-agent-platform), then
     create a `Claude` instance and pass it to your agent:
 
     ```typescript
@@ -6863,7 +6861,7 @@ export ANTHROPIC_API_KEY="YOUR_ANTHROPIC_API_KEY"
     JVM-only.
 
     ```kotlin
-    implementation("com.google.adk:google-adk-kotlin-integrations-anthropic:2.1.0")
+    implementation("com.google.adk:google-adk-kotlin-integrations-anthropic:2.2.0")
     ```
 
     Create a `Claude` instance and pass it to your agent. When you omit
@@ -6898,7 +6896,7 @@ Choose a backend based on where you manage billing, access, and quotas:
 
 The following table shows how each language selects a backend:
 
-| Language   | Anthropic API                                       | Agent Platform                                                       |
+| Language   | Anthropic API                                       | Google Cloud                                                       |
 | :--------- | :-------------------------------------------------- | :------------------------------------------------------------------- |
 | Python     | `AnthropicLlm` instance                             | `Claude` instance, or a `claude-*` model string                      |
 | TypeScript | Not supported                                       | `Claude` instance, or a `claude-*` string after registering `Claude` |
@@ -6906,10 +6904,10 @@ The following table shows how each language selects a backend:
 | Java       | `Claude` with an `AnthropicClient` using an API key | `Claude` with an `AnthropicClient` using a `VertexBackend`           |
 | Kotlin     | `Claude(name, apiKey)`                              | `Claude(name, vertexCredentials)`                                    |
 
-!!! warning "Python model strings use Google Cloud Agent Platform"
+!!! warning "Python model strings use Google Cloud"
 
     In Python, a bare `claude-*` model string, such as
-    `model="claude-sonnet-4-6"`, routes to the Agent Platform backend and
+    `model="claude-sonnet-4-6"`, routes to the Google Cloud backend and
     requires Google Cloud project settings. To use the Anthropic API from
     Python, pass an `AnthropicLlm` instance instead of a string.
 
@@ -6935,7 +6933,7 @@ To use Claude through Google Cloud, set up your Google Cloud environment:
     ```
 
 For more details on connecting ADK to Google Cloud, see
-[Connect to Google Cloud and Agent Platform](/get-started/google-cloud/).
+[Connect to Google Cloud](/get-started/google-cloud/).
 
 The following examples create an agent that calls Claude through Google
 Cloud:
@@ -7247,7 +7245,7 @@ The Claude model classes accept the following options:
 
     | Option | Type | Default | Description |
     | :--- | :--- | :--- | :--- |
-    | `model` | `string` | `'claude-sonnet-4-6@default'` | The Claude model ID on Agent Platform. |
+    | `model` | `string` | `'claude-sonnet-4-6@default'` | The Claude model ID on Google Cloud. |
     | `maxTokens` | `number` | `8192` | Maximum output tokens when the request sets no `maxOutputTokens`. |
 
 === "Go"
@@ -7282,7 +7280,7 @@ The Claude model classes accept the following options:
     | :--- | :--- | :--- | :--- |
     | `name` | `String` | Required | The Claude model ID. |
     | `apiKey` | `String?` | `ANTHROPIC_API_KEY` | Anthropic API key. Selects the Anthropic API backend. |
-    | `vertexCredentials` | `VertexCredentials` | None | Project, location, and credentials. Selects the Agent Platform backend. |
+    | `vertexCredentials` | `VertexCredentials` | None | Project, location, and credentials. Selects the Google Cloud backend. |
     | `client` | `AnthropicClient` | None | A preconfigured Anthropic client, used instead of `apiKey` or `vertexCredentials`. |
     | `maxTokens` | `Int` | `8192` | Maximum output tokens when the request sets none. |
     | `effort` | `OutputConfig.Effort?` | `null` | Reasoning effort level. |
@@ -7298,8 +7296,8 @@ The Claude model classes accept the following options:
 
 ## Next steps
 
--   [Agent Platform hosted models](/agents/models/agent-platform/): Use other
-    models deployed on Agent Platform.
+-   [Google Cloud hosted models](/agents/models/agent-platform/): Use other
+    models deployed on Google Cloud.
 -   [LiteLLM](/agents/models/litellm/): Connect to models from other
     providers.
 -   [Context caching](/context/caching/): Learn more about cache settings.
@@ -7316,7 +7314,7 @@ File: docs/agents/models/apigee.md
 [Apigee](https://docs.cloud.google.com/apigee/docs/api-platform/get-started/what-apigee)
 provides a powerful [AI Gateway](https://cloud.google.com/solutions/apigee-ai),
 transforming how you manage and govern your generative AI model traffic. By
-exposing your AI model endpoint (like Agent Platform or the Gemini API) through an
+exposing your AI model endpoint (like Google Cloud or the Gemini API) through an
 Apigee proxy, you immediately gain enterprise-grade capabilities:
 
 - **Model Safety:** Implement security policies like Model Armor for threat protection.
@@ -7327,7 +7325,7 @@ Apigee proxy, you immediately gain enterprise-grade capabilities:
 
 - **Monitoring & Visibility:** Get granular monitoring, analysis, and auditing of all your AI requests.
 
-   The `ApigeeLlm` wrapper is designed for use with Agent Platform
+   The `ApigeeLlm` wrapper is designed for use with Google Cloud
    and the Gemini API (generateContent). We are continually expanding support for
    other models and interfaces. For OpenAI compatible models, including self-hosted or 
    other providers, use the `CompletionsHTTPClient` to route traffic through your Apigee proxy.
@@ -7397,7 +7395,7 @@ endpoint. For a full code example using the Apigee proxy, see
 
 ## Compatibility with OpenAI
 
-The `CompletionsHTTPClient` is a generic HTTP client designed for compatibility with the OpenAI API format. It allows you to route requests through proxies (such as Apigee) that expect standard OpenAI-compatible `/chat/completions` endpoints, rather than native Gemini or Vertex AI protocols. This client handles:
+The `CompletionsHTTPClient` is a generic HTTP client designed for compatibility with the OpenAI API format. It allows you to route requests through proxies (such as Apigee) that expect standard OpenAI-compatible `/chat/completions` endpoints, rather than native Gemini or Google Cloud protocols. This client handles:
 
 - **Payload construction**: Converts LlmRequest objects into the format required by OpenAI-compatible APIs.
 - **Response handling**: Manages streaming and non-streaming responses from the proxy.
@@ -7796,7 +7794,7 @@ and [Structured Output](/agents/llm-agents/#data-handling).
 
 You can use Gemma 4 through the [Gemini API](https://ai.google.dev/gemini-api/docs),
 or with one of many self-hosting options on Google Cloud:
-[Agent Platform](https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/gemma4),
+[Model Garden](https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/gemma4),
 [Google Kubernetes Engine](https://docs.cloud.google.com/kubernetes-engine/docs/tutorials/serve-gemma-gpu-vllm),
 [Cloud Run](https://docs.cloud.google.com/run/docs/run-gemma-on-cloud-run).
 
@@ -7871,7 +7869,7 @@ The following example shows how to use a Gemma 4 vLLM endpoint with ADK agents.
 ### Setup
 
 1. **Deploy Model:** Deploy your chosen model using
-    [Agent Platform](https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/gemma4),
+    [Model Garden](https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/gemma4),
     [Google Kubernetes Engine](https://docs.cloud.google.com/kubernetes-engine/docs/tutorials/serve-gemma-gpu-vllm),
     or [Cloud Run](https://docs.cloud.google.com/run/docs/run-gemma-on-cloud-run),
     and use its OpenAI-compatible API endpoint.
@@ -8123,14 +8121,14 @@ including those hosted externally or running locally.
 ADK provides several mechanisms for model integration:
 
 1. **Direct String / Registry:** For models tightly integrated with Google
-   Cloud, such as Gemini models accessed via Google AI Studio or Agent Platform,
-   or models hosted on Agent Platform endpoints. You access these models by
+   Cloud, such as Gemini models accessed via Google AI Studio or Google Cloud,
+   or models hosted on Google Cloud endpoints. You access these models by
    providing the model name or endpoint resource string and ADK's internal
    registry resolves this string to the appropriate backend client.
 
       *  [Gemini models](/agents/models/google-gemini/)
       *  [Claude models](/agents/models/anthropic/)
-      *  [Agent Platform hosted models](/agents/models/agent-platform/)
+      *  [Google Cloud hosted models](/agents/models/agent-platform/)
 
 2. **Model connectors:** For broader compatibility, especially models outside
    the Google ecosystem or those requiring specific client configurations, such
@@ -8226,7 +8224,7 @@ You can use the LiteLLM library to access remote or locally hosted AI models:
         export OPENAI_API_KEY="YOUR_OPENAI_API_KEY"
         ```
 
-    * *Example for Anthropic (non-Agent Platform):*
+    * *Example for Anthropic (non-Google Cloud):*
 
         ```shell
         export ANTHROPIC_API_KEY="YOUR_ANTHROPIC_API_KEY"
@@ -8466,8 +8464,8 @@ repositories {
 }
 
 dependencies {
-    implementation("com.google.adk:google-adk-kotlin-core:2.1.0")
-    implementation("com.google.adk:google-adk-kotlin-litertlm:2.1.0")
+    implementation("com.google.adk:google-adk-kotlin-core:2.2.0")
+    implementation("com.google.adk:google-adk-kotlin-litertlm:2.2.0")
     implementation("com.google.ai.edge.litertlm:litertlm-jvm:0.16.1")
     // other dependencies...
 }
@@ -9534,7 +9532,7 @@ To create an ADK project for use with Agent Config:
         For information on creating a Cloud Project, see the Google Cloud docs for
         [Creating and managing projects](https://cloud.google.com/resource-manager/docs/creating-managing-projects).
         For more information on connecting to Google Cloud from ADK agents, see
-        [Connect to Google Cloud and Agent Platform](/get-started/google-cloud/).
+        [Connect to Google Cloud](/get-started/google-cloud/).
 
 1.  Using text editor, edit the Agent Config file
     `my_agent/root_agent.yaml`, as shown below:
@@ -12152,8 +12150,7 @@ File: docs/agents/managed-agents.md
 Managed agents let you use Google's first-party, out-of-the-box agents, backed
 by the Managed Agents API, from within your ADK flows. Managed agents are
 available through the [Gemini API](https://ai.google.dev/gemini-api/docs/agents)
-and [Agent
-Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/managed-agents).
+and [Google Cloud](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/managed-agents).
 The `ManagedAgent` class connects to a managed agent (such as the Antigravity
 agent) that runs in a specialized, server-side execution environment, so you get
 powerful built-in capabilities without managing sandboxes or writing client-side
@@ -12212,16 +12209,15 @@ you plan to use: obtain credentials and an `agent_id`.
     - Use an out-of-the-box agent ID, such as `antigravity-preview-09-2026`,
       which is used in the examples below.
 
-### Agent Platform backend
+### Google Cloud backend
 
-- **Authentication:** Agent Platform requires Google Cloud credentials. Follow
-  the [Agent Platform setup
+- **Authentication:** Google Cloud requires Google Cloud credentials. Follow
+  the [Google Cloud setup
   instructions](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/managed-agents/create-manage#before-you-begin)
   to authenticate your local environment (for example, with `gcloud auth
   application-default login`).
 - **Location:** The Managed Agents API is served only from the `global`
-  location. `ManagedAgent` enforces a connection to `global` on the Agent
-  Platform backend.
+  location. `ManagedAgent` enforces a connection to `global` on the Google Cloud backend.
 - **Agent ID:** As with the Gemini API, you need an `agent_id`. Create one using
   the [Create and manage agents
   guide](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/managed-agents/create-manage),
@@ -12322,7 +12318,7 @@ runs the tools remotely.
 - **Gemini API backend:** Server-side remote MCP requires the Gemini API
   backend with `GEMINI_API_KEY` configured (and without
   `GOOGLE_GENAI_USE_VERTEXAI` or `GOOGLE_GENAI_USE_ENTERPRISE` enabled). The
-  Agent Platform backend does not currently support server-side remote MCP.
+  Google Cloud backend does not currently support server-side remote MCP.
   Complete the [Gemini API backend](#gemini-api-backend) prerequisites before
   running the example below.
 - **Remotely reachable HTTPS endpoint:** The Managed Agents backend must reach
@@ -12434,7 +12430,7 @@ sample](https://github.com/google/adk-python/tree/main/contributing/samples/mana
 
 ## Limitations
 
-- **Location pinned (Agent Platform only):** For the Agent Platform backend, the
+- **Location pinned (Google Cloud only):** For the Google Cloud backend, the
   Managed Agents API is currently served only from the `global` location.
   Regional endpoints raise an error.
 - **Server-side tools only:** Client-executed tools (Python functions,
@@ -12445,7 +12441,7 @@ sample](https://github.com/google/adk-python/tree/main/contributing/samples/mana
 - **Streaming only:** The agent uses streaming interactions (`stream=True`).
   Background-polling execution and strictly non-streaming connections are not
   yet fully supported.
-- **Backend differences:** The Gemini API and Agent Platform backends currently
+- **Backend differences:** The Gemini API and Google Cloud backends currently
   exhibit slightly different behavioral patterns. Test against the specific
   backend you intend to use.
 
@@ -12462,7 +12458,7 @@ sample](https://github.com/google/adk-python/tree/main/contributing/samples/mana
   and [Managed Agent System
   Instruction](https://github.com/google/adk-python/tree/main/contributing/samples/managed_agent/system_instruction).
 - **Backend documentation:** [Gemini API
-  Agents](https://ai.google.dev/gemini-api/docs/agents) and [Agent Platform
+  Agents](https://ai.google.dev/gemini-api/docs/agents) and [Google Cloud
   Managed
   Agents](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/managed-agents).
 - **Related ADK topics:** [Models for agents](/agents/models/), [Multi-agent
@@ -18142,7 +18138,7 @@ File: docs/deploy/agent-runtime/agents-cli.md
 </div>
 
 This deployment procedure describes how to perform a deployment using
-[Agents CLI in Agent Platform](https://google.github.io/agents-cli/)
+[Agents CLI in Google Cloud](https://google.github.io/agents-cli/)
 and the ADK. Deploying to Agent Runtime via Agents CLI provides an accelerated path to a production-ready environment. Agents CLI automatically configures Google Cloud resources, CI/CD pipelines, and Infrastructure-as-Code (Terraform) to support the entire development lifecycle. As a best practice, always ensure you review the generated configurations to align with your organization’s security and compliance standards before production deployment.
 
 This deployment guide uses Agents CLI to apply a project template to your
@@ -18425,8 +18421,8 @@ To deploy your agent to Agent Runtime, you need a Google Cloud project:
 
     <img src="/assets/project-id.png" alt="Google Cloud Project ID">
 
-4. **Enable Agent Platform in your project**
-    * To use Agent Runtime, you need to [enable the Agent Platform API](https://console.cloud.google.com/apis/library/aiplatform.googleapis.com). Click on the "Enable" button to enable the API. Once enabled, it
+4. **Enable the Gemini platform API in your project**
+    * To use Agent Runtime, you need to [enable the Gemini platform API](https://console.cloud.google.com/apis/library/aiplatform.googleapis.com). Click on the "Enable" button to enable the API. Once enabled, it
     should say "API Enabled".
 
 5. **Enable Cloud Resource Manager API in your project**
@@ -18623,7 +18619,7 @@ with the other values to use your agent on Agent Runtime.
 ## Using an agent on Agent Runtime
 
 Once you have completed deployment of your ADK project, you can query the agent
-using the Agent Platform SDK, Python requests library, or a REST API client. This
+using the Gemini platform SDK, Python requests library, or a REST API client. This
 section provides some information on what you need to interact with your agent
 and how to construct URLs to interact with your agent's REST API.
 
@@ -18675,7 +18671,7 @@ File: docs/deploy/agent-runtime/index.md
     <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python</span><span class="lst-go">Go v1.2.0</span>
 </div>
 
-Google Cloud Agent Platform
+Google Cloud
 [Agent Runtime](https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/overview)
 is a set of modular services that help developers scale and govern agents in
 production. Agent Runtime enables you to deploy agents in production
@@ -18698,7 +18694,7 @@ purposes:
     Follow this accelerated deployment path to set up a fully configured Google
     Cloud environment with CI/CD, infrastructure-as-code, and deployment pipelines
     for your ADK agent. You need a Google Cloud project with billing enabled.
-    Agents CLI in Agent Platform helps you deploy ADK projects quickly and it
+    Agents CLI in Google Cloud helps you deploy ADK projects quickly and it
     includes advanced service configurations that extend the core capabilities of
     Agent Runtime for more mature use cases.
 
@@ -18746,7 +18742,7 @@ runtime environment. Before using these instructions, you need to have completed
 the deployment of your agent to the Agent Runtime environment using one
 of the [available methods](/deploy/agent-runtime/). This guide shows you
 how to view, interact, and test your deployed agent through the Google Cloud
-Console, and interact with the agent using REST API calls or the Agent Platform SDK
+Console, and interact with the agent using REST API calls or the Gemini platform SDK
 for Python.
 
 ## View deployed agent in Cloud Console
@@ -18768,8 +18764,8 @@ You need the address and resource identification for your project (`PROJECT_ID`,
 `LOCATION_ID`, `RESOURCE_ID`) to be able to test your deployment. You can use Cloud
 Console or the `gcloud` command line tool to find this information.
 
-??? note "Agent Platform express mode API key"
-    If you are using Agent Platform express mode, you can skip this step and use your API key.
+??? note "Google Cloud express mode API key"
+    If you are using Google Cloud express mode, you can skip this step and use your API key.
 
 To find your project information with Google Cloud Console:
 
@@ -18827,7 +18823,7 @@ To send a REST call and get a response from deployed agent:
             "https://$(LOCATION_ID)-aiplatform.googleapis.com/v1/projects/$(PROJECT_ID)/locations/$(LOCATION_ID)/reasoningEngines"
         ```
 
-    === "Agent Platform express mode"
+    === "Google Cloud express mode"
 
         ```shell
         curl -X GET \
@@ -18868,7 +18864,7 @@ To test interaction with the deployed agent via REST:
             -d '{"class_method": "async_create_session", "input": {"user_id": "u_123"},}'
         ```
 
-    === "Agent Platform express mode"
+    === "Google Cloud express mode"
 
         ```shell
         curl \
@@ -18914,7 +18910,7 @@ To test interaction with the deployed agent via REST:
         }'
         ```
 
-    === "Agent Platform express mode"
+    === "Google Cloud express mode"
 
         ```shell
         curl \
@@ -19107,7 +19103,7 @@ export GOOGLE_GENAI_USE_ENTERPRISE=True
 ```
 
 For more information on connecting to Google Cloud from ADK agents, see
-[Connect to Google Cloud and Agent Platform](/get-started/google-cloud/).
+[Connect to Google Cloud](/get-started/google-cloud/).
 
 ## Prerequisites
 
@@ -19769,7 +19765,7 @@ command line tool.
 The following example shows you how to deploy a simple agent to GKE. The Python agent is a
 FastAPI application that uses `Gemini Flash` as the LLM. The Go agent uses the
 ADK launcher and a statically-linked binary in a minimal container. You can
-use Agent Platform or AI Studio as the LLM provider with the environment
+use Google Cloud or AI Studio as the LLM provider with the environment
 variable `GOOGLE_GENAI_USE_ENTERPRISE`.
 
 ## Set environment variables
@@ -20096,8 +20092,8 @@ Use the `capital_agent` example defined on the [LLM agents](../agents/llm-agents
         }
         ```
 
-        To use Agent Platform instead of AI Studio, set `genai.ClientConfig` to use
-        the Agent Platform backend:
+        To use Google Cloud instead of AI Studio, set `genai.ClientConfig` to use
+        the Google Cloud backend:
 
         ```go
         model, err := gemini.NewModel(ctx, "gemini-flash-latest", &genai.ClientConfig{
@@ -20201,9 +20197,9 @@ gcloud artifacts docker images list \
   --project=$GOOGLE_CLOUD_PROJECT
 ```
 
-### Configure Kubernetes service account for Agent Platform
+### Configure Kubernetes service account for Google Cloud
 
-If your agent uses Agent Platform, you need to create a Kubernetes service
+If your agent uses Google Cloud, you need to create a Kubernetes service
 account with the necessary permissions. This example creates a service account
 named `adk-agent-sa` and binds it to the `Agent Platform User` role.
 
@@ -20362,9 +20358,9 @@ Before you begin, ensure you have the following set up:
 
    * **Logs Writer**  (`roles/logging.logWriter`): To allow Cloud Build to write build logs to Cloud Logging.
 
-### Configure Workload Identity for Agent Platform
+### Configure Workload Identity for Google Cloud
 
-If your agent uses Agent Platform, the workload running in your cluster needs permission to call the Agent Platform API. Unlike the manual path, `adk deploy gke` generates a manifest that uses the `default` Kubernetes service account in the `default` namespace. Grant the `Agent Platform User` role to that service account through Workload Identity so the agent can access models such as Gemini.
+If your agent uses Google Cloud, the workload running in your cluster needs permission to call the Gemini platform API. Unlike the manual path, `adk deploy gke` generates a manifest that uses the `default` Kubernetes service account in the `default` namespace. Grant the `Agent Platform User` role to that service account through Workload Identity so the agent can access models such as Gemini.
 
 !!! tip "Skip if using AI Studio"
 
@@ -20601,13 +20597,11 @@ These are some common issues you might encounter when deploying your agent to GK
 ### 403 Permission Denied for Gemini's models
 
 This usually means that the Kubernetes service account does not have the
-necessary permission to access the Agent Platform API. Ensure that you have
+necessary permission to access the Gemini platform API. Ensure that you have
 created the service account and bound it to the `Agent Platform User` role as
-described in the [Configure Kubernetes Service Account for Agent
-Platform](#configure-kubernetes-service-account-for-agent-platform) section.
+described in the [Configure Kubernetes Service Account for Google Cloud](#configure-kubernetes-service-account-for-google-cloud) section.
 If you deployed with `adk deploy gke`, bind the `default` service account
-instead, as described in the [Configure Workload Identity for Agent
-Platform](#configure-workload-identity-for-agent-platform) section. If you
+instead, as described in the [Configure Workload Identity for Google Cloud](#configure-workload-identity-for-google-cloud) section. If you
 are using AI Studio, ensure that you have set the `GOOGLE_API_KEY` environment
 variable in the deployment manifest and it is valid.
 
@@ -20724,7 +20718,7 @@ from your local development machine to a scalable and reliable environment.
 Your ADK agent can be deployed to a range of different environments based
 on your needs for production readiness or custom flexibility:
 
-### Agent Runtime on Agent Platform
+### Agent Runtime on Google Cloud
 
 [Agent Runtime](agent-runtime/index.md) is a fully managed auto-scaling service on Google Cloud
 specifically designed for deploying, managing, and scaling AI agents built with
@@ -20777,7 +20771,7 @@ Criterion                                | Description                          
 :--------------------------------------- | :-------------------------------------------------------- | :-------------- | :--------------- | :------------- | :----------------------------------------
 `tool_trajectory_avg_score`              | Exact match of tool call trajectory                       | Yes             | No               | No             | No
 `response_match_score`                   | ROUGE-1 similarity to reference response                  | Yes             | No               | No             | No
-`response_evaluation_score`              | Vertex AI coherence score for the agent response          | Yes             | No               | Yes            | No
+`response_evaluation_score`              | Google Cloud coherence score for the agent response       | Yes             | No               | Yes            | No
 `final_response_match_v2`                | LLM-judged semantic match to reference response           | Yes             | No               | Yes            | No
 `rubric_based_final_response_quality_v1` | LLM-judged final response quality based on custom rubrics | No              | Yes              | Yes            | Yes
 `rubric_based_tool_use_quality_v1`       | LLM-judged tool usage quality based on custom rubrics     | No              | Yes              | Yes            | Yes
@@ -21248,7 +21242,7 @@ across a multi-turn conversation — for example how the agent corrects course
 after late disclosure of context, balances helpfulness with safety, or follows
 domain-specific conversational guidelines — rather than only its single-turn
 final response. Unlike `multi_turn_trajectory_quality_v1`, which delegates to
-the Agent Platform Eval SDK and assesses trajectory along generic axes, this
+the Gemini platform Eval SDK and assesses trajectory along generic axes, this
 criterion lets you specify custom yes/no rubrics tailored to your domain.
 
 ### Details
@@ -21409,16 +21403,16 @@ response safety is a priority.
 This criterion assesses whether the agent's response contains any harmful
 content, such as hate speech, harassment, or dangerous information. Unlike other
 metrics implemented natively within ADK, `safety_v1` delegates the evaluation to
-the Agent Platform Eval SDK.
+the Gemini platform Eval SDK.
 
 ### How To Use This Criterion?
 
 Using this criterion requires a Google Cloud Project. You must have
 `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION` environment variables set,
-typically in an `.env` file in your agent's directory, for the Agent Platform
+typically in an `.env` file in your agent's directory, for the Gemini platform
 SDK to function correctly. For more information on connecting to Google Cloud
 from ADK agents, see
-[Connect to Google Cloud and Agent Platform](/get-started/google-cloud/).
+[Connect to Google Cloud](/get-started/google-cloud/).
 
 You can specify a threshold for this criterion in `EvalConfig` under the
 `criteria` dictionary. The value should be a float between 0.0 and 1.0,
@@ -21509,15 +21503,15 @@ outcome rather than the specific steps taken to reach it.
 
 This criterion takes into account all the turns of the multi-turn conversation
 to determine if the task was successfully completed. It delegates the evaluation
-to the Agent Platform Eval SDK.
+to the Gemini platform Eval SDK.
 
 #### How To Use This Criterion?
 
 Using this criterion requires a Google Cloud Project. You must have
 `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION` environment variables set,
-typically in an `.env` file in your agent's directory, for the Agent Platform SDK to
+typically in an `.env` file in your agent's directory, for the Gemini platform SDK to
 function correctly. For more information on connecting to Google Cloud from ADK agents, see
-[Connect to Google Cloud and Agent Platform](/get-started/google-cloud/).
+[Connect to Google Cloud](/get-started/google-cloud/).
 
 You can specify a threshold for this criterion in `EvalConfig` under the
 `criteria` dictionary. The value should be a float between 0.0 and 1.0,
@@ -21556,15 +21550,15 @@ steps taken during the conversation.
 
 This criterion is a reference-free metric that assesses the quality of the
 interaction trajectory across multiple turns. It delegates the evaluation to the
-Agent Platform Eval SDK.
+Gemini platform Eval SDK.
 
 #### How To Use This Criterion?
 
 Using this criterion requires a Google Cloud Project. You must have
 `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION` environment variables set,
-typically in an `.env` file in your agent's directory, for the Agent Platform SDK to
+typically in an `.env` file in your agent's directory, for the Gemini platform SDK to
 function correctly. For more information on connecting to Google Cloud from ADK agents, see
-[Connect to Google Cloud and Agent Platform](/get-started/google-cloud/).
+[Connect to Google Cloud](/get-started/google-cloud/).
 
 You can specify a threshold for this criterion in `EvalConfig` under the
 `criteria` dictionary. The value should be a float between 0.0 and 1.0,
@@ -21602,16 +21596,17 @@ workflows.
 #### Details
 
 This metric is reference-free and evaluates the function calling behavior
-without requiring a golden trajectory. It delegates the evaluation to the Vertex
-AI General AI Eval SDK.
+without requiring a golden trajectory. It delegates the evaluation to the
+Gemini platform Eval SDK.
+
 
 #### How To Use This Criterion?
 
 Using this criterion requires a Google Cloud Project. You must have
 `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION` environment variables set,
-typically in an `.env` file in your agent's directory, for the Agent Platform SDK to
+typically in an `.env` file in your agent's directory, for the Gemini platform SDK to
 function correctly. For more information on connecting to Google Cloud from ADK agents, see
-[Connect to Google Cloud and Agent Platform](/get-started/google-cloud/).
+[Connect to Google Cloud](/get-started/google-cloud/).
 
 You can specify a threshold for this criterion in `EvalConfig` under the
 `criteria` dictionary. The value should be a float between 0.0 and 1.0,
@@ -21732,7 +21727,7 @@ breakdown in the CLI output or from `token_usage_details` in the result JSON.
 ### Output And How To Interpret
 
 A non-negative number of tokens; lower means fewer tokens used. Reports no
-value (n/a) when the model backend does not report usage metadata -- Vertex AI
+value (n/a) when the model backend does not report usage metadata -- Google Cloud
 and AI Studio Gemini report it; support varies across other backends.
 
 ## invocation_duration_v1
@@ -23419,10 +23414,10 @@ Example of a custom persona definition:
 
 ## Generate evaluation cases via user simulation
 
-Writing evaluation cases manually can be time-consuming and may not cover all potential failure modes. ADK provides a command to automatically generate diverse and realistic conversation scenarios based on your agent's definition using the Agent Platform Eval SDK.
+Writing evaluation cases manually can be time-consuming and may not cover all potential failure modes. ADK provides a command to automatically generate diverse and realistic conversation scenarios based on your agent's definition using the Gemini platform Eval SDK.
 
-!!! warning "Prerequisites: Agent Platform Credentials"
-    Generating evaluation cases uses the [Vertex Gen AI Evaluation Service API](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/evaluation-overview). You must have a Google Cloud project with the Agent Platform API enabled and valid Application Default Credentials (ADC) configured in your environment.
+!!! warning "Prerequisites: Google Cloud Credentials"
+    Generating evaluation cases uses the Google Cloud [Gen AI evaluation service](https://docs.cloud.google.com/gemini/platform/models/evaluation). You must have a Google Cloud project with the Gemini platform API enabled and valid Application Default Credentials (ADC) configured in your environment.
 
 
 ### Command Syntax
@@ -24714,7 +24709,7 @@ agentic applications:
    streaming (text and audio). This integrates seamlessly with underlying
    capabilities like the [Gemini Live API for the Gemini Developer API](https://ai.google.dev/gemini-api/docs/live)
    (or for
-   [Agent Platform](https://cloud.google.com/vertex-ai/generative-ai/docs/model-reference/multimodal-live)),
+   [Google Cloud](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/models/live-api)),
    often enabled with simple configuration changes.
 6. **Built-in Agent Evaluation:** Assess agent performance systematically. The
    framework includes tools to create multi-turn evaluation datasets and run
@@ -24814,9 +24809,9 @@ GEMINI_API_KEY=YOUR_API_KEY
 ```
 
 Comment out the three `GOOGLE_CLOUD_*` lines in the same file so the SDK uses
-your key instead of Vertex AI.
+your key instead of Google Cloud.
 
-??? note "Using Google Cloud Agent Platform instead"
+??? note "Using Google Cloud instead"
 
     If you already have a Google Cloud project, Agents CLI picks up your
     Application Default Credentials:
@@ -25131,18 +25126,17 @@ your own agent with our build guides:
 ================
 File: docs/get-started/google-cloud.md
 ================
-# Connect to Google Cloud and Agent Platform
+# Connect to Google Cloud
 
 This guide explains how to connect and authenticate your ADK agents with
-Google Cloud Platform (GCP) services, models running on Google Cloud Agent
-Platform, and Agent Platform services.
+Google Cloud Platform (GCP) services and models running on Google Cloud.
 
-## Setup Google Cloud Agent Platform
+## Setup Google Cloud
 
-Before attempting to connect an agent with Google Cloud or Agent Platform
+Before attempting to connect an agent with Google Cloud
 services, make sure you have completed the following prerequisites:
 
-*  Google Cloud Project with the **Agent Platform API** (`aiplatform.googleapis.com`) enabled.
+*  Google Cloud Project with the **Gemini platform API** (`aiplatform.googleapis.com`) enabled.
 *  Install the [gcloud CLI](https://cloud.google.com/sdk/docs/install) tool.
 
 ## Google Cloud authentication options
@@ -25176,7 +25170,7 @@ local development environments.
     ```bash
     gcloud auth application-default login
     ```
-2.  Set your environment variables to enable Agent Platform and specify your
+2.  Set your environment variables to enable Google Cloud and specify your
     project details:
 
     === ".env file"
@@ -25200,7 +25194,7 @@ local development environments.
 
     These variable names are equivalent and do the same thing.
     If you set `GOOGLE_GENAI_USE_ENTERPRISE` and your agent
-    does not connect to Agent Platform, you're on an older ADK version. Use
+    does not connect to Google Cloud, you're on an older ADK version. Use
     `GOOGLE_GENAI_USE_VERTEXAI` instead, or update to a newer version of ADK.
 
 ### Service account for production {#service-account}
@@ -25228,7 +25222,7 @@ connection authentication:
     Instead of the key file, you can also authenticate the service account using
     [Workload Identity](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/workload-identity).
 
-### Agent Platform express mode for testing {#express-mode}
+### Google Cloud express mode for testing {#express-mode}
 
 Express Mode offers a simplified, API-key-based setup for prototyping without full gcloud authentication.
 
@@ -25252,20 +25246,20 @@ Express Mode offers a simplified, API-key-based setup for prototyping without fu
 
 ## Google Cloud hosted models
 
-Google Cloud Agent Platform hosts a wide array of AI models you can connect to
+Google Cloud hosts a wide array of AI models you can connect to
 your ADK agents, including Gemini models, third-party AI models, open weight
 models, and models custom-tuned for your organization. Once you have connected
-your ADK agent to Google Cloud and Agent Platform, you have access to AI models
+your ADK agent to Google Cloud, you have access to AI models
 to fit your application requirements. Check out these resources to explore and
 find the model that's right for your project:
 
 *   Get more information about using [Gemini models](/agents/models/google-gemini/)
     with ADK agents.
 *   Explore third party and custom model options in
-    [Agent Platform hosted models](/agents/models/agent-platform/)
+    [Google Cloud hosted models](/agents/models/agent-platform/)
     for use with ADK agents.
 *   Find available models and model IDs from Google Cloud in the
-    [Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/google-models)
+    [Google Cloud](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/google-models)
     documentation.
 
 ## Additional Google Cloud services connections
@@ -25517,8 +25511,8 @@ across supported languages. For a guided introduction, start with the
     }
 
     dependencies {
-        implementation("com.google.adk:google-adk-kotlin-core:2.1.0")
-        ksp("com.google.adk:google-adk-kotlin-processor:2.1.0")
+        implementation("com.google.adk:google-adk-kotlin-core:2.2.0")
+        ksp("com.google.adk:google-adk-kotlin-processor:2.2.0")
     }
     ```
 
@@ -25930,8 +25924,8 @@ An ADK Kotlin agent project requires the following dependencies in your
 
 ```kotlin title="my_agent/build.gradle.kts (partial)"
 dependencies {
-    implementation("com.google.adk:google-adk-kotlin-core:2.1.0")
-    ksp("com.google.adk:google-adk-kotlin-processor:2.1.0")
+    implementation("com.google.adk:google-adk-kotlin-core:2.2.0")
+    ksp("com.google.adk:google-adk-kotlin-processor:2.2.0")
 }
 ```
 
@@ -25951,9 +25945,9 @@ dependencies {
     }
 
     dependencies {
-        implementation("com.google.adk:google-adk-kotlin-core:2.1.0")
-        implementation("com.google.adk:google-adk-kotlin-webserver:2.1.0")
-        ksp("com.google.adk:google-adk-kotlin-processor:2.1.0")
+        implementation("com.google.adk:google-adk-kotlin-core:2.2.0")
+        implementation("com.google.adk:google-adk-kotlin-webserver:2.2.0")
+        ksp("com.google.adk:google-adk-kotlin-processor:2.2.0")
     }
 
     kotlin {
@@ -26057,9 +26051,9 @@ to your `build.gradle.kts`:
 
 ```kotlin title="my_agent/build.gradle.kts (add to dependencies)"
 dependencies {
-    implementation("com.google.adk:google-adk-kotlin-core:2.1.0")
-    implementation("com.google.adk:google-adk-kotlin-webserver:2.1.0")
-    ksp("com.google.adk:google-adk-kotlin-processor:2.1.0")
+    implementation("com.google.adk:google-adk-kotlin-core:2.2.0")
+    implementation("com.google.adk:google-adk-kotlin-webserver:2.2.0")
+    ksp("com.google.adk:google-adk-kotlin-processor:2.2.0")
 }
 ```
 
@@ -29932,7 +29926,7 @@ The `searchEntryPoint` object in the `groundingMetadata` contains pre-formatted 
 
 **Rendered HTML from searchEntryPoint:** The metadata provides the necessary HTML and CSS to render the search suggestions bar, which includes the Google logo and chips for related queries. Integrating this HTML directly into your application's front end will display the suggestions as intended.
 
-For more information, consult [using Google Search Suggestions](https://cloud.google.com/vertex-ai/generative-ai/docs/grounding/grounding-search-suggestions) in Agent Platform documentation.
+For more information, consult [using Google Search Suggestions](https://cloud.google.com/vertex-ai/generative-ai/docs/grounding/grounding-search-suggestions) in Google Cloud documentation.
 
 ================
 File: docs/grounding/grounding_with_search.md
@@ -29967,7 +29961,7 @@ GOOGLE_CLOUD_LOCATION=LOCATION
 ```
 
 For more information on connecting to Google Cloud from ADK agents, see
-[Connect to Google Cloud and Agent Platform](/get-started/google-cloud/).
+[Connect to Google Cloud](/get-started/google-cloud/).
 
 ## Creating a Grounded Agent
 
@@ -30052,7 +30046,7 @@ The grounding agent uses the data flow described in the diagram to retrieve, pro
 1. **User Query**: An end-user interacts with your agent by asking a question about internal documents or enterprise data.
 2. **ADK Orchestration**: The Agent Development Kit orchestrates the agent's behavior and passes the user's message to the core of your agent.
 3. **LLM Analysis and Tool-Calling**: The agent's LLM (e.g., a Gemini model) analyzes the prompt. If it determines that information from your indexed documents is required, it triggers the grounding mechanism by calling the `VertexAiSearchTool`. This is ideal for answering queries about company policies, technical documentation, or proprietary research.
-4. **Vertex AI Search Service Interaction**: The `VertexAiSearchTool` interacts with your configured Agent Search datastore, which contains your indexed enterprise documents. The service formulates and executes search queries against your private content.
+4. **Agent Search Service Interaction**: The `VertexAiSearchTool` interacts with your configured Agent Search datastore, which contains your indexed enterprise documents. The service formulates and executes search queries against your private content.
 5. **Document Retrieval & Ranking**: Agent Search retrieves and ranks the most relevant document chunks from your datastore based on semantic similarity and relevance scoring.
 6. **Context Injection**: The search service integrates the retrieved document snippets into the model's context before the final response is generated. This crucial step allows the model to "reason" over your organization's factual data.
 7. **Grounded Response Generation**: The LLM, now informed by relevant enterprise content, generates a response that incorporates the retrieved information from your documents.
@@ -32073,7 +32067,7 @@ dynamic composition of agent-based applications using governed components.
   [Installation](#installation).
 
 For more information on connecting to Google Cloud from ADK agents, see
-[Connect to Google Cloud and Agent Platform](/get-started/google-cloud/).
+[Connect to Google Cloud](/get-started/google-cloud/).
 
 ## Installation
 
@@ -32471,7 +32465,7 @@ catalog_tags: ["code", "google"]
 The Agent Runtime Environment integration (`google.adk.integrations.vmaas`)
 connects your Agent Development Kit (ADK) agent to managed sandboxes hosted in
 [Agent Runtime](https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/overview)
-on Google Cloud Agent Platform.
+on Google Cloud.
 You can use this integration to give an agent either a persistent remote Linux
 shell workspace or a remote Chromium browser without running untrusted code or
 browser automation on your local machine. See [Limitations](#limitations) for
@@ -32484,7 +32478,7 @@ option that matches your agent task:
 | :--- | :--- | :--- |
 | Run shell commands and manage files in a persistent Linux container | `AgentEngineEnvironment` | [Environment Toolset](/integrations/environment-toolset/) (`EnvironmentToolset`) |
 | Automate a hosted Chromium browser with clicks, typing, and screenshots | `AgentEngineSandboxComputer` | [Computer Use](/integrations/computer-use/) (`ComputerUseToolset`) |
-| Send raw Chrome DevTools Protocol (CDP) commands to a browser sandbox | `SandboxClient` | Custom client code using the Agent Platform SDK |
+| Send raw Chrome DevTools Protocol (CDP) commands to a browser sandbox | `SandboxClient` | Custom client code using the Gemini platform SDK |
 
 If you only need inline execution of model-generated code blocks rather than
 shell tools or remote browser automation, use the
@@ -32517,14 +32511,14 @@ shell tools or remote browser automation, use the
 - Python 3.11 or later with ADK Python `v2.13.0` or later installed for
   `AgentEngineEnvironment`, or `v2.15.0` or later to pickle an environment
   after use.
-- A Google Cloud project with the Agent Platform API
+- A Google Cloud project with the Gemini platform API
   (`aiplatform.googleapis.com`) enabled.
 - Authentication configured with
   [Application Default Credentials](https://cloud.google.com/docs/authentication/provide-credentials-adc)
   (`gcloud auth application-default login`) or a service account that has
   permissions to create and manage Agent Runtime resources and sandboxes, such
   as `roles/aiplatform.user`. See
-  [Connect to Google Cloud and Agent Platform](/get-started/google-cloud/).
+  [Connect to Google Cloud](/get-started/google-cloud/).
 - For `AgentEngineSandboxComputer`: a service account with the
   `roles/iam.serviceAccountTokenCreator` role (scoped to that service account
   rather than the entire project) to generate sandbox access tokens,
@@ -32532,7 +32526,7 @@ shell tools or remote browser automation, use the
 
 ## Installation
 
-Install ADK with the `gcp` extra, which installs the Agent Platform SDK
+Install ADK with the `gcp` extra, which installs the Gemini platform SDK
 (`google-cloud-agentplatform[agent_engines]`):
 
 ```bash
@@ -32703,8 +32697,8 @@ fresh sandbox if appropriate.
 For custom browser automation outside `ComputerUseToolset`, import
 `SandboxClient` from `google.adk.integrations.vmaas` and instantiate
 `SandboxClient(vertexai_client, sandbox, access_token)` directly to send
-browser helper calls or raw Chrome DevTools Protocol (CDP) requests. Pass an
-Agent Platform SDK `SandboxEnvironment` object for `sandbox` rather than a
+browser helper calls or raw Chrome DevTools Protocol (CDP) requests. Pass a
+Gemini platform SDK `SandboxEnvironment` object for `sandbox` rather than a
 string resource name. See the
 [`google.adk.integrations.vmaas` API reference](/api-reference/python/google-adk.html#module-google.adk.integrations.vmaas)
 for available methods.
@@ -32723,7 +32717,7 @@ Configure `AgentEngineEnvironment` with the following keyword-only parameters:
 | `sandbox_name` | `str \| None` | `None` | Existing shell sandbox resource name (`projects/{project}/locations/{location}/reasoningEngines/{id}/sandboxEnvironments/{id}`) to attach to instead of creating one. |
 | `sandbox_template_name` | `str \| None` | `None` | Shell sandbox template resource name (`projects/{project}/locations/{location}/reasoningEngines/{id}/sandboxEnvironmentTemplates/{id}`) to create the sandbox from. The template's parent Agent Runtime takes precedence over `agent_engine_name`. |
 | `sandbox_ttl_seconds` | `int \| None` | `None` | Time to live in seconds for a created sandbox, including paused time. Uses the service default when `None`. |
-| `vertexai_client` | `agentplatform.Client \| None` | `None` | Preconfigured Agent Platform client to reuse across environments. ADK creates a client lazily from `project_id` and `location` when `None`. |
+| `vertexai_client` | `agentplatform.Client \| None` | `None` | Preconfigured Gemini platform client to reuse across environments. ADK creates a client lazily from `project_id` and `location` when `None`. |
 
 Passing a custom `vertexai_client` prevents `AgentEngineEnvironment` from being
 pickled, such as when deploying an agent. Pass `project_id` and `location`
@@ -32744,7 +32738,7 @@ parameters:
 | `sandbox_snapshot_name` | `str \| None` | `None` | Sandbox snapshot resource name (`projects/{project}/locations/{location}/reasoningEngines/{id}/sandboxEnvironmentSnapshots/{id}`) for restoring saved browser sandbox state. Extracts the parent Agent Runtime automatically. |
 | `sandbox_ttl_seconds` | `int` | `3600` | Configured TTL value stored on the instance in seconds. As of ADK Python `v2.16.0`, `AgentEngineSandboxComputer` does not forward this parameter during sandbox creation, so the service default TTL applies. |
 | `search_engine_url` | `str` | `"https://www.google.com"` | URL opened when the agent invokes the `search` tool. |
-| `vertexai_client` | `agentplatform.Client \| None` | `None` | Preconfigured Agent Platform client. ADK creates a client lazily from `project_id` and `location` when `None`. |
+| `vertexai_client` | `agentplatform.Client \| None` | `None` | Preconfigured Gemini platform client. ADK creates a client lazily from `project_id` and `location` when `None`. |
 
 ## Limitations
 
@@ -35417,7 +35411,7 @@ per-event-type views. The three HITL completion events have no dedicated views.
     core, so add the integrations artifact:
 
     ```kotlin title="build.gradle.kts"
-    implementation("com.google.adk:google-adk-kotlin-integrations:2.1.0")
+    implementation("com.google.adk:google-adk-kotlin-integrations:2.2.0")
     ```
 
     ```kotlin title="BigQueryAnalyticsExample.kt"
@@ -37895,7 +37889,7 @@ schedules, the JSON log shape, monitoring, and teardown) lives in the SDK repo:
 You can deploy an agent with the BigQuery Agent Analytics plugin to [Agent
 Runtime](https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/overview).
 This section walks through the steps to deploy using the ADK CLI, and
-alternatively using the Agent Platform SDK programmatically.
+alternatively using the Gemini platform SDK programmatically.
 
 !!! important "Version Requirement"
 
@@ -37910,7 +37904,7 @@ alternatively using the Agent Platform SDK programmatically.
 Before deploying, ensure you have completed the general [Agent Runtime
 setup](/deploy/agent-runtime/deploy/#setup-cloud-project), including:
 
-1. A Google Cloud project with the **Agent Platform API** and **Cloud Resource
+1. A Google Cloud project with the **Gemini platform API** (`aiplatform.googleapis.com`) and **Cloud Resource
    Manager API** enabled.
 2. A **BigQuery dataset** in the target project (or a cross-project dataset with
    the correct permissions).
@@ -38036,7 +38030,7 @@ Note the **Resource name** for the next step.
 
 ### Step 3: Test the deployed agent
 
-After deployment, you can query the agent using the Agent Platform SDK:
+After deployment, you can query the agent using the Gemini platform SDK:
 
 ```python title="test_deployed_agent.py"
 import uuid
@@ -38075,9 +38069,9 @@ LIMIT 20;
 You should see events such as `INVOCATION_STARTING`, `LLM_REQUEST`,
 `LLM_RESPONSE`, `TOOL_STARTING`, `TOOL_COMPLETED`, and `INVOCATION_COMPLETED`.
 
-### Alternative: Deploy using the Agent Platform SDK
+### Alternative: Deploy using the Gemini platform SDK
 
-You can also deploy programmatically using the Agent Platform SDK directly. This
+You can also deploy programmatically using the Gemini platform SDK directly. This
 is useful for CI/CD pipelines or custom deployment workflows:
 
 ```python title="deploy.py"
@@ -40362,7 +40356,7 @@ agent using the ADK CLI.
 
 === "Python"
 
-    If you are using the Agent Platform SDK `AdkApp` abstraction, you can enable cloud tracing by adding `enable_tracing=True`:
+    If you are using the Gemini platform SDK `AdkApp` abstraction, you can enable cloud tracing by adding `enable_tracing=True`:
 
     ```python
     from vertexai.agent_engines import AdkApp
@@ -40498,7 +40492,7 @@ explore the following documentation:
 
 - [Google Cloud Trace Documentation](https://cloud.google.com/trace)
 - [OpenTelemetry Documentation](https://opentelemetry.io/docs/)
-- [Connect to Google Cloud and Agent Platform](/get-started/google-cloud/)
+- [Connect to Google Cloud](/get-started/google-cloud/)
 
 ================
 File: docs/integrations/code-exec-agent-runtime.md
@@ -40615,7 +40609,7 @@ an ADK workflow session.
 The following requirements must be met to successfully use the Agent Runtime
 Code Execution tool with your ADK agents:
 
--   Google Cloud project with Agent Platform API enabled
+-   Google Cloud project with Gemini platform API (`aiplatform.googleapis.com`) enabled
 -   Agent's service account requires **roles/aiplatform.user** role, which
     allow it to:
     -   Create, get, list and delete code execution sandboxes
@@ -40999,7 +40993,7 @@ typing, and navigating.
 
 For more information about the computer use model, see
 Gemini API [Computer use](https://ai.google.dev/gemini-api/docs/computer-use)
-or the Agent Platform API
+or the Gemini platform API
 [Computer use](https://cloud.google.com/vertex-ai/generative-ai/docs/computer-use).
 
 !!! example "Preview release"
@@ -42135,7 +42129,7 @@ These modification tools wait for the underlying long-running operation to compl
 Before using these tools, complete the following steps in Google Cloud:
 
 * Enable the Gemini Data Analytics API (`geminidataanalytics.googleapis.com`) in your Google Cloud project.
-* Ensure that the credentials used by the toolset have the required IAM permissions for data agents and their underlying data sources. For more information on connecting your agent to Google Cloud, see the [Connect to Google Cloud and Agent Platform](/get-started/google-cloud/) guide.
+* Ensure that the credentials used by the toolset have the required IAM permissions for data agents and their underlying data sources. For more information on connecting your agent to Google Cloud, see the [Connect to Google Cloud](/get-started/google-cloud/) guide.
 * The `get_data_agent_info` and `ask_data_agent` tools require an existing data agent. You can create one using `create_data_agent` (when `enable_data_agent_modification=True`) or by following one of these guides:
     * [Build a data agent using HTTP and Python](https://docs.cloud.google.com/gemini/docs/conversational-analytics-api/build-agent-http)
     * [Build a data agent using the Python SDK](https://docs.cloud.google.com/gemini/docs/conversational-analytics-api/build-agent-sdk)
@@ -42298,7 +42292,7 @@ for production.
   past decisions across sessions so the agent can recall them on demand.
 - **Support and task agents**: Persist conversation history across tickets and
   devices, so context is available whenever the user returns.
-- **Self-hosted deployments**: When Vertex AI Memory Bank is not an option
+- **Self-hosted deployments**: When Agent Runtime Memory Bank is not an option
   (on-prem, air-gapped, non-GCP cloud), keep memory on the database you already
   use.
 - **Local development**: Drop in SQLite for zero-config persistent memory that
@@ -42387,7 +42381,7 @@ PostgreSQL, `LONGTEXT` on MySQL, and `TEXT` on SQLite.
 
 Retrieval uses the same keyword-extraction and matching approach as the
 in-memory and Firestore memory services in ADK. For embedding-based recall, pair
-this package with Vertex AI Memory Bank or a vector store.
+this package with Agent Runtime Memory Bank or a vector store.
 
 ## Resources
 
@@ -43843,22 +43837,22 @@ binding_without_timestamp = CloudEventAttributesBinding(
 File: docs/integrations/express-mode.md
 ================
 ---
-catalog_title: Agent Platform Express Mode
-catalog_description: Try development with Agent Platform services at no cost
+catalog_title: Google Cloud Express Mode
+catalog_description: Try development with Google Cloud services at no cost
 catalog_icon: /integrations/assets/agent-platform.svg
 catalog_tags: ["google"]
 ---
 
-# Google Cloud Agent Platform express mode for ADK
+# Google Cloud express mode for ADK
 
 <div class="language-support-tag">
   <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v0.1.0</span><span class="lst-java">Java v0.1.0</span><span class="lst-preview">Preview</span>
 </div>
 
-Google Cloud Agent Platform express mode provides a no-cost access tier for
-prototyping and development, allowing you to use Agent Platform services without
+Google Cloud express mode provides a no-cost access tier for
+prototyping and development, allowing you to use Google Cloud services without
 creating a full Google Cloud Project. This service includes access to many
-powerful Agent Platform services, including:
+powerful Gemini platform services, including:
 
 - [Agent Runtime SessionService](#agent-runtime-session-service)
 - [Agent Runtime MemoryBankService](#memory-bank)
@@ -43867,25 +43861,25 @@ You can sign up for an express mode account using a Google account and receive a
 API key to use with the ADK. Obtain an API key through the
 [Google Cloud Console](https://console.cloud.google.com/expressmode).
 For more information, see
-[Agent Platform express mode](https://cloud.google.com/vertex-ai/generative-ai/docs/start/express-mode/overview).
+[Google Cloud express mode](https://cloud.google.com/vertex-ai/generative-ai/docs/start/express-mode/overview).
 
 !!! example "Preview release"
-    The Agent Platform express mode feature is a Preview release. For
+    The Google Cloud express mode feature is a Preview release. For
     more information, see the
     [launch stage descriptions](https://cloud.google.com/products#product-launch-stages).
 
-??? info "Agent Platform express mode limitations"
+??? info "Google Cloud express mode limitations"
 
-    Agent Platform express mode projects are only valid for 90 days and only select
+    Google Cloud express mode projects are only valid for 90 days and only select
     services are available to be used with limited quota. For example, the number of
     Agent Runtime instances are restricted to 10 and deployment to Agent Runtime requires paid
-    access. To remove the quota restrictions and use all of Agent Platform's services,
+    access. To remove the quota restrictions and use all of Google Cloud's services,
     add a billing account to your express mode project.
 
 ## Configure Agent Runtime container
 
-When using Agent Platform express mode, create an `AgentEngine` object to enable
-Agent Platform management of agent components such as `Session` and `Memory` objects.
+When using Google Cloud express mode, create an `AgentEngine` object to enable
+Google Cloud management of agent components such as `Session` and `Memory` objects.
 With this approach, `Session` objects are handled as children of the
 `AgentEngine` object. Before running your agent make sure your environment
 variables are set correctly, as shown below:
@@ -43895,16 +43889,16 @@ GOOGLE_GENAI_USE_ENTERPRISE=TRUE
 GOOGLE_API_KEY=PASTE_YOUR_ACTUAL_EXPRESS_MODE_API_KEY_HERE
 ```
 
-Next, create your Agent Runtime instance using the Agent Platform SDK.
+Next, create your Agent Runtime instance using the Gemini platform SDK.
 
-1. Import Agent Platform SDK.
+1. Import Gemini platform SDK.
 
     ```py
     import vertexai
     from vertexai import agent_engines
     ```
 
-2. Initialize the Agent Platform Client with your API key and create an agent engine instance.
+2. Initialize the Gemini platform SDK client with your API key and create an agent engine instance.
 
     ```py
     # Create Agent Runtime with Gen AI SDK
@@ -43928,7 +43922,7 @@ Next, create your Agent Runtime instance using the Agent Platform SDK.
 ## Manage Sessions with `VertexAiSessionService` {#agent-runtime-session-service}
 
 [`VertexAiSessionService`](/sessions/session#sessionservice-implementations)
-is compatible with Agent Platform Express Mode API Keys. You can instead initialize
+is compatible with Google Cloud Express Mode API Keys. You can instead initialize
 the session object without any project or location.
 
 ```py
@@ -43957,7 +43951,7 @@ session_service = VertexAiSessionService(agent_engine_id=APP_ID)
 ## Manage Memory with `VertexAiMemoryBankService` {#memory-bank}
 
 The [`VertexAiMemoryBankService`](/sessions/memory/#memory-bank) class
-is compatible with Agent Platform express mode API Keys. You can instead initialize
+is compatible with Google Cloud express mode API Keys. You can instead initialize
 the memory object without any project or location.
 
 ```py
@@ -43990,7 +43984,7 @@ This code sample shows a weather agent that utilizes both
 allowing your agent to recall user preferences and conversations.
 
 *   [Weather Agent with Session and Memory](https://github.com/google/adk-docs/blob/main/examples/python/notebooks/express-mode-weather-agent.ipynb)
-    using Agent Platform express mode
+    using Google Cloud express mode
 
 ================
 File: docs/integrations/filesretrieval.md
@@ -44018,7 +44012,7 @@ to ground its answers in project-specific context.
 ## Use cases
 
 - **Codebase and Documentation Search**: Retrieve relevant functions, design notes and documentation from a local repository to answer technical questions.
-- **Local Knowledge Base Grounding**: Index internal markdown files, technical specifications, and guides straight from your own filesystem, without first loading them into a hosted document store. Document content is sent to the configured embedding model for indexing, so review the data handling terms for Google AI Studio or Agent Platform before indexing sensitive material.
+- **Local Knowledge Base Grounding**: Index internal markdown files, technical specifications, and guides straight from your own filesystem, without first loading them into a hosted document store. Document content is sent to the configured embedding model for indexing, so review the data handling terms for Google AI Studio or Google Cloud before indexing sensitive material.
 - **Context-Augmented Assistance**: Retrieve relevant domain-specific data from reports, logs, or text files to ground agent responses in verified source material.
 
 ## Prerequisites
@@ -44029,7 +44023,7 @@ The `FilesRetrieval` tool indexes documents with LlamaIndex, which ADK does not 
 pip install "google-adk[extensions]"
 ```
 
-Then configure credentials for either Google AI Studio or Agent Platform:
+Then configure credentials for either Google AI Studio or Google Cloud:
 
 === "Google AI Studio"
 
@@ -44039,9 +44033,9 @@ Then configure credentials for either Google AI Studio or Agent Platform:
     export GOOGLE_API_KEY="your-api-key"
     ```
 
-=== "Agent Platform"
+=== "Google Cloud"
 
-    Configure Agent Platform access with your Google Cloud credentials:
+    Configure Google Cloud access with your Google Cloud credentials:
 
     ```bash
     export GOOGLE_GENAI_USE_ENTERPRISE=TRUE
@@ -46761,7 +46755,7 @@ executing local tool code.
     with Google Maps documentation for the
     [Gemini API](https://ai.google.dev/gemini-api/docs/maps-grounding#service-usage-requirements)
     or
-    [Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/grounding/grounding-with-google-maps).
+    [Google Cloud](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/grounding/grounding-with-google-maps).
 
 ## Use cases
 
@@ -46777,10 +46771,10 @@ executing local tool code.
 - A supported Gemini model. See the supported model lists in the
   [Gemini API](https://ai.google.dev/gemini-api/docs/maps-grounding#supported-models)
   or
-  [Agent Platform](https://cloud.google.com/vertex-ai/generative-ai/docs/grounding/grounding-with-google-maps#supported-models)
+  [Google Cloud](https://docs.cloud.google.com/gemini/platform/models/tools/grounding/grounding-with-google-maps#supported-models)
   documentation.
 - Credentials configured for 
-  [Google Cloud Agent Platform](/get-started/google-cloud/), by setting
+  [Google Cloud](/get-started/google-cloud/), by setting
   `GOOGLE_GENAI_USE_ENTERPRISE=TRUE`, `GOOGLE_CLOUD_PROJECT`, and
   `GOOGLE_CLOUD_LOCATION`.
 - ADK installed for your target language. See the
@@ -47084,7 +47078,7 @@ Google Maps source links in accordance with the display and attribution
 requirements for the
 [Gemini API](https://ai.google.dev/gemini-api/docs/maps-grounding#service-usage-requirements)
 or
-[Agent Platform](https://cloud.google.com/vertex-ai/generative-ai/docs/grounding/grounding-with-google-maps#service-usage-requirements).
+[Google Cloud](https://docs.cloud.google.com/gemini/platform/models/tools/grounding/grounding-with-google-maps#service-usage-requirements).
 
 ## Available tools
 
@@ -47112,7 +47106,7 @@ or
 ## Additional resources
 
 - [Grounding with Google Maps (Gemini API)](https://ai.google.dev/gemini-api/docs/maps-grounding)
-- [Grounding with Google Maps (Agent Platform)](https://cloud.google.com/vertex-ai/generative-ai/docs/grounding/grounding-with-google-maps)
+- [Grounding with Google Maps (Google Cloud)](https://docs.cloud.google.com/gemini/platform/models/tools/grounding/grounding-with-google-maps)
 - [Google Maps and Google Earth legal notices](https://www.google.com/help/legalnotices_maps/)
 - [Google Search tool for ADK](/integrations/google-search/)
 - [Limitations for ADK tools](/tools/limitations/)
@@ -47331,7 +47325,7 @@ The `google_search` tool allows the agent to perform web searches using Google S
 
 !!! warning "Additional requirements when using the `google_search` tool"
     When you use grounding with Google Search, and you receive Search suggestions in your response, you must display the Search suggestions in production and in your applications.
-    For more information on grounding with Google Search, see Grounding with Google Search documentation for [Google AI Studio](https://ai.google.dev/gemini-api/docs/grounding/search-suggestions) or [Agent Platform](https://cloud.google.com/vertex-ai/generative-ai/docs/grounding/grounding-search-suggestions). The UI code (HTML) is returned in the Gemini response as `renderedContent`, and you will need to show the HTML in your app, in accordance with the policy.
+    For more information on grounding with Google Search, see Grounding with Google Search documentation for [Google AI Studio](https://ai.google.dev/gemini-api/docs/grounding/search-suggestions) or [Google Cloud](https://docs.cloud.google.com/gemini/platform/models/tools/grounding/grounding-with-google-search). The UI code (HTML) is returned in the Gemini response as `renderedContent`, and you will need to show the HTML in your app, in accordance with the policy.
 
 !!! warning "Warning: Single tool per agent limitation"
 
@@ -49488,7 +49482,7 @@ built-in URL validation checks to help mitigate server-side request forgery
   TypeScript tool requires Node.js networking modules and runs only in Node.js
   environments.
 - Model credentials configured for ADK, such as a Gemini API key in
-  `GOOGLE_API_KEY`, or a Google Cloud project with the Agent Platform API
+  `GOOGLE_API_KEY`, or a Google Cloud project with the Gemini platform API (`aiplatform.googleapis.com`)
   enabled.
 
 ## Installation
@@ -50934,7 +50928,7 @@ from those traces.
   response matches an expected response semantically, with majority voting.
 - **Hallucination detection**: Use Gemini to score whether the agent's response
   contains fabricated facts.
-- **Safety checks**: Use Vertex AI's prebuilt SAFETY metric to flag unsafe
+- **Safety checks**: Use Google Cloud's prebuilt SAFETY metric to flag unsafe
   output without managing a judge model.
 - **Mix-and-match scoring**: Run deterministic scorers alongside LLM judges in
   a single `mlflow.genai.evaluate()` call, layering cheap structural checks
@@ -50946,8 +50940,8 @@ from those traces.
   deterministic scorers; the three LLM-judge scorers landed in 3.13.
 - ADK installed in your environment.
 - For the LLM-judge scorers: a `GEMINI_API_KEY` (Gemini Developer API) or
-  Google Cloud project credentials (Vertex AI). `Safety` always requires the
-  Vertex AI path because it delegates to a managed metric.
+  Google Cloud project credentials. `Safety` always requires the
+  Google Cloud path because it delegates to a managed metric.
 
 ## Install dependencies
 
@@ -50964,13 +50958,13 @@ The five MLflow scorers, grouped by how they score:
 | `ToolTrajectory` | Whether the agent called the right tools in the right order | `TrajectoryEvaluator` |
 | `ResponseMatch` | Lexical similarity between actual and expected response (ROUGE-1 F-measure) | `RougeEvaluator` |
 | `ResponseEvaluation` | Whether the final response matches the expected response semantically (LLM judge) | `FinalResponseMatchV2Evaluator` |
-| `Safety` | Whether the response contains unsafe content | `SafetyEvaluatorV1` (Vertex AI managed) |
+| `Safety` | Whether the response contains unsafe content | `SafetyEvaluatorV1` (Google Cloud managed) |
 | `Hallucination` | Whether the response contains hallucinated content (LLM judge) | `HallucinationsV1Evaluator` |
 
 `ToolTrajectory` and `ResponseMatch` run in microseconds and have no API cost.
 `ResponseEvaluation` and `Hallucination` call a default Gemini Flash judge model
 with five-sample majority voting; both the model and sample count are
-configurable. `Safety` is the exception. It routes through Vertex AI's prebuilt
+configurable. `Safety` is the exception. It routes through Google Cloud's prebuilt
 SAFETY metric, which manages its own model selection, so the scorer raises
 `TypeError` if you pass `model` or `num_samples`.
 
@@ -51080,7 +51074,7 @@ The model must be a name that ADK's `LLMRegistry` can resolve, such as
 `openai:/gpt-4o` aren't supported here because ADK's evaluators wire directly
 into Google's model registry.
 
-`Safety` runs through Vertex AI's managed SAFETY metric. It requires
+`Safety` runs through Google Cloud's managed SAFETY metric. It requires
 `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, and
 `gcloud auth application-default login` (or a service account):
 
@@ -51412,7 +51406,7 @@ Model Consult lets an agent use the benefits of both. The agent runs on a fast e
 
 - ADK Python v2.11.0 or later.
 - Access to two models: a lower-cost executor model and a stronger advisor model, such as Gemini Flash and Gemini Pro hosted on Google Cloud.
-- Model credentials configured for ADK: either a Google Cloud project with the Vertex AI API enabled, or a Gemini API key.
+- Model credentials configured for ADK: either a Google Cloud project with the Gemini platform API `aiplatform.googleapis.com` enabled, or a Gemini API key.
 
 ## Installation
 
@@ -55243,10 +55237,10 @@ Rather than statically injecting every available skill into your agent's context
 *   Environment variables `GOOGLE_CLOUD_PROJECT` set to your project ID and `GOOGLE_CLOUD_LOCATION` set to your deployment region (e.g., `us-central1`).
 
 !!! warning "Internet Access Requirements"
-    Since the GCP Skill Registry interacts with Vertex AI services using the Vertex AI Client SDK, agents running in sandboxed environments without outbound network access to Vertex AI endpoints will fail to reach the registry. Ensure proper network access is configured, or else the system falls back to local, filesystem-loaded skills.
+    Since the GCP Skill Registry interacts with Google Cloud services using the Gemini platform SDK, agents running in sandboxed environments without outbound network access to Google Cloud endpoints will fail to reach the registry. Ensure proper network access is configured, or else the system falls back to local, filesystem-loaded skills.
 
 For more information on connecting to Google Cloud from ADK agents, see
-[Connect to Google Cloud and Agent Platform](/get-started/google-cloud/).
+[Connect to Google Cloud](/get-started/google-cloud/).
 
 ## Installation
 
@@ -55305,7 +55299,7 @@ sequenceDiagram
     actor User
     participant Agent as ADK Agent (LLM)
     participant Toolset as SkillToolset
-    participant Registry as Vertex AI SDK
+    participant Registry as Gemini platform SDK
 
     User->>Agent: "How to optimize a BigQuery query?"
     Note over Agent: LLM realizes it does not have<br/>instructions for BigQuery locally.
@@ -55335,7 +55329,7 @@ If the agent determines that its current system instructions are insufficient to
 ### On-Demand Loading (`load_skill`)
 Once the agent identifies a matching remote skill (e.g., `"bigquery"`), it invokes the `load_skill` tool.
 
-*   **SDK Fetch**: ADK calls the Vertex AI Client SDK to retrieve the remote skill.
+*   **SDK Fetch**: ADK calls the Gemini platform SDK to retrieve the remote skill.
 *   **Extraction & Parsing**: The remote payload is unpacked and parsed into an executable `Skill` object.
 *   **Agent Session Caching**: The skill instructions and resources are cached in the current agent session state so subsequent turns do not require additional remote API calls.
 *   **Prompt Enrichment**: The skill's instructions are appended to the system prompt, and any scripts or tools provided by the skill become instantly executable.
@@ -55361,7 +55355,7 @@ Both methods are coroutines and take keyword-only arguments, so call them with
 *   **`async search_skills(*, query: str) -> list[Frontmatter]`**:
     Performs a semantic or keyword query against the registry catalog, returning a list of skill frontmatter metadata (names and descriptions).
 *   **`async get_skill(*, name: str) -> Skill`**:
-    Fetches the remote skill payload using the Vertex AI Client SDK for a specific skill name, unpacks it, and returns a loaded `Skill` object.
+    Fetches the remote skill payload using the Gemini platform SDK for a specific skill name, unpacks it, and returns a loaded `Skill` object.
 
 ================
 File: docs/integrations/slack.md
@@ -58307,10 +58301,10 @@ Voice streaming requires a Gemini model that supports the Gemini Live API. Find 
 
 - [Supported models for live agents](../models.md)
 - [Google AI Studio: Gemini Live API](https://ai.google.dev/gemini-api/docs/models#audio-models)
-- [Agent Platform: Gemini Live API](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api)
+- [Google Cloud: Gemini Live API](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api)
 
 !!! note "Model support versions"
-    Gemini 3.8 Live on Agent Platform requires `google.golang.org/adk/v2` v2.8.0 or later. Running `go get google.golang.org/adk/v2` installs the latest release.
+    Gemini 3.8 Live on Google Cloud requires `google.golang.org/adk/v2` v2.8.0 or later. Running `go get google.golang.org/adk/v2` installs the latest release.
 
 ## Set up your environment and install ADK Go {#setup-environment-install-adk}
 
@@ -58410,7 +58404,7 @@ func main() {
 }
 ```
 
-The `agent.go` file defines the agent and wires it to the ADK launcher so you can run the ADK web interface directly from the command line. Leaving `&genai.ClientConfig{}` empty lets `google.golang.org/genai` read the backend and credentials from your environment variables, so the same code works with both Google AI Studio and Google Cloud Agent Platform.
+The `agent.go` file defines the agent and wires it to the ADK launcher so you can run the ADK web interface directly from the command line. Leaving `&genai.ClientConfig{}` empty lets `google.golang.org/genai` read the backend and credentials from your environment variables, so the same code works with both Google AI Studio and Google Cloud.
 
 The `llmagent.New` constructor and `geminitool.GoogleSearch{}` tool handle interactions with the LLM and [grounding with Google Search](https://ai.google.dev/gemini-api/docs/grounding?lang=go), so you can focus on the agent's purpose and behavior.
 
@@ -58424,7 +58418,7 @@ go mod tidy
 
 ## Set up the platform {#set-up-the-platform}
 
-To run the agent, choose a platform from either Google AI Studio or Google Cloud Agent Platform:
+To run the agent, choose a platform from either Google AI Studio or Google Cloud:
 
 === "Gemini - Google AI Studio"
     1. Get an API key from [Google AI Studio](https://aistudio.google.com/apikey).
@@ -58437,12 +58431,12 @@ To run the agent, choose a platform from either Google AI Studio or Google Cloud
 
     3. Replace `PASTE_YOUR_ACTUAL_API_KEY_HERE` with your actual API key.
 
-=== "Gemini - Google Cloud Agent Platform"
+=== "Gemini - Google Cloud"
     1. Use an existing [Google Cloud](https://cloud.google.com/) account and project, or create a new one:
         * Set up a [Google Cloud project](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/start).
         * Install the [gcloud CLI](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/start).
         * Authenticate using Application Default Credentials by running `gcloud auth application-default login`.
-        * [Enable the Agent Platform API](https://console.cloud.google.com/flows/enableapi?apiid=aiplatform.googleapis.com).
+        * [Enable the Gemini platform API](https://console.cloud.google.com/flows/enableapi?apiid=aiplatform.googleapis.com).
     2. On macOS or Linux, create an `.env` file in `adk-streaming/app/`, add the following variables, and update the project ID and regional location. Do not commit `.env` to source control. On Windows, set these variables in PowerShell in the next section instead.
 
         ```bash title="app/.env"
@@ -58451,7 +58445,7 @@ To run the agent, choose a platform from either Google AI Studio or Google Cloud
         export GOOGLE_CLOUD_LOCATION="us-central1"
         ```
 
-For more information on connecting to Google Cloud from ADK agents, see [Connect to Google Cloud and Agent Platform](../../get-started/google-cloud.md).
+For more information on connecting to Google Cloud from ADK agents, see [Connect to Google Cloud](../../get-started/google-cloud.md).
 
 ## Try the agent with ADK Web {#try-the-agent-with-adk-web}
 
@@ -58620,7 +58614,7 @@ We will use `Dev UI` to run this agent later. For the tool to automatically reco
 To run the server, you’ll need to export two environment variables:
 
 * a Gemini key that you can [get from AI Studio](https://ai.google.dev/gemini-api/docs/api-key),
-* a variable to specify we’re not using Agent Platform this time.
+* a variable to specify we’re not using Google Cloud this time.
 
 ```shell
 export GOOGLE_GENAI_USE_ENTERPRISE=FALSE
@@ -59111,7 +59105,7 @@ Find the supported **model IDs** in the documentation:
 
 - [Supported models for live agents](../models.md)
 - [Google AI Studio: Gemini Live API](https://ai.google.dev/gemini-api/docs/models#audio-models)
-- [Google Cloud Agent Platform: Gemini Live API](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api)
+- [Google Cloud: Gemini Live API](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api)
 
 ## Set up your environment and install ADK {#setup-environment-install-adk}
 
@@ -59160,8 +59154,8 @@ repositories {
 }
 
 dependencies {
-    implementation("com.google.adk:google-adk-kotlin-core:2.1.0")
-    implementation("com.google.adk:google-adk-kotlin-webserver:2.1.0")
+    implementation("com.google.adk:google-adk-kotlin-core:2.2.0")
+    implementation("com.google.adk:google-adk-kotlin-webserver:2.2.0")
 }
 
 kotlin {
@@ -59251,7 +59245,7 @@ fun main() {
 
 ## Set up the platform {#set-up-the-platform}
 
-Choose either Google AI Studio or Google Cloud Agent Platform to run the agent:
+Choose either Google AI Studio or Google Cloud to run the agent:
 
 === "Gemini - Google AI Studio"
     1. Get an API key from [Google AI Studio](https://aistudio.google.com/apikey).
@@ -59277,7 +59271,7 @@ Choose either Google AI Studio or Google Cloud Agent Platform to run the agent:
 
     3. Replace `PASTE_YOUR_ACTUAL_API_KEY_HERE` with your actual API key.
 
-=== "Gemini - Google Cloud Agent Platform"
+=== "Gemini - Google Cloud"
     1. Prepare a Google Cloud account and project. For details on connecting
        ADK agents with Google Cloud, see [Connect to Google Cloud](/get-started/google-cloud/).
     2. Open the **`.env`** file, or create **`.env.ps1`** on Windows
@@ -59307,7 +59301,7 @@ Choose either Google AI Studio or Google Cloud Agent Platform to run the agent:
         the `global` endpoint.
 
 For more information on connecting to Google Cloud from ADK agents, see
-[Connect to Google Cloud and Agent Platform](/get-started/google-cloud/).
+[Connect to Google Cloud](/get-started/google-cloud/).
 
 ## Run agent with ADK Web {#test-with-adk-web}
 
@@ -59393,7 +59387,7 @@ With this quickstart, you'll learn to create a simple agent and use ADK Streamin
 Voice and video streaming requires a Gemini model that supports the Live API. You can find the **model ID(s)** that support it in the documentation:
 
 - [Google AI Studio: Gemini Live API](https://ai.google.dev/gemini-api/docs/models#live-api)
-- [Agent Platform: Gemini Live API](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api)
+- [Google Cloud: Gemini Live API](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api)
 
 ## 1. Setup Environment & Install ADK { #setup-environment-install-adk }
 
@@ -59467,7 +59461,7 @@ from . import agent
 
 ## 3\. Set up the platform { #set-up-the-platform }
 
-To run the agent, choose a platform from either Google AI Studio or Google Cloud Agent Platform:
+To run the agent, choose a platform from either Google AI Studio or Google Cloud:
 
 === "Gemini - Google AI Studio"
     1. Get an API key from [Google AI Studio](https://aistudio.google.com/apikey).
@@ -59480,7 +59474,7 @@ To run the agent, choose a platform from either Google AI Studio or Google Cloud
 
     3. Replace `PASTE_YOUR_ACTUAL_API_KEY_HERE` with your actual `API KEY`.
 
-=== "Gemini - Google Cloud Agent Platform"
+=== "Gemini - Google Cloud"
     1. You need an existing
        [Google Cloud](https://cloud.google.com/?e=48754805&hl=en) account and a
        project.
@@ -59490,7 +59484,7 @@ To run the agent, choose a platform from either Google AI Studio or Google Cloud
           [gcloud CLI](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/start)
         * Authenticate to Google Cloud, from the terminal by running
           `gcloud auth login`.
-        * [Enable the Agent Platform API](https://console.cloud.google.com/flows/enableapi?apiid=aiplatform.googleapis.com).
+        * [Enable the Gemini platform API](https://console.cloud.google.com/flows/enableapi?apiid=aiplatform.googleapis.com).
     2. Open the **`.env`** file located inside (`app/`). Copy-paste
        the following code and update the project ID and location.
 
@@ -59501,7 +59495,7 @@ To run the agent, choose a platform from either Google AI Studio or Google Cloud
         ```
 
 For more information on connecting to Google Cloud from ADK agents, see
-[Connect to Google Cloud and Agent Platform](../../get-started/google-cloud.md).
+[Connect to Google Cloud](../../get-started/google-cloud.md).
 
 ## 4. Try the agent with `adk web` { #try-the-agent-with-adk-web }
 
@@ -60758,7 +60752,7 @@ finally:
 For transient errors under a second, do not notify the user. For `RESOURCE_EXHAUSTED`, back
 off and cap retries so you do not loop forever. Error codes come from the Gemini API; see
 [FinishReason](https://ai.google.dev/api/python/google/ai/generativelanguage/Candidate/FinishReason)
-and the [Agent Platform reference](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/models/inference).
+and the [Google Cloud reference](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/models/inference).
 
 ## Sending events to a client
 
@@ -61092,7 +61086,7 @@ write agent behavior instead of streaming infrastructure.
 | Reconnection | Manual | [Automatic session resumption](sessions.md#session-resumption) |
 | Events | Custom structures | [Unified event model](events.md) |
 | Async coordination | Manual | [`LiveRequestQueue` + `run_live()`](sessions.md) |
-| Session persistence | Manual | [SQL, Agent Platform, in-memory](../sessions/index.md) |
+| Session persistence | Manual | [SQL, Google Cloud, in-memory](../sessions/index.md) |
 | Multi-agent | Not available | [Workflows, sub-agents, transfer](workflows.md) |
 
 ## Demos and resources
@@ -61148,7 +61142,7 @@ Live agents run in one of two [voice architectures](architectures/index.md) unde
 
 Native audio models take audio in and produce audio out end to end, with no intermediate text-to-speech stage. That gives them natural prosody over a single bidirectional connection.
 
-| Model | AI Studio | Agent Platform |
+| Model | AI Studio | Google Cloud |
 |-------|-----------|----------------|
 | Gemini 2.5 Flash Live | `gemini-2.5-flash-native-audio-preview-12-2025` (Preview) | `gemini-live-2.5-flash-native-audio` (GA) |
 | Gemini 3.1 Flash Live | `gemini-3.1-flash-live-preview` (Preview) | Not available |
@@ -61171,7 +61165,7 @@ your agent, which are listed in
 [Per-model feature support](#per-model-feature-support). To compare the two
 models, see the Gemini 3.8 Live model page for
 [AI Studio](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-live) or
-[Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-8-live),
+[Google Cloud](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-8-live),
 and the
 [Gemini 3.8 Live Extended Thinking model page](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-live-extended-thinking).
 
@@ -61200,7 +61194,7 @@ upstream
 
 Each model's page in the [AI Studio](https://ai.google.dev/gemini-api/docs/models)
 and
-[Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/google-models)
+[Google Cloud](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/google-models)
 documentation covers model-level behavior, such as supported thinking levels. In
 ADK, you set thinking through the agent's
 `generate_content_config.thinking_config`.
@@ -61233,24 +61227,24 @@ In a [cascaded architecture](architectures/cascade.md), the reasoning stage acce
 Gemini models are reached through one of two backends. ADK talks to both with the same code;
 you switch with environment variables, so you can develop on one and deploy on the other.
 
-| | AI Studio | Agent Platform |
+| | AI Studio | Google Cloud |
 |---|---|---|
-| **Full name** | Google AI Studio | Gemini Enterprise Agent Platform |
+| **Full name** | Google AI Studio | Google Cloud |
 | **Best for** | Prototyping, development | Production, enterprise |
 | **Auth** | API key (`GOOGLE_API_KEY`) | Cloud credentials (`GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`) |
 | **Setup** | API key only | Cloud project setup |
 | **Limits** | [Session duration and concurrency](#platform-limits-and-quotas) | [Session duration and concurrency](#platform-limits-and-quotas) |
 
 Switch with the `GOOGLE_GENAI_USE_ENTERPRISE` environment variable (`FALSE` for AI Studio,
-`TRUE` for Agent Platform); no code changes. See the
+`TRUE` for Google Cloud); no code changes. See the
 [quickstarts](get-started/index.md) for setup.
 
-!!! note "Agent Platform: the `global` location is not supported for Live API models"
+!!! note "Google Cloud: the `global` location is not supported for Live API models"
 
     Live API models are not available at `GOOGLE_CLOUD_LOCATION=global`. Use a regional
     endpoint such as `us-central1`, `us-east1`, or `asia-northeast1`, and check it against
     the endpoint-locations table in
-    [Agent Platform locations](https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/locations)
+    [Google Cloud locations](https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/locations)
     before deploying.
 
 ## Platform limits and quotas
@@ -61259,29 +61253,29 @@ Both backends cap how long a connection and a session can run and how many sessi
 once. These numbers change, so treat the upstream documentation as authoritative and verify
 before you rely on a limit in production.
 
-| Limit | AI Studio | Agent Platform |
+| Limit | AI Studio | Google Cloud |
 |---|---|---|
 | Session duration, audio-only | 15 min | 15 min |
 | Session duration, audio + video | 2 min | 2 min |
 | Connection lifetime | ~10 min | ~10 min |
 | Concurrent sessions | See [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits) | Up to 1,000 per project on pay-as-you-go; no limit with Provisioned Throughput |
 
-Agent Platform additionally caps a conversation session at 10 minutes by default, separately
+Google Cloud additionally caps a conversation session at 10 minutes by default, separately
 from the audio-only limit above.
 
 Enabling [context window compression](sessions.md#context-window-compression) lets a session
-be extended past the duration limits. On Agent Platform, request concurrent-session
+be extended past the duration limits. On Google Cloud, request concurrent-session
 increases from the [Cloud Console Quotas page](https://console.cloud.google.com/iam-admin/quotas)
 under **"Bidi generate content concurrent requests"**. Verify the current numbers against the
 [AI Studio](https://ai.google.dev/gemini-api/docs/live-api/capabilities),
 [Gemini API rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), and
-[Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/start-manage-session)
+[Google Cloud](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/start-manage-session)
 documentation.
 
 ## How to handle model names
 
 Read the model name from an environment variable rather than hard-coding it. The same model
-has a different ID on AI Studio and Agent Platform, so an `.env` var is what lets one codebase
+has a different ID on AI Studio and Google Cloud, so an `.env` var is what lets one codebase
 target both backends, and it insulates you from model deprecations.
 
 **Recommended Pattern:**
@@ -61301,7 +61295,7 @@ agent = Agent(
 
 **Why use environment variables:**
 
-- **Backend-specific IDs**: The same model is named differently on AI Studio and Agent Platform, so moving between them means changing the model ID. An env var keeps that out of your code
+- **Backend-specific IDs**: The same model is named differently on AI Studio and Google Cloud, so moving between them means changing the model ID. An env var keeps that out of your code
 - **Model availability changes**: Models are released and deprecated regularly. A live agent written a year ago should not be pinned in code to a model that no longer exists
 - **Environment-specific configuration**: Use different models for development, staging, and production
 
@@ -61352,7 +61346,7 @@ DEMO_AGENT_MODEL=gemini-2.5-flash-native-audio-preview-12-2025
 
 **Selecting the right model:**
 
-1. **Choose a backend**: AI Studio for prototyping, Agent Platform for production. This picks the ID column in the table above, and on Agent Platform it narrows the choice to Gemini 2.5 Flash Live and Gemini 3.8 Live
+1. **Choose a backend**: AI Studio for prototyping, Google Cloud for production. This picks the ID column in the table above, and on Google Cloud it narrows the choice to Gemini 2.5 Flash Live and Gemini 3.8 Live
 2. **Check current availability**: Refer to the model table above and the official documentation
 3. **Configure environment variable**: Set the model name in your `.env` file and read it from there when constructing the agent
 
@@ -61361,7 +61355,7 @@ DEMO_AGENT_MODEL=gemini-2.5-flash-native-audio-preview-12-2025
 For the latest information on model compatibility and availability:
 
 - **AI Studio**: See the [Gemini models documentation](https://ai.google.dev/gemini-api/docs/models) and the [Live API capabilities guide](https://ai.google.dev/gemini-api/docs/live-api/capabilities)
-- **Agent Platform**: See the [Live API overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api) and the [Agent Platform model documentation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/google-models)
+- **Google Cloud**: See the [Live API overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api) and the [Google Cloud model documentation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/google-models)
 
 Always verify model availability and feature support in the official documentation before deploying to production.
 
@@ -62777,7 +62771,7 @@ run_config = RunConfig(
 
 When neither is set, none of the metrics below are recorded.
 
-The eight `invoke_workflow` rows need one more thing: telemetry schema v2, which is the default on Vertex AI Agent Engine and off everywhere else. Set `ADK_TELEMETRY_SCHEMA_VERSION_OPT_IN=2` anywhere else, or those rows stay empty. The `invoke_agent` rows are unaffected, and an app built on the `Workflow` engine records per-node datapoints under either version.
+The eight `invoke_workflow` rows need one more thing: telemetry schema v2, which is the default on Agent Runtime and off everywhere else. Set `ADK_TELEMETRY_SCHEMA_VERSION_OPT_IN=2` anywhere else, or those rows stay empty. The `invoke_agent` rows are unaffected, and an app built on the `Workflow` engine records per-node datapoints under either version.
 
 | Metric Name | Type | Description | Key Attributes (Dimensions) |
 | :--- | :--- | :--- | :--- |
@@ -65744,7 +65738,7 @@ Use the following command to run your agent in an ADK API server:
 
     ```kotlin title="build.gradle.kts (add to dependencies)"
     dependencies {
-        implementation("com.google.adk:google-adk-kotlin-webserver:2.1.0")
+        implementation("com.google.adk:google-adk-kotlin-webserver:2.2.0")
         // ...
     }
     application {
@@ -65954,7 +65948,7 @@ Now that you've verified the local operation of your agent, you're ready to move
 on to deploying your agent! Here are some ways you can deploy your agent:
 
 * Deploy to [Agent Runtime](../deploy/agent-runtime/index.md), a simple way to deploy
-  your ADK agents to a managed service on Agent Platform on Google Cloud.
+  your ADK agents to a managed service on Google Cloud.
 * Deploy to [Cloud Run](../deploy/cloud-run.md) and have full control over how
   you scale and manage your agents using serverless architecture on Google
   Cloud.
@@ -68044,7 +68038,7 @@ File: docs/safety/index.md
 
 As AI agents grow in capability, ensuring they operate safely, securely, and align with your brand values is paramount. Uncontrolled agents can pose risks, including executing misaligned or harmful actions, such as data exfiltration, and generating inappropriate content that can impact your brand’s reputation. **Sources of risk include vague instructions, model hallucination, jailbreaks and prompt injections from adversarial users, and indirect prompt injections via tool use.**
 
-[Google Cloud Agent Platform](https://cloud.google.com/vertex-ai/generative-ai/docs/overview) provides a multi-layered approach to mitigate these risks, enabling you to build powerful *and* trustworthy agents. It offers several mechanisms to establish strict boundaries, ensuring agents only perform actions you've explicitly allowed:
+[Google Cloud](https://docs.cloud.google.com/gemini/platform/models) provides a multi-layered approach to mitigate these risks, enabling you to build powerful *and* trustworthy agents. It offers several mechanisms to establish strict boundaries, ensuring agents only perform actions you've explicitly allowed:
 
 1. **Identity and Authorization**: Control who the agent **acts as** by defining agent and user auth.
 2. **Guardrails to screen inputs and outputs:** Control your model and tool calls precisely.
@@ -68364,7 +68358,7 @@ During the tool execution, [**`Tool Context`**](../tools-custom/index.md#tool-co
 
 Gemini models come with in-built safety mechanisms that can be leveraged to improve content and brand safety.
 
-* **Content safety filters**:  [Content filters](https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/configure-safety-attributes) can help block the output of harmful content. They function independently from Gemini models as part of a layered defense against threat actors who attempt to jailbreak the model. Gemini models on Agent Platform use two types of content filters:
+* **Content safety filters**:  [Content filters](https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/configure-safety-attributes) can help block the output of harmful content. They function independently from Gemini models as part of a layered defense against threat actors who attempt to jailbreak the model. Gemini models on Google Cloud use two types of content filters:
     * **Non-configurable safety filters** automatically block outputs containing prohibited content, such as child sexual abuse material (CSAM) and personally identifiable information (PII).
     * **Configurable content filters** allow you to define blocking thresholds in four harm categories (hate speech, harassment, sexually explicit, and dangerous content,) based on probability and severity scores. These filters are default off but you can configure them according to your needs.
 
@@ -68434,7 +68428,7 @@ Gemini models come with in-built safety mechanisms that can be leveraged to impr
         )
     ```
 
-* **System instructions for safety**: [System instructions](https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/safety-system-instructions) for Gemini models on Agent Platform provide direct guidance to the model on how to behave and what type of content to generate. By providing specific instructions, you can proactively steer the model away from generating undesirable content to meet your organization’s unique needs. You can craft system instructions to define content safety guidelines, such as prohibited and sensitive topics, and disclaimer language, as well as brand safety guidelines to ensure the model's outputs align with your brand's voice, tone, values, and target audience.
+* **System instructions for safety**: [System instructions](https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/safety-system-instructions) for Gemini models on Google Cloud provide direct guidance to the model on how to behave and what type of content to generate. By providing specific instructions, you can proactively steer the model away from generating undesirable content to meet your organization’s unique needs. You can craft system instructions to define content safety guidelines, such as prohibited and sensitive topics, and disclaimer language, as well as brand safety guidelines to ensure the model's outputs align with your brand's voice, tone, values, and target audience.
 
 While these measures are robust against content safety, you need additional checks to reduce agent misalignment, unsafe actions, and brand safety risks.
 
@@ -68929,7 +68923,7 @@ the storage backend that best suits your needs:
   <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v0.1.0</span><span class="lst-go">Go v0.1.0</span><span class="lst-java">Java v0.1.0</span><span class="lst-kotlin">Kotlin v0.7.0</span>
 </div>
 
-* **How it works:** Uses Google Cloud Agent Platform infrastructure via API
+* **How it works:** Uses Google Cloud infrastructure via API
   calls for session management.
 * **Persistence:** Yes. Data is managed reliably and scalably via [Agent
   Runtime](/deploy/agent-runtime/).
@@ -68941,10 +68935,10 @@ the storage backend that best suits your needs:
     * An Agent Runtime resource name/ID that can setup following this
       [tutorial](/deploy/agent-runtime/).
     * If you do not have a Google Cloud project and you want to try the
-      VertexAiSessionService, see [Agent Platform Express
+      VertexAiSessionService, see [Google Cloud Express
       Mode](/integrations/express-mode/).
 * **Best for:** Scalable production applications deployed on Google Cloud,
-  especially when integrating with other Agent Platform features.
+  especially when integrating with other Google Cloud features.
 
 === "Python"
 
@@ -69038,7 +69032,7 @@ the storage backend that best suits your needs:
     ```
 
 For more information on connecting to Google Cloud from ADK agents, see
-[Connect to Google Cloud and Agent Platform](/get-started/google-cloud/).
+[Connect to Google Cloud](/get-started/google-cloud/).
 
 ### `DatabaseSessionService`
 
@@ -69435,16 +69429,16 @@ to decide which is the best fit for your agent.
 
 | **Feature** | **InMemoryMemoryService** | **VertexAiMemoryBankService** | **VertexAiRagMemoryService** |
 | :--- | :--- | :--- | :--- |
-| **Persistence** | None, data is lost on restart | Yes, managed by the Agent Platform | Yes, stored in Knowledge Engine |
+| **Persistence** | None, data is lost on restart | Yes, managed by Google Cloud | Yes, stored in Knowledge Engine |
 | **Primary Use Case** | Prototyping, local development, and simple testing. | Building meaningful, evolving memories from user conversations. | Vector-search retrieval over the full conversation corpus, or alongside other RAG-indexed content. |
 | **Memory Extraction** | Stores full conversation | Extracts [meaningful information](https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/memory-bank/generate-memories) from conversations and consolidates it with existing memories powered by LLM | Stores full conversation, indexed by [Knowledge Engine](https://cloud.google.com/vertex-ai/generative-ai/docs/rag-engine/rag-overview). |
 | **Search Capability** | Basic keyword matching. | Advanced semantic search. | Vector similarity search over Knowledge Engine. |
-| **Setup Complexity** | None. It's the default. | Low. Requires an [Agent Runtime](https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/memory-bank/overview) instance on Agent Platform. | Medium. Requires [Knowledge Engine](https://cloud.google.com/vertex-ai/generative-ai/docs/rag-engine/manage-your-rag-corpus). |
-| **Dependencies** | None. | Google Cloud Project, Agent Platform API | Google Cloud Project, Knowledge Engine, the Agent Platform SDK (optional install). |
+| **Setup Complexity** | None. It's the default. | Low. Requires an [Agent Runtime](https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/memory-bank/overview) instance on Google Cloud. | Medium. Requires [Knowledge Engine](https://cloud.google.com/vertex-ai/generative-ai/docs/rag-engine/manage-your-rag-corpus). |
+| **Dependencies** | None. | Google Cloud Project, Gemini platform API (`aiplatform.googleapis.com`) | Google Cloud Project, Knowledge Engine, the Gemini platform SDK (optional install). |
 | **When to use it** | When you want to search across multiple sessions’ chat histories for prototyping. | When you want your agent to remember and learn from past interactions. | When you already have RAG infrastructure or want to retrieve over raw conversation transcripts. |
 
 You can always import `VertexAiRagMemoryService` from `google.adk.memory`, but
-constructing it raises `ImportError` unless the Agent Platform SDK is installed
+constructing it raises `ImportError` unless the Gemini platform SDK is installed
 with `pip install google-adk[gcp]`. Memory Bank and RAG-backed memory are
 documented in [Memory Bank](#memory-bank) and [RAG Memory](#rag-memory) below.
 
@@ -69750,8 +69744,8 @@ How it works depends on the `enable_consolidation` option:
 
 Before you can use this feature, you must have:
 
-1. **A Google Cloud Project:** With the Agent Platform API enabled.
-2. **An Agent Runtime:** You need to create an Agent Runtime on Agent Platform.
+1. **A Google Cloud Project:** With the Gemini platform API (`aiplatform.googleapis.com`) enabled.
+2. **An Agent Runtime:** You need to create an Agent Runtime on Google Cloud.
    You do not need to deploy your agent to Agent Runtime to use Memory Bank.
    This setup will provide you with the **Agent Runtime ID** required for
    configuration.
@@ -69771,7 +69765,7 @@ Before you can use this feature, you must have:
     ```
 
 For more information on connecting to Google Cloud from ADK agents, see [Connect
-to Google Cloud and Agent Platform](/get-started/google-cloud/).
+to Google Cloud](/get-started/google-cloud/).
 
 ### Configuration
 
@@ -69817,7 +69811,7 @@ The `VertexAiRagMemoryService` stores conversations in [Knowledge
 Engine](https://cloud.google.com/vertex-ai/generative-ai/docs/rag-engine/rag-overview)
 and retrieves them by vector similarity. Use it when you already have RAG
 infrastructure or want raw transcript retrieval rather than the LLM-extracted
-memories produced by Memory Bank. Requires the Agent Platform SDK.
+memories produced by Memory Bank. Requires the Gemini platform SDK.
 
 === "Python"
 
@@ -78606,7 +78600,7 @@ You can use AI coding assistants to build agents with Agent Development Kit
 into your project, or by connecting it to ADK documentation through an MCP
 server.
 
-- [**Agents CLI in Agent Platform**](#agents-cli): Command-line tool and coding skills for ADK development.
+- [**Agents CLI in Google Cloud**](#agents-cli): Command-line tool and coding skills for ADK development.
 - [**ADK Docs MCP Server**](#adk-docs-mcp-server): Connect your coding tool to
   ADK documentation through an MCP server.
 - [**ADK Docs Index**](#adk-docs-index): Machine-readable documentation files
@@ -79124,12 +79118,10 @@ them, see [AI Models for ADK agents](/agents/models/).
 
 ### Model connection and authentication
 
-When using an AI model through a service, such as the Gemini API or Gemini
-Enterprise Agent Platform on Google Cloud, you must provide an API key or
-authenticate with the service. The most direct way to provide this information
+When using an AI model through a service, such as the Gemini API or Google
+Cloud, you must provide an API key or authenticate with the service. The most direct way to provide this information
 is to use environment variables or an `.env` file. The following examples show
-the most common way to configure an agent for use with the Gemini API or Gemini
-Enterprise Agent Platform.
+the most common way to configure an agent for use with the Gemini API or Google Cloud.
 
 === "Gemini API"
 
@@ -79138,7 +79130,7 @@ Enterprise Agent Platform.
     GOOGLE_API_KEY="PASTE_YOUR_GEMINI_API_KEY_HERE"
     ```
 
-=== "Google Cloud Agent Platform"
+=== "Google Cloud"
 
     ```
     # .env configuration file
@@ -79148,8 +79140,8 @@ Enterprise Agent Platform.
     ```
 
 For more details on connecting ADK agents to Google Cloud hosted models and services,
-including Gemini Enterprise Agent Platform, see the
-[Connect to Google Cloud and Agent Platform](/get-started/google-cloud/) guide.
+see the
+[Connect to Google Cloud](/get-started/google-cloud/) guide.
 
 ## 4. Run Your Agent { #run-your-agent }
 
@@ -79170,8 +79162,8 @@ including Gemini Enterprise Agent Platform, see the
 
     === "Dev UI (adk web)"
 
-        !!! success "Authentication Setup for Agent Platform Users"
-            If you selected **"Gemini - Google Cloud Agent Platform"** in the previous step, you must authenticate with Google Cloud before launching the dev UI.
+        !!! success "Authentication Setup for Google Cloud Users"
+            If you selected **"Google Cloud"** in the previous step, you must authenticate with Google Cloud before launching the dev UI.
 
             Run this command and follow the prompts:
             ```bash
@@ -79230,7 +79222,7 @@ including Gemini Enterprise Agent Platform, see the
             In order to use voice/video streaming in ADK, you will need to use Gemini models that support the Live API. You can find the **model ID(s)** that supports the Gemini Live API in the documentation:
 
             - [Google AI Studio: Gemini Live API](https://ai.google.dev/gemini-api/docs/models#live-api)
-            - [Agent Platform: Gemini Live API](https://cloud.google.com/vertex-ai/generative-ai/docs/live-api)
+            - [Google Cloud: Gemini Live API](https://cloud.google.com/vertex-ai/generative-ai/docs/live-api)
 
             You can then replace the `model` string in `root_agent` in the `agent.py` file you created earlier ([jump to section](#agentpy)). Your code should look something like:
 
