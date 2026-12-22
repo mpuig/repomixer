@@ -11679,6 +11679,17 @@ This is the topology used by the core demo app, the CLI example, and the Twilio 
 
 Use this path when your server owns the audio pipeline, tool execution, approval flow, and history handling.
 
+### Complete tool calls in a custom model
+
+If your custom model uses `OpenAIRealtimeWebSocketModel` to send tool outputs, set both IDs when you emit a [`RealtimeModelToolCallEvent`][agents.realtime.model_events.RealtimeModelToolCallEvent].
+
+-   Set `id` to the `item_id` of the `in_progress` tool call you previously emitted in a `RealtimeModelItemUpdatedEvent`. `RealtimeSession` uses this item ID to replace the pending item with the completed item and its output. You can see the result in the `history_updated` event.
+-   Set `call_id` to the function call ID. The WebSocket model sends this value as `call_id` in the `function_call_output` item.
+
+If your gateway uses one ID for both purposes, set both fields to that value. Omitting `id` can leave the original item `in_progress` even after the model sends the output. This applies to both automatic and manually approved calls.
+
+A custom `RealtimeModel` that manages its own history updates can omit `id` if it tracks the pending item separately. To update the session history, emit the completed item with the same `item_id`.
+
 ### Low-level WebSocket tuning
 
 Pass `transport_config` to `OpenAIRealtimeWebSocketModel` when you need to tune the underlying server-side WebSocket connection:
@@ -28287,6 +28298,30 @@ Fully working hosted tool samples—including streaming, approvals, and connecto
 
 When you want to manage the network connection yourself, use [`MCPServerStreamableHttp`][agents.mcp.server.MCPServerStreamableHttp]. Streamable HTTP servers are ideal when you control the transport or want to run the server inside your own infrastructure while keeping latency low.
 
+To try Streamable HTTP without starting a local server, connect to a remote server you trust. The following example sends no MCP token, so check that the server accepts anonymous requests. The script prints tool names without calling a tool or a model.
+
+```python
+import asyncio
+
+from agents.mcp import MCPServerStreamableHttp
+
+
+async def main() -> None:
+    async with MCPServerStreamableHttp(
+        name="DeepWiki",
+        params={"url": "https://mcp.deepwiki.com/mcp", "timeout": 15},
+        client_session_timeout_seconds=15,
+    ) as server:
+        print([tool.name for tool in await server.list_tools()])
+
+
+asyncio.run(main())
+```
+
+You can call `await server.list_tools()` without an OpenAI API key. The [full DeepWiki example](https://github.com/openai/openai-agents-python/tree/main/examples/mcp/streamable_http_remote_example) runs an agent and requires `OPENAI_API_KEY`.
+
+To run an agent with a local server that requires a bearer token, set both `OPENAI_API_KEY` and `MCP_SERVER_TOKEN`. Pass the MCP token in the `Authorization` header.
+
 ```python
 import asyncio
 import os
@@ -31451,6 +31486,19 @@ Persistent decisions for local `ShellTool` and `ApplyPatchTool` can carry across
 
 Keep `needs_approval=False` when your application intentionally authorizes automatic execution, for example through an executor that enforces your sandbox policy. Hosted shell environments do not support the SDK's local `needs_approval` or `on_approval` settings.
 
+### Preview file edits with `apply_diff`
+
+If your `ApplyPatchEditor` uses [`apply_diff`][agents.apply_diff.apply_diff], compare the returned text with the original file before saving the changes. `apply_diff` uses `@@` headers to search for text. When the same header matches several lines in the file, a patch can succeed and still change the wrong function.
+
+Include enough consecutive lines in one patch hunk to match only once in the original file. For example, if several functions contain `return 5`, include the intended function's declaration and any intervening lines as unchanged text below `@@`. Prefix each unchanged line with one space and copy the original text exactly, including indentation.
+
+```diff
+@@
+ def read_timeout():
+-    return 5
++    return 10
+```
+
 ### ComputerTool and the Responses computer tool
 
 `ComputerTool` is still a local harness: you provide a [`Computer`][agents.computer.Computer] or [`AsyncComputer`][agents.computer.AsyncComputer] implementation, and the SDK maps that harness onto the OpenAI Responses API computer surface.
@@ -32584,6 +32632,8 @@ result = await Runner.run(agent, "What's the weather in Tokyo?")
 for i, request in enumerate(result.context_wrapper.usage.request_usage_entries):
     print(f"Request {i + 1}: {request.input_tokens} in, {request.output_tokens} out")
 ```
+
+When the runner successfully retries a model request, `usage.requests` includes the earlier failed attempts. For each failed attempt without reported usage, `usage.request_usage_entries` shows zero tokens. The actual token count for that attempt is unknown.
 
 When the SDK aggregates one [`Usage`][agents.usage.Usage] object into another, it copies the per-request entries and their nested input/output token details. Later mutation of the source usage object cannot change the aggregate's `request_usage_entries`, and mutation of the aggregate cannot change the source entries.
 
