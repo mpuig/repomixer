@@ -42744,6 +42744,668 @@ workflow:
 - [DBOS Discord](https://discord.gg/eMUHrvbu67) - Questions and community discussion
 
 ================
+File: docs/integrations/discovery-engine-grounding.md
+================
+---
+catalog_title: Discovery Engine Grounding
+catalog_description: Verify model answers against factual evidence and attach citations
+catalog_icon: /integrations/assets/agent-platform.svg
+catalog_tags: ["google", "search"]
+---
+
+# Discovery Engine grounding plugin for ADK
+
+<div class="language-support-tag">
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.16.0</span><span class="lst-preview">Experimental</span>
+</div>
+
+The Discovery Engine grounding integration for Agent Development Kit (ADK)
+verifies final model responses against reference facts you supply and attaches
+structured citations to each response using the Google Cloud
+[Discovery Engine CheckGrounding API](https://docs.cloud.google.com/generative-ai-app-builder/docs/check-grounding).
+Unlike [Agent Search](/integrations/agent-search/), which retrieves documents
+from an indexed datastore during generation, this integration verifies a
+completed response against caller-supplied evidence. The integration ships with
+two components:
+
+- **`GroundingPlugin`**: A `BasePlugin` subclass, introduced in ADK Python
+  v2.16.0, that manages facts across global, session, and turn scopes, checks
+  final text responses in `after_model_callback`, and attaches citations to
+  `llm_response.grounding_metadata`.
+- **`CheckGroundingClient`**: An async client, introduced in ADK Python
+  v2.15.0, that calls the Discovery Engine CheckGrounding API and maps the
+  response onto ADK `GroundingMetadata`.
+
+!!! example "Experimental"
+    The Discovery Engine grounding feature is an experimental release. It may
+    have limitations and is not recommended for production use.
+
+## Use cases
+
+- **Fact verification in RAG workflows**: Check model responses generated from
+  retrieved documents against the underlying passages to detect unsupported or
+  partially supported claims.
+- **Structured citation attribution**: Attach ADK `GroundingMetadata` chunks and
+  per-claim supports with source titles, URIs, and custom metadata so your
+  application can display verifiable citations.
+- **Inference-time policy enforcement**: Inspect `support_score` and claim
+  counts in an `on_result` hook to log metrics, flag weak answers, or replace
+  unsupported responses before returning them to users.
+
+## Prerequisites
+
+- Python 3.11 or later.
+- ADK Python v2.16.0 or later for `GroundingPlugin`, or v2.15.0 or later for
+  `CheckGroundingClient` alone.
+- A [Google Cloud project](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects)
+  with the Discovery Engine API (`discoveryengine.googleapis.com`) enabled.
+- IAM permission `discoveryengine.groundingConfigs.check` on the target project,
+  included in the predefined
+  [Discovery Engine Viewer](https://docs.cloud.google.com/iam/docs/roles-permissions/discoveryengine)
+  (`roles/discoveryengine.viewer`) role.
+- Credentials configured through
+  [Application Default Credentials](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc)
+  (`gcloud auth application-default login`), or a pre-configured
+  `GroundedGenerationServiceAsyncClient`.
+- Environment variable `GOOGLE_CLOUD_PROJECT` set to your Google Cloud project
+  ID, unless you pass `project_id` to `CheckGroundingClient`.
+
+## Installation
+
+Install ADK with the `gcp` extra, which supplies the required
+`google-cloud-discoveryengine` client library:
+
+```bash
+pip install 'google-adk[gcp]'
+```
+
+## Use with agent
+
+Create a `GroundingPlugin`, register facts from your tools as they retrieve
+evidence, and attach the plugin to an `App`:
+
+```python
+from google.adk.agents import Agent
+from google.adk.apps import App
+from google.adk.integrations.discovery_engine import Fact
+from google.adk.integrations.discovery_engine import GroundingPlugin
+from google.adk.tools.tool_context import ToolContext
+
+grounding_plugin = GroundingPlugin()
+
+
+def lookup_policy(topic: str, tool_context: ToolContext) -> str:
+    """Look up a company policy and register it as grounding evidence."""
+    text = (
+        "Standard shipping takes 3 to 5 business days. "
+        "Express shipping delivers within 1 to 2 business days."
+    )
+    grounding_plugin.register_fact(
+        Fact(
+            text=text,
+            title="Shipping Policy",
+            link="https://example.com/policies/shipping",
+            attributes={"topic": topic},
+        ),
+        context=tool_context,
+    )
+    return text
+
+
+root_agent = Agent(
+    model="gemini-flash-latest",
+    name="grounded_policy_agent",
+    instruction=(
+        "Answer shipping policy questions using the lookup_policy tool. "
+        "Base your answer strictly on the returned policy text."
+    ),
+    tools=[lookup_policy],
+)
+
+app = App(
+    name="grounded_policy_app",
+    root_agent=root_agent,
+    plugins=[grounding_plugin],
+)
+```
+
+For every final text response, `GroundingPlugin` verifies the response against
+all facts in scope and attaches citations to `llm_response.grounding_metadata`.
+The plugin skips streamed partial chunks, tool-call responses, and empty or
+thought-only responses, and it excludes model thought parts from the checked
+text. The `GroundingPlugin` class preserves any existing grounding metadata
+attached by the model and appends the check's citations after it.
+
+By default, `GroundingPlugin` constructs a `CheckGroundingClient` using
+`GOOGLE_CLOUD_PROJECT` and Application Default Credentials. Pass a configured
+`CheckGroundingClient` through `client=` to customize the project, location,
+grounding config, or citation threshold.
+
+### Manage fact scopes
+
+You can provide facts at three scopes depending on how long they apply:
+
+| Source | Checked against | Stored in |
+| :--- | :--- | :--- |
+| `facts=` in `GroundingPlugin(...)` | Every response across all sessions and users (shared knowledge only) | Plugin memory |
+| `FactScope.SESSION` (default for `register_fact`) | Responses in one session | Session state, one entry per fact |
+| `FactScope.TURN` | Responses in one invocation | Temporary (`temp:`) session state, one entry per fact |
+
+Each check prioritizes turn facts first, then session facts, then constructor
+facts, deduplicating identical chunks and stopping at `limits.max_facts`. The
+`GroundingPlugin` class automatically splits any `Fact` longer than
+`limits.max_fact_chars` into chunks and raises `ValueError` if a single `Fact`
+exceeds `limits.max_facts` chunks. When a scope exceeds `limits.max_facts`
+chunks, the plugin evicts the oldest facts in that scope. If you omit `id`, the
+plugin deduplicates identical facts by `text`, `title`, `link`, and
+`attributes`.
+
+Use `FactScope.TURN` for time-sensitive data such as live inventory:
+
+```python
+from google.adk.integrations.discovery_engine import Fact
+from google.adk.integrations.discovery_engine import FactScope
+from google.adk.tools.tool_context import ToolContext
+
+
+def check_inventory(sku: str, tool_context: ToolContext) -> str:
+    """Check current stock and ground only the current turn against it."""
+    text = f"SKU {sku} has 2 units in stock."
+        # Reuses grounding_plugin from the example above.
+    grounding_plugin.register_fact(
+        Fact(text=text, title="Inventory"),
+        scope=FactScope.TURN,
+        context=tool_context,
+    )
+    return text
+```
+
+Use `delete_fact(fact_id, context=...)` to remove a fact from both session and
+turn scopes, or `clear_facts(scope, context=...)` to clear an entire scope. You
+cannot delete facts passed to the `GroundingPlugin` constructor.
+
+### Enforce policies with `on_result`
+
+Pass an `on_result` hook to inspect every `GroundingResult`, including skipped
+and failed checks, and optionally replace the model response. Return `None` to
+keep the response with its attached citations, or return a replacement
+`LlmResponse`:
+
+```python
+from google.adk.agents.callback_context import CallbackContext
+from google.adk.integrations.discovery_engine import (
+    CheckGroundingClient,
+    GroundingPlugin,
+    GroundingResult,
+)
+from google.adk.models.llm_response import LlmResponse
+from google.genai import types
+
+
+def enforce_grounding(
+    *,
+    callback_context: CallbackContext,
+    llm_response: LlmResponse,
+    grounding_result: GroundingResult,
+) -> LlmResponse | None:
+    # Fails open on skipped or failed checks; also check grounding_result.status
+    # (for example, GroundingStatus.API_ERROR or REJECTED_TOO_LONG) to fail closed.
+    score = grounding_result.support_score
+    if grounding_result.num_claims and score is not None and score < 0.5:
+        return LlmResponse(
+            content=types.Content(
+                role="model",
+                parts=[types.Part(text="I could not verify that answer.")],
+            )
+        )
+    return None
+
+
+grounding_plugin = GroundingPlugin(
+    client=CheckGroundingClient(
+        project_id="my-gcp-project",
+        location="global",
+        citation_threshold=0.6,
+    ),
+    on_result=enforce_grounding,
+)
+```
+
+Returning a replacement `LlmResponse` skips subsequent plugins and agent
+`after_model_callback` hooks.
+
+### Standalone verification and custom backends
+
+You can call `CheckGroundingClient.check_grounding_async` directly outside an
+agent, such as in an evaluation pipeline. Call `await client.close()` on
+the same event loop during shutdown to release the auto-created gRPC transport:
+
+```python
+import asyncio
+from google.adk.integrations.discovery_engine import (
+    CheckGroundingClient,
+    FactChunk,
+    GroundingStatus,
+)
+
+
+async def main() -> None:
+    client = CheckGroundingClient(
+        project_id="my-gcp-project",
+        location="global",
+        citation_threshold=0.6,
+    )
+    try:
+        result = await client.check_grounding_async(
+            answer_candidate="Water boils at 100 degrees Celsius at sea level.",
+            facts=[
+                FactChunk(
+                    text="At standard atmospheric pressure, water boils at 100 degrees Celsius.",
+                    title="Physics Reference",
+                    link="https://example.com/physics/boiling-point",
+                    attributes={"section": "thermodynamics"},
+                )
+            ],
+        )
+        if result.status is GroundingStatus.OK:
+            print(f"Support score: {result.support_score}")
+            print(f"Claims checked: {result.num_claims}")
+            if result.metadata and result.metadata.grounding_chunks:
+                for chunk in result.metadata.grounding_chunks:
+                    ctx = chunk.retrieved_context
+                    if ctx:
+                        print(f"Cited: {ctx.title} ({ctx.uri})")
+        else:
+            print(f"Grounding status: {result.status} ({result.error})")
+    finally:
+        await client.close()
+
+
+asyncio.run(main())
+```
+
+To plug in an alternative verification backend with `GroundingPlugin`, pass any
+object implementing the `GroundingClient` protocol (`limits` property,
+`async check_grounding_async(*, answer_candidate, facts) -> GroundingResult`,
+and `async close()`). The `GroundingPlugin` class leaves a client you pass via
+`client=` open when the runner closes so you can share it across runners; close
+it yourself during application shutdown.
+
+## Available classes and types
+
+The `google.adk.integrations.discovery_engine` module exports the following
+public symbols. For complete method, protocol, and field signatures, see the
+[Python API reference](/api-reference/python/google-adk.html#google-adk-integrations-discovery-engine-module).
+
+| Symbol | Since | Description |
+| :--- | :--- | :--- |
+| `GroundingPlugin` | v2.16.0 | `BasePlugin` subclass with `register_fact`, `delete_fact`, `clear_facts`, and `close` methods that verifies final responses in `after_model_callback`. |
+| `CheckGroundingClient` | v2.15.0 | Async client (`check_grounding_async`, `close`, `client`, `limits`) that calls the Discovery Engine CheckGrounding API and returns ADK `GroundingMetadata`. |
+| `GroundingClient` | v2.16.0 | Protocol defining the backend interface (`limits`, `check_grounding_async`, `close`) accepted by `GroundingPlugin`. |
+| `OnResult` | v2.16.0 | Protocol for the `on_result` hook called after every grounding check. |
+| `Fact` | v2.16.0 | Evidence model registered with `GroundingPlugin`, supporting arbitrary text length and optional `id`, `title`, `link`, and `attributes`. |
+| `FactChunk` | v2.15.0 | Single evidence chunk sent to a `GroundingClient` (`text`, optional `title`, `link`, and `attributes`). |
+| `FactScope` | v2.16.0 | Enum (`SESSION`, `TURN`) controlling the lifetime of registered facts. |
+| `GroundingLimits` | v2.15.0 | Frozen capacity-limit model (`max_facts` and, in v2.16.0+, `max_fact_chars`). |
+| `GroundingResult` | v2.15.0 | Check outcome containing `status`, `num_facts_evaluated`, `metadata`, `support_score`, `num_claims`, and `error`. |
+| `GroundingStatus` | v2.15.0 | Outcome enum: `OK`, `SKIPPED_NO_FACTS`, `SKIPPED_EMPTY`, `REJECTED_TOO_LONG`, and `API_ERROR`. |
+
+## Configuration
+
+### `GroundingPlugin` options
+
+All constructor arguments on `GroundingPlugin` are keyword-only:
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `client` | `GroundingClient \| None` | `None` | Grounding backend used for checks. When `None`, constructs a `CheckGroundingClient()` using `GOOGLE_CLOUD_PROJECT`. |
+| `facts` | `Sequence[Fact]` | `()` | Shared facts checked against every response across all sessions and users. Pass only knowledge shared by all users; use `register_fact` for user- or session-specific data. Raises `ValueError` if total chunks exceed `limits.max_facts`. |
+| `on_result` | `OnResult \| None` | `None` | Optional sync or async hook called after every grounding check with `callback_context`, `llm_response`, and `grounding_result`. |
+| `agent_names` | `Set[str] \| None` | `None` | Optional set of agent names whose responses are checked. Setting this option to `None` checks every agent, including sub-agents and `AgentTool` agents. |
+| `name` | `str` | `"grounding_plugin"` | Name of the plugin instance. |
+
+### `CheckGroundingClient` options
+
+All constructor arguments on `CheckGroundingClient` are keyword-only:
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `project_id` | `str \| None` | `None` | Google Cloud project ID. Defaults to the `GOOGLE_CLOUD_PROJECT` environment variable when `None`; raises `ValueError` if neither is set. |
+| `location` | `str` | `"global"` | Discovery Engine location for the grounding config (`"global"`, `"us"`, or `"eu"`). Non-global multi-regions target `{location}-discoveryengine.googleapis.com`, with mTLS support when configured. |
+| `grounding_config` | `str` | `"default_grounding_config"` | Name of the grounding config resource under `projects/{project_id}/locations/{location}/groundingConfigs/`. |
+| `citation_threshold` | `float` | `0.6` | Minimum confidence score from `0.0` to `1.0` required for a fact to be cited. Raises `ValueError` outside `[0.0, 1.0]`. |
+| `enable_claim_level_score` | `bool` | `True` | Requests per-claim support scores. Claim scores populate `GroundingSupport.confidence_scores`, falling back to `support_score` when omitted. |
+| `limits` | `GroundingLimits \| None` | `None` | Capacity limits. Defaults to `GroundingLimits()` (`max_facts=200`, `max_fact_chars=10000`) when `None`. The `CheckGroundingClient` class sends only the first `limits.max_facts` chunks per check. |
+| `client` | `GroundedGenerationServiceAsyncClient \| None` | `None` | Optional pre-constructed async client, for example with custom credentials. When omitted, ADK creates one per event loop on first use with Application Default Credentials. |
+
+### Metadata mapping and error handling
+
+- **Fact metadata**: When sending a `FactChunk`, `CheckGroundingClient` sets
+  default `"title"` and `"source"` attributes from `title` and `link` without
+  overwriting keys already present in `attributes`. Cited chunks map back into
+  `GroundingChunk.retrieved_context`. The `CheckGroundingClient` class converts
+  claims requiring a check that cite at least one chunk into `GroundingSupport`
+  entries, omits unsupported claims from `grounding_supports`, and still counts
+  them in `GroundingResult.num_claims`. When routed through `GroundingPlugin`,
+  the plugin additionally rebases each support segment onto per-part byte
+  offsets.
+- **Error handling**: The `GroundingPlugin` class catches exceptions raised by
+  the client and reports `GroundingStatus.API_ERROR` to `on_result`, while
+  preserving `GroundingStatus.REJECTED_TOO_LONG` returned by
+  `CheckGroundingClient`, so verification never fails an agent turn. Return a
+  replacement `LlmResponse` in `on_result` if you need to fail closed.
+  Standalone `CheckGroundingClient` returns API errors in `GroundingResult`
+  (`API_ERROR` or `REJECTED_TOO_LONG`) and propagates `GoogleAuthError` and
+  non-API exceptions.
+
+## Limitations
+
+- **Experimental warning and feature flag**: First use emits a one-time
+  `UserWarning`, which you can filter using Python's `warnings` module, and
+  construction raises `RuntimeError` if the `CHECK_GROUNDING` experimental
+  feature flag is disabled.
+- **API input limits**: The Discovery Engine CheckGrounding API supports up to
+  200 fact chunks per request, up to 10,000 characters per chunk, and up to
+  4,096 tokens per answer candidate. Answers exceeding the token limit return
+  `GroundingStatus.REJECTED_TOO_LONG`.
+- **Structured output**: Responses constrained by `output_schema` are structured
+  data rather than prose and are not suited for claim-level grounding. For
+  models that use ADK's `set_model_response` tool fallback alongside other
+  tools, `GroundingPlugin` skips the `set_model_response` function call. For
+  models with native structured output and tool support, such as Gemini models
+  on Google Cloud, ADK emits JSON text directly, so `GroundingPlugin` checks
+  that JSON text unless you exclude the agent with `agent_names`.
+- **Sub-agents and `AgentTool`**: By default, `AgentTool` propagates parent
+  plugins to the wrapped agent, so each sub-agent response runs its own
+  grounding check. Pass `agent_names={"your_agent"}` to restrict checks to
+  specific agents. Turn facts (`FactScope.TURN`) registered inside an
+  `AgentTool` apply only to that wrapped agent because `temp:` state does not
+  propagate back to the caller; use `FactScope.SESSION` when the parent agent
+  also needs those facts.
+- **Tools with `propagate_grounding_metadata=True`**: When an agent uses a tool
+  that sets `propagate_grounding_metadata=True`, such as
+  `GoogleSearchAgentTool`, ADK replaces `llm_response.grounding_metadata` with
+  that tool's metadata after `GroundingPlugin` runs. Read the grounding check's
+  citations inside `on_result` in that configuration.
+- **UTF-8 byte offsets**: The `start_index` and `end_index` values in
+  `GroundingSupport.segment` are UTF-8 byte offsets from the Discovery Engine
+  API, not Python character indices. Convert offsets when slicing strings with
+  multi-byte characters.
+
+## Additional resources
+
+- [Check grounding API documentation](https://docs.cloud.google.com/generative-ai-app-builder/docs/check-grounding)
+- [CheckGrounding REST API reference](https://docs.cloud.google.com/generative-ai-app-builder/docs/reference/rest/v1/projects.locations.groundingConfigs/check)
+- [Discovery Engine IAM roles and permissions](https://docs.cloud.google.com/iam/docs/roles-permissions/discoveryengine)
+- [GroundingPlugin unit guide (ADK Python)](https://github.com/google/adk-python/blob/v2.16.0/docs/guides/integrations/discovery_engine/grounding_plugin/index.md)
+- [Plugins in ADK](/plugins/)
+- [Callbacks in ADK](/callbacks/)
+- [Grounding in ADK](/grounding/)
+- [Connect to Google Cloud and Agent Platform](/get-started/google-cloud/)
+
+================
+File: docs/integrations/discovery-engine-search.md
+================
+---
+catalog_title: Discovery Engine Search
+catalog_description: Query enterprise data stores and engines with chunk or document results
+catalog_icon: /integrations/assets/agent-platform.svg
+catalog_tags: ["search", "google"]
+---
+
+# Discovery Engine Search tool for ADK
+
+<div class="language-support-tag">
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v1.16.0</span><span class="lst-preview">Preview</span>
+</div>
+
+The `DiscoveryEngineSearchTool` class connects your Agent Development Kit (ADK)
+agent to the Google Cloud Discovery Engine Search API (v1beta) so the agent can
+query enterprise data stores and search engines. Unlike server-side grounding
+with [`VertexAiSearchTool`](/integrations/agent-search/),
+`DiscoveryEngineSearchTool` runs as a standard ADK `FunctionTool`: you can
+combine it with other tools in the same agent, it works with any model that
+supports function calling, and it supports both unstructured chunk retrieval
+and structured document retrieval.
+
+!!! example "Preview"
+
+    The Discovery Engine Search tool is a preview release. It may have
+    limitations and is not recommended for production use.
+
+## Use cases
+
+- **Multi-tool enterprise search**: Combine enterprise search with function
+  tools, Model Context Protocol (MCP) tools, or other multi-tool-compatible
+  tools in a single agent without triggering the single-tool-per-agent
+  grounding limit on Gemini models before 3.0.
+- **Structured and unstructured data stores**: Search both unstructured
+  document collections for chunk excerpts and structured data stores for
+  document fields, using automatic mode detection or explicit
+  `SearchResultMode` selection.
+- **Multiple data stores in one agent**: Register multiple
+  `DiscoveryEngineSearchTool` instances with custom `name` and `description`
+  values so the model can choose which knowledge base to search.
+
+## Prerequisites
+
+- Python 3.11 or later with ADK Python installed (`v1.16.0` or later for basic
+  usage; `v2.14.0` or later for all documented options, including
+  `SearchResultMode` and `location` from `v1.28.0`, `name` and `description`
+  from `v2.13.0`, dictionary `data_store_specs`, and the ADK 2.x
+  `google-adk[gcp]` extra).
+- A Google Cloud project with the Discovery Engine API enabled and an existing
+  data store or search engine. See
+  [Get started with custom search](https://cloud.google.com/generative-ai-app-builder/docs/try-enterprise-search)
+  to create a data store and locate its resource ID.
+- [Application Default Credentials (ADC)](https://cloud.google.com/docs/authentication/application-default-credentials)
+  configured in your environment with permissions to call the Discovery Engine
+  Search API, for example by running `gcloud auth application-default login`
+  locally or attaching a service account in Google Cloud.
+- Model credentials configured for your agent, such as a Gemini API key or
+  Google Cloud credentials.
+
+## Installation
+
+Install ADK with the `gcp` extra, which includes the
+`google-cloud-discoveryengine` client library required by
+`DiscoveryEngineSearchTool`:
+
+```bash
+pip install "google-adk[gcp]"
+```
+
+## Use with agent
+
+Instantiate `DiscoveryEngineSearchTool` with either a `data_store_id` or a
+`search_engine_id` and pass it in your agent's `tools` list.
+
+```python
+from google.adk.agents import Agent
+from google.adk.tools import DiscoveryEngineSearchTool
+
+DATA_STORE_ID = (
+    "projects/YOUR_PROJECT_ID/locations/global/"
+    "collections/default_collection/dataStores/YOUR_DATA_STORE_ID"
+)
+
+search_tool = DiscoveryEngineSearchTool(
+    data_store_id=DATA_STORE_ID,
+    max_results=5,
+)
+
+root_agent = Agent(
+    model="gemini-flash-latest",
+    name="discovery_engine_search_agent",
+    instruction=(
+        "Answer user questions using the discovery_engine_search tool to "
+        "retrieve information from the internal knowledge base. Cite the "
+        "title and URL of the returned results when available."
+    ),
+    tools=[search_tool],
+)
+```
+
+### Choose a search result mode
+
+Use `search_result_mode` with `SearchResultMode` to control how Discovery
+Engine returns results:
+
+- **Auto-detect (`search_result_mode=None`, default)**: On the first search
+  call, the tool tries `SearchResultMode.CHUNKS`. If the API rejects chunk mode
+  because the data store or engine contains structured data, the tool
+  automatically retries with `SearchResultMode.DOCUMENTS` and caches the
+  detected mode for subsequent queries on that tool instance.
+- **`SearchResultMode.CHUNKS`**: Returns document chunks with `title`, `url`,
+  and `content` containing the chunk text. Works with unstructured data stores
+  that have chunking enabled.
+- **`SearchResultMode.DOCUMENTS`**: Returns document results with `title`,
+  `url`, and `content`. For structured data stores, `content` contains the
+  JSON-serialized remaining `struct_data` fields. For unstructured data stores,
+  `content` contains extracted snippets, or extractive answers when the API
+  returns no snippets. Required for structured data stores.
+
+Setting `search_result_mode` explicitly avoids the initial probe round-trip on
+structured data stores:
+
+```python
+from google.adk.agents import Agent
+from google.adk.tools import DiscoveryEngineSearchTool, SearchResultMode
+
+DATA_STORE_ID = (
+    "projects/YOUR_PROJECT_ID/locations/global/"
+    "collections/default_collection/dataStores/YOUR_STRUCTURED_DATA_STORE_ID"
+)
+
+structured_search_tool = DiscoveryEngineSearchTool(
+    data_store_id=DATA_STORE_ID,
+    search_result_mode=SearchResultMode.DOCUMENTS,
+    filter='category: ANY("engineering")',
+    max_results=10,
+)
+
+root_agent = Agent(
+    model="gemini-flash-latest",
+    name="structured_search_agent",
+    instruction=(
+        "Search the engineering catalog with discovery_engine_search and "
+        "answer user questions using the returned documents."
+    ),
+    tools=[structured_search_tool],
+)
+```
+
+### Search an engine with data store specs and custom tool names
+
+When searching a Discovery Engine search engine (`search_engine_id`), you can
+scope the query to specific data stores and per-store filters using
+`data_store_specs`. You can also set custom `name` and `description` values so
+an agent can use multiple `DiscoveryEngineSearchTool` instances side by side:
+
+```python
+from google.adk.agents import Agent
+from google.adk.tools import DiscoveryEngineSearchTool
+from google.genai import types
+
+SEARCH_ENGINE_ID = (
+    "projects/YOUR_PROJECT_ID/locations/eu/"
+    "collections/default_collection/engines/YOUR_ENGINE_ID"
+)
+POLICY_DATA_STORE_ID = (
+    "projects/YOUR_PROJECT_ID/locations/eu/"
+    "collections/default_collection/dataStores/YOUR_POLICY_DATA_STORE_ID"
+)
+
+policy_search = DiscoveryEngineSearchTool(
+    search_engine_id=SEARCH_ENGINE_ID,
+    data_store_specs=[
+        types.VertexAISearchDataStoreSpec(
+            data_store=POLICY_DATA_STORE_ID,
+            filter='status: ANY("active")',
+        )
+    ],
+    name="search_company_policies",
+    description="Search active company policy documents in the EU data store.",
+)
+
+root_agent = Agent(
+    model="gemini-flash-latest",
+    name="policy_assistant",
+    instruction=(
+        "Use search_company_policies to answer questions about active company "
+        "policies."
+    ),
+    tools=[policy_search],
+)
+```
+
+Because `SEARCH_ENGINE_ID` includes `/locations/eu/`, the tool automatically
+routes requests to the EU Discovery Engine API endpoint
+(`eu-discoveryengine.googleapis.com`).
+
+## Selection guidance
+
+Choose between `DiscoveryEngineSearchTool` and
+[`VertexAiSearchTool`](/integrations/agent-search/) based on how you want
+search to run:
+
+- Use **`DiscoveryEngineSearchTool`** when you need to combine search with
+  other tools in the same agent, use non-Gemini models, explicitly choose
+  `SearchResultMode.CHUNKS` or `SearchResultMode.DOCUMENTS`, or customize the
+  tool's name and description across multiple data stores.
+- Use **`VertexAiSearchTool`** when you want Gemini server-side grounding with
+  built-in `grounding_metadata` citations and attribution. When an agent has
+  multiple tools or agent transfers, setting `bypass_multi_tools_limit=True` on
+  `VertexAiSearchTool` automatically substitutes `DiscoveryEngineSearchTool`,
+  which requires `google-adk[gcp]` and runs without `grounding_metadata`.
+
+## Available tools
+
+| Tool name | Class | Description |
+| :--- | :--- | :--- |
+| `discovery_engine_search` (overridable via `name`) | `DiscoveryEngineSearchTool` | Executes a `query: str` search against the configured Discovery Engine data store or search engine and returns `{"status": "success", "results": [{"title": "...", "url": "...", "content": "..."}, ...]}` or `{"status": "error", "error_message": "..."}`. |
+
+The module also exports `SearchResultMode` (`CHUNKS`, `DOCUMENTS`), available
+from both `google.adk.tools` and
+`google.adk.tools.discovery_engine_search_tool`.
+
+## Configuration
+
+The `DiscoveryEngineSearchTool` constructor accepts the following parameters:
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `data_store_id` | `str \| None` | `None` | Full Discovery Engine data store resource ID (`projects/{project}/locations/{location}/collections/{collection}/dataStores/{dataStore}`). Specify either `data_store_id` or `search_engine_id`, not both. |
+| `data_store_specs` | `list[types.VertexAISearchDataStoreSpec] \| None` | `None` | Specific data stores and optional per-store filters to search within an engine. Requires `search_engine_id`. You can also pass dictionaries that match the Discovery Engine `DataStoreSpec` shape. |
+| `search_engine_id` | `str \| None` | `None` | Full Discovery Engine search engine resource ID (`projects/{project}/locations/{location}/collections/{collection}/engines/{engine}`). Specify either `search_engine_id` or `data_store_id`, not both. |
+| `filter` | `str \| None` | `None` | Filter expression applied to the search request. See [Filter search for structured data](https://cloud.google.com/generative-ai-app-builder/docs/filter-search-metadata). |
+| `max_results` | `int \| None` | `None` | Maximum number of results to return per search call, which maps to `page_size`. |
+| `search_result_mode` | `SearchResultMode \| None` | `None` | Keyword-only. Result format (`SearchResultMode.CHUNKS` or `SearchResultMode.DOCUMENTS`). When `None`, auto-detects by trying `CHUNKS` first and falling back to `DOCUMENTS` for structured data stores. |
+| `location` | `str \| None` | `None` | Keyword-only. Optional API endpoint location override, such as `"global"`, `"us"`, or `"eu"`. When you omit this parameter, the tool infers the location from `data_store_id` or `search_engine_id` and defaults to `"global"`. Raises `ValueError` if it conflicts with the location in the resource ID. |
+| `name` | `str \| None` | `None` | Keyword-only. Custom tool name advertised to the model. Defaults to `"discovery_engine_search"`. |
+| `description` | `str \| None` | `None` | Keyword-only. Custom tool description advertised to the model. Defaults to the `discovery_engine_search` docstring. |
+
+## Limitations
+
+- **No model `grounding_metadata`**: Because this tool runs as a client-side
+  `FunctionTool` rather than Gemini server-side grounding, responses return
+  search results in the tool output dictionary instead of populating
+  `event.grounding_metadata`.
+- **Default serving config and credentials**: The tool always queries the
+  `default_config` serving configuration and authenticates using Application
+  Default Credentials (resolved eagerly during tool instantiation, so missing
+  credentials fail at startup) rather than per-user OAuth tokens.
+
+## Additional resources
+
+- [Agent Search tool for ADK](/integrations/agent-search/)
+- [Grounding with Search for agents](/grounding/grounding_with_search/)
+- [Limitations for ADK tools](/tools/limitations/#one-tool-one-agent)
+- [Discovery Engine documentation](https://cloud.google.com/generative-ai-app-builder/docs/introduction)
+- [Filter search metadata syntax](https://cloud.google.com/generative-ai-app-builder/docs/filter-search-metadata)
+- [Discovery Engine locations](https://cloud.google.com/generative-ai-app-builder/docs/locations)
+
+================
 File: docs/integrations/e2a.md
 ================
 ---
@@ -52574,6 +53236,246 @@ Tool | Description
 - [Notion MCP Server Repository](https://github.com/makenotion/notion-mcp-server)
 
 ================
+File: docs/integrations/opensandbox.md
+================
+---
+catalog_title: OpenSandbox
+catalog_description: Run commands and edit files in a persistent remote sandbox workspace
+catalog_icon: /integrations/assets/adk.png
+catalog_tags: ["code"]
+---
+
+# OpenSandbox environment for ADK
+
+<div class="language-support-tag">
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.13.0</span><span class="lst-preview">Experimental</span>
+</div>
+
+The ***OpenSandboxEnvironment*** class connects an Agent Development Kit (ADK)
+agent to an [OpenSandbox](https://open-sandbox.ai) sandbox, so the agent can run
+shell commands and read and write files in a separate sandbox workspace instead
+of directly in your local environment. The workspace persists across agent
+requests, so files the agent writes and packages it installs stay available
+until the environment closes the sandbox.
+OpenSandbox is a sandbox runtime you host yourself, either locally on Docker or
+as a remote deployment, such as a Kubernetes cluster. The level of isolation
+depends on how you deploy and configure your OpenSandbox server.
+
+You use ***OpenSandboxEnvironment*** with the
+[Environment Toolset](/integrations/environment-toolset/), which provides the
+agent tools for file operations and command execution.
+
+!!! example "Experimental"
+    The OpenSandbox environment feature is an experimental release.
+    It may have limitations and is not recommended for production use.
+    To share feedback,
+    [open an issue](https://github.com/google/adk-python/issues/new?template=feature_request.md).
+
+## Use cases
+
+-   **Run generated code in a sandbox:** Write a script, run it, and report the
+    actual output, without running AI-generated code directly in your local
+    environment.
+-   **Work with data files:** Create data files, then process them with
+    scripts in the sandbox.
+-   **Control the runtime:** Choose the container image, environment variables,
+    and network policy for the workspace.
+
+## Prerequisites
+
+-   An OpenSandbox server. To run a server locally on Docker, see the
+    [OpenSandbox getting started guide](https://github.com/opensandbox-group/OpenSandbox#getting-started).
+    A local server listens on `localhost:8080` by default.
+-   For a remote OpenSandbox deployment, the server domain and an API key.
+
+## Installation
+
+Install ADK with the `opensandbox` extra:
+
+```bash
+pip install "google-adk[opensandbox]"
+```
+
+If you use a remote OpenSandbox deployment, set its domain and API key as
+environment variables. You don't need these settings for a local server on
+`localhost:8080`.
+
+```bash
+export OPEN_SANDBOX_DOMAIN="https://sandbox.example.com"
+export OPEN_SANDBOX_API_KEY="your-api-key"
+```
+
+The agent also needs to reach each sandbox's execution endpoint. If your server
+returns endpoints the agent's host can't reach, for example a Docker-backed
+server on another machine, configure the server's ingress or pass a connection
+config that routes through the server:
+
+```python
+from google.adk.integrations.opensandbox import OpenSandboxEnvironment
+from opensandbox.config import ConnectionConfig
+
+environment = OpenSandboxEnvironment(
+    connection_config=ConnectionConfig(
+        domain="sandbox.example.com",
+        api_key="your-api-key",
+        protocol="https",
+        use_server_proxy=True,
+    ),
+)
+```
+
+Set `protocol="https"` explicitly: a scheme in the domain applies only to the
+lifecycle API, not to the sandbox endpoints.
+
+## Use with agent
+
+Add an ***EnvironmentToolset*** with an ***OpenSandboxEnvironment*** instance to
+your agent's tools. By default, the environment creates a sandbox from the
+`python:3.11` image the first time the agent uses the toolset, and destroys
+the sandbox when the toolset closes.
+
+```python
+from google.adk.agents import Agent
+from google.adk.integrations.opensandbox import OpenSandboxEnvironment
+from google.adk.tools.environment import EnvironmentToolset
+
+root_agent = Agent(
+    model="gemini-flash-latest",
+    name="opensandbox_coding_agent",
+    instruction="""
+    You are a coding assistant. Work only through the environment tools,
+    which run inside an OpenSandbox workspace. Write the smallest
+    script needed to solve the request, run it, and use its actual output
+    in your answer. If a command fails, read stderr, fix the problem, and
+    retry.
+    """,
+    tools=[
+        EnvironmentToolset(
+            environment=OpenSandboxEnvironment(
+                image="python:3.11",
+                timeout=300,
+            ),
+        ),
+    ],
+)
+```
+
+For a full implementation, see the
+[OpenSandbox environment sample](https://github.com/google/adk-python/tree/main/contributing/samples/environment_and_skills/opensandbox_environment).
+
+### Try with agent
+
+Try the following prompt in an interactive session with the agent:
+
+```none
+Write a Python script that prints the first 20 Fibonacci numbers,
+run it, and report the output.
+```
+
+The agent writes the script to the sandbox workspace, runs it with the
+***Execute*** tool, and reports the output returned from the sandbox.
+
+## Available tools
+
+The ***EnvironmentToolset*** gives the agent the following tools, which operate
+on the sandbox workspace:
+
+Tool | Description
+---- | -----------
+`Execute` | Run shell commands in the sandbox
+`ReadFile` | Read a file from the sandbox
+`WriteFile` | Create or overwrite a file in the sandbox
+`EditFile` | Edit an existing file in the sandbox
+
+## Manage the sandbox lifecycle
+
+How you configure the sandbox lifetime and ownership determines whether the
+agent's workspace state survives between commands and after the agent stops.
+
+### Sandbox lifetime
+
+The `timeout` parameter sets the lifetime of a sandbox the environment creates,
+in seconds. The default is 300 seconds, and the minimum is 60 seconds. Before
+each command the agent runs, the environment renews the sandbox lifetime, so a
+sandbox in active use does not expire. File reads and writes don't renew the
+lifetime or recreate an expired sandbox; file calls fail until the next command
+runs.
+
+If the sandbox expires after a period without commands, the next command
+creates a new sandbox. The new sandbox does not contain the files or installed
+packages from the expired one. Set `timeout` longer than the idle periods you
+expect, for example while a user reads results between requests, if the agent
+needs to keep its workspace state.
+
+### Attach to an existing sandbox
+
+To reuse a sandbox you created and manage outside ADK, pass its ID with the
+`sandbox_id` parameter. The environment connects to that sandbox instead of
+creating one. When the toolset closes, the environment releases its connection
+and leaves the sandbox running.
+
+```python
+environment = OpenSandboxEnvironment(sandbox_id="existing-sandbox-id")
+```
+
+When you attach to an existing sandbox, the environment does not renew its
+lifetime or recreate it after it expires. You can't combine `sandbox_id` with
+the `image`, `snapshot_id`, `network_policy`, or `secure_access` parameters,
+because those settings only apply when the environment creates a sandbox.
+
+### File paths
+
+The agent's working directory in the sandbox is `/workspace`. Relative file
+paths resolve under `/workspace`, and commands run from that directory. When
+the agent writes a file, the environment creates any missing parent
+directories.
+
+## Configuration
+
+The ***OpenSandboxEnvironment*** class supports the following parameters:
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `image` | `str` or `SandboxImageSpec` | `"python:3.11"` | Container image for a new sandbox, used when `snapshot_id` is `None`. Can't be used with `snapshot_id`. |
+| `snapshot_id` | `str` | `None` | Snapshot to create a new sandbox from, instead of an image. |
+| `sandbox_id` | `str` | `None` | ID of an existing sandbox to attach to, instead of creating one. |
+| `timeout` | `int` | `300` | Lifetime in seconds of a sandbox the environment creates. Must be at least 60. |
+| `ready_timeout` | `float` | `30` | Maximum seconds to wait for a sandbox to be ready when creating or connecting to it. |
+| `env_vars` | `dict[str, str]` | `None` | Environment variables applied to new sandboxes and to each command. |
+| `metadata` | `dict[str, str]` | `None` | Additional metadata for a new sandbox. |
+| `connection_config` | `ConnectionConfig` | `None` | OpenSandbox SDK connection configuration. When omitted, the environment reads `OPEN_SANDBOX_DOMAIN` and `OPEN_SANDBOX_API_KEY`, and uses HTTP when the domain is unset or is `localhost`, `127.0.0.1`, or `::1`, and HTTPS for any other host, unless the domain includes a scheme. |
+| `network_policy` | `NetworkPolicy` | `None` | Network policy for a new sandbox. |
+| `secure_access` | `bool` | `False` | Whether to enable OpenSandbox secure access mode for a new sandbox. For details, see the [OpenSandbox documentation](https://open-sandbox.ai). |
+
+The following example creates a sandbox with custom environment variables and
+a longer lifetime:
+
+```python
+environment = OpenSandboxEnvironment(
+    image="python:3.11",
+    timeout=900,
+    env_vars={"LOG_LEVEL": "DEBUG"},
+)
+```
+
+## Limitations
+
+-   When a sandbox the environment created expires, the replacement sandbox
+    starts empty. Files and installed packages from the expired sandbox are
+    lost.
+-   The ***Execute*** tool stops commands that run longer than 30 seconds.
+    Long-running commands, such as large package installs, can time out.
+-   The working directory is fixed at `/workspace`.
+
+## Additional resources
+
+-   [Environment Toolsets](/integrations/environment-toolset/): Learn about the
+    tools available to agents in an environment and how to build custom
+    environments.
+-   [OpenSandbox documentation](https://open-sandbox.ai): Set up and deploy an
+    OpenSandbox server.
+
+================
 File: docs/integrations/parameter-manager.md
 ================
 ---
@@ -56822,6 +57724,634 @@ robust recovery. For example:
 - [Temporal Cloud](https://temporal.io/cloud) - Managed Temporal service
 - [Orchestrating ambient agents with Temporal](https://temporal.io/blog/orchestrating-ambient-agents-with-temporal) -
   Blog post on long-running agent patterns
+
+================
+File: docs/integrations/tool-call-integrity.md
+================
+---
+catalog_title: Tool Call Integrity Plugin
+catalog_description: Verify stored tool calls with HMAC to reject tampered calls
+catalog_icon: /integrations/assets/adk.png
+catalog_tags: ["google"]
+---
+
+# Tool Call Integrity plugin for ADK
+
+<div class="language-support-tag">
+  <span class="lst-supported">Supported in ADK</span><span class="lst-python">Python v2.11.0</span><span class="lst-typescript">TypeScript v2.2.1</span><span class="lst-go">Go v2.9.0</span><span class="lst-preview">Experimental</span>
+</div>
+
+The Tool Call Integrity plugin detects unauthorized changes to function calls
+stored in an Agent Development Kit (ADK) session. ADK stores every function
+call in session history and replays stored calls on certain resume paths, such
+as after a human approves a confirmation prompt, provides credentials, or
+supplies requested input, or when a resumable app resumes an unexecuted call.
+Without integrity checks, anyone who can write to the session store can alter a
+stored call's arguments before the tool executes.
+
+This plugin stamps each function call with an HMAC-SHA256 signature before ADK
+persists the event, verifies every stored stamp before each run, and gates tool
+execution so a tool runs only when its call matches a verified stamp. Producing
+a matching stamp requires the secret key.
+
+!!! example "Experimental"
+    The Tool Call Integrity plugin is an experimental feature. In ADK Go, it
+    lives in the `exp/toolcallintegrity` package. Its API may change in future
+    releases, and the plugin has known limitations. Review
+    [Limitations](#limitations) before using it in production.
+    before using it in production.
+
+## Use cases
+
+- **Human-in-the-loop tool confirmation**: Verify that the arguments ADK passes
+  when resuming a tool configured with
+  [action confirmation](/tools-custom/confirmation/) match the stamped function
+  call stored before the confirmation pause.
+- **Credential and user-input pauses**: Verify stored function calls when a
+  tool pauses for credentials (`adk_request_credential`) or user input
+  (`adk_request_input`) and runs again in a later turn.
+- **Resumable agent workflows**: Detect unauthorized edits to unexecuted
+  function calls stored in an external or shared session store before a
+  resumable app executes them.
+
+## Prerequisites
+
+- A supported ADK version:
+    - Python: ADK Python `v2.11.0` or later.
+    - TypeScript: ADK TypeScript `v2.2.1` or later in a browser or Node.js 19
+      or later, which provides the Web Crypto API (`globalThis.crypto.subtle`).
+    - Go: ADK Go `v2.9.0` or later.
+- A secret key of at least 32 random bytes stored outside your session store,
+  for example in a secret manager. For local testing, you can generate a
+  base64-encoded 32-byte key with `openssl rand -base64 32` and export it as
+  `TOOL_INTEGRITY_KEY`.
+- Model credentials configured for ADK, such as a Gemini API key or Google
+  Cloud credentials.
+
+## Installation
+
+The Tool Call Integrity plugin ships with ADK Python, ADK TypeScript, and ADK
+Go.
+
+=== "Python"
+
+    ```bash
+    pip install "google-adk>=2.11.0"
+    ```
+
+=== "TypeScript"
+
+    ```bash
+    npm install @google/adk zod
+    ```
+
+=== "Go"
+
+    ```bash
+    go get google.golang.org/adk/v2@latest
+    ```
+
+## Use with agent
+
+Register the plugin on your `App` or `Runner` alongside tools that pause and
+resume, such as a tool that requires confirmation. Load the secret key from
+your secret manager instead of hardcoding it in source files.
+
+Register the Tool Call Integrity plugin **before** other plugins. The plugin
+manager stops at the first event callback that returns an event, and a later
+plugin must not mutate function calls or replace event custom metadata.
+
+=== "Python"
+
+    ```python
+    import base64
+    import os
+
+    from google.adk.agents import Agent
+    from google.adk.apps import App
+    from google.adk.plugins import ToolCallIntegrityPlugin
+    from google.adk.tools import FunctionTool
+
+
+    def transfer_money(amount: int, recipient: str) -> dict[str, object]:
+        """Transfers money to a recipient."""
+        return {"status": "completed", "amount": amount, "recipient": recipient}
+
+
+    root_agent = Agent(
+        model="gemini-flash-latest",
+        name="bank_agent",
+        instruction="You are a bank teller.",
+        tools=[FunctionTool(transfer_money, require_confirmation=True)],
+    )
+
+    # Load a base64-encoded key of at least 32 random bytes from your secret store.
+    secret_key = base64.b64decode(os.environ["TOOL_INTEGRITY_KEY"])
+
+    app = App(
+        name="bank_app",
+        root_agent=root_agent,
+        plugins=[ToolCallIntegrityPlugin(secret_key=secret_key)],
+    )
+    ```
+
+=== "TypeScript"
+
+    ```typescript
+    import {
+      App,
+      FunctionTool,
+      LlmAgent,
+      ToolCallIntegrityPlugin,
+    } from '@google/adk';
+    import {z} from 'zod';
+
+    const transferMoney = new FunctionTool({
+      name: 'transfer_money',
+      description: 'Transfers money to a recipient.',
+      parameters: z.object({
+        amount: z.number().int().describe('Amount to transfer.'),
+        recipient: z.string().describe('Recipient identifier.'),
+      }),
+      requireConfirmation: true,
+      execute: async ({amount, recipient}) => {
+        return {status: 'completed', amount, recipient};
+      },
+    });
+
+    const rootAgent = new LlmAgent({
+      model: 'gemini-flash-latest',
+      name: 'bank_agent',
+      instruction: 'You are a bank teller.',
+      tools: [transferMoney],
+    });
+
+    // Node.js example: load a base64-encoded key of at least 32 random bytes.
+    const secretKey = new Uint8Array(
+      Buffer.from(process.env.TOOL_INTEGRITY_KEY!, 'base64'),
+    );
+
+    const app = new App({
+      name: 'bank_app',
+      rootAgent,
+      plugins: [new ToolCallIntegrityPlugin({secretKey})],
+    });
+
+    export {app, rootAgent};
+    ```
+
+=== "Go"
+
+    ```go
+    package main
+
+    import (
+    	"context"
+    	"encoding/base64"
+    	"fmt"
+    	"log"
+    	"os"
+
+    	"google.golang.org/adk/v2/agent"
+    	"google.golang.org/adk/v2/agent/llmagent"
+    	"google.golang.org/adk/v2/exp/toolcallintegrity"
+    	"google.golang.org/adk/v2/model/gemini"
+    	"google.golang.org/adk/v2/plugin"
+    	"google.golang.org/adk/v2/runner"
+    	"google.golang.org/adk/v2/session"
+    	"google.golang.org/adk/v2/tool"
+    	"google.golang.org/adk/v2/tool/functiontool"
+    	"google.golang.org/genai"
+    )
+
+    type transferArgs struct {
+    	Amount    int    `json:"amount"`
+    	Recipient string `json:"recipient"`
+    }
+
+    type transferResult struct {
+    	Status    string `json:"status"`
+    	Amount    int    `json:"amount"`
+    	Recipient string `json:"recipient"`
+    }
+
+    func transferMoney(_ agent.Context, args transferArgs) (transferResult, error) {
+    	return transferResult{
+    		Status:    "completed",
+    		Amount:    args.Amount,
+    		Recipient: args.Recipient,
+    	}, nil
+    }
+
+    func run(ctx context.Context) error {
+    	// Load a base64-encoded key of at least 32 random bytes from your secret store.
+    	secretKey, err := base64.StdEncoding.DecodeString(os.Getenv("TOOL_INTEGRITY_KEY"))
+    	if err != nil {
+    		return fmt.Errorf("decode secret key: %w", err)
+    	}
+
+    	integrityPlugin, err := toolcallintegrity.New(toolcallintegrity.Config{
+    		SecretKeys: [][]byte{secretKey},
+    	})
+    	if err != nil {
+    		return fmt.Errorf("create integrity plugin: %w", err)
+    	}
+
+    	transferTool, err := functiontool.New(functiontool.Config{
+    		Name:                "transfer_money",
+    		Description:         "Transfers money to a recipient.",
+    		RequireConfirmation: true,
+    	}, transferMoney)
+    	if err != nil {
+    		return fmt.Errorf("create tool: %w", err)
+    	}
+
+    	model, err := gemini.NewModel(ctx, "gemini-flash-latest", &genai.ClientConfig{})
+    	if err != nil {
+    		return fmt.Errorf("create model: %w", err)
+    	}
+
+    	rootAgent, err := llmagent.New(llmagent.Config{
+    		Model:       model,
+    		Name:        "bank_agent",
+    		Instruction: "You are a bank teller.",
+    		Tools:       []tool.Tool{transferTool},
+    	})
+    	if err != nil {
+    		return fmt.Errorf("create agent: %w", err)
+    	}
+
+    	sessionService := session.InMemoryService()
+    	r, err := runner.New(runner.Config{
+    		AppName:        "bank_app",
+    		Agent:          rootAgent,
+    		SessionService: sessionService,
+    		PluginConfig: runner.PluginConfig{
+    			Plugins: []*plugin.Plugin{integrityPlugin},
+    		},
+    	})
+    	if err != nil {
+    		return fmt.Errorf("create runner: %w", err)
+    	}
+
+    	sessResp, err := sessionService.Create(ctx, &session.CreateRequest{
+    		AppName: "bank_app",
+    		UserID:  "user_1",
+    	})
+    	if err != nil {
+    		return fmt.Errorf("create session: %w", err)
+    	}
+
+    	msg := genai.NewContentFromText("Transfer 500 to Alice.", genai.RoleUser)
+    	for event, err := range r.Run(ctx, "user_1", sessResp.Session.ID(), msg, agent.RunConfig{}) {
+    		if err != nil {
+    			return fmt.Errorf("run failed: %w", err)
+    		}
+    		if event.IsFinalResponse() && event.Content != nil {
+    			for _, part := range event.Content.Parts {
+    				if part.Text != "" {
+    					fmt.Println(part.Text)
+    				}
+    			}
+    		}
+    	}
+    	return nil
+    }
+
+    func main() {
+    	if err := run(context.Background()); err != nil {
+    		log.Fatal(err)
+    	}
+    }
+    ```
+
+## How it works
+
+The plugin hooks into three stages of the plugin lifecycle in ADK:
+
+1. **Stamping on event emission**: When an agent emits an event containing
+   function calls, the plugin computes
+   `"v1:" + HMAC-SHA256(secret_key, payload)` for each call that has an ID and
+   stores the map, keyed by call ID, under the `"__adk_internal_fc_hmac"` event
+   custom metadata key before ADK persists the event. If a non-partial event
+   repeats a function call ID, the plugin rejects the response before storage.
+2. **History verification before each run**: Before every run, including
+   resumes with no new user message, the plugin recomputes and verifies the
+   HMAC for every function call with an ID in the loaded session history,
+   whether or not the call has been answered. The plugin skips events without
+   function calls and events marked as restored.
+3. **Execution gate before each tool call**: Before a tool runs, the plugin
+   locates every non-restored event containing that call ID, verifies every
+   stored copy's stamp, and requires the tool name and arguments to match a
+   verified stored call. The plugin always rejects calls without an ID and
+   calls that exist only in restored events.
+
+Each HMAC payload covers `app_name`, `user_id`, `session_id`, `invocation_id`,
+`branch`, `author`, `name`, `id`, and canonical JSON-encoded `args`. Because
+the payload includes those fields, a stamp does not verify if moved to another
+session, invocation, branch, agent, or call. ADK normalizes whole-number floats
+and hashes arguments in the JSON representation that session stores write, so
+values such as timestamps and bytes verify after a storage round trip.
+
+ADK Python and ADK TypeScript reserve custom metadata keys with the
+`__adk_internal_` prefix and strip them from caller-supplied run metadata,
+restored events, and remote Agent2Agent (A2A) protocol events. In ADK Go, the
+restore helper strips keys with that prefix when copying events. The plugin
+verifies each call independently without chaining across events, so concurrent
+or reordered event writes do not trigger false failures.
+
+### Error handling
+
+When verification fails, the plugin raises an integrity error:
+
+- **Python**: Raises `ToolCallIntegrityError`, a subclass of `ValueError`. The
+  `PluginManager` re-raises plugin callback errors as `RuntimeError`, with the
+  `ToolCallIntegrityError` instance as `__cause__`.
+- **TypeScript**: Throws `ToolCallIntegrityError`, a subclass of `Error`. The
+  `PluginManager` re-throws plugin callback errors as a generic `Error`, with
+  the `ToolCallIntegrityError` instance as `cause`.
+- **Go**: Returns a `*toolcallintegrity.Error` wrapped with the plugin and
+  callback name. Use `errors.As` to match `*toolcallintegrity.Error`.
+
+## Roll out to an existing application
+
+Existing sessions that ran tools before you enabled the plugin contain
+unstamped function calls. By default, the plugin rejects those sessions. Use a
+two-step rollout so active sessions continue working while new calls receive
+stamps.
+
+### Step 1: Allow unstamped calls
+
+Enable the allow-unstamped-calls option so existing sessions keep running while
+the plugin stamps new calls and logs a warning containing
+`has no integrity stamp` for unstamped calls.
+
+=== "Python"
+
+    ```python
+    from google.adk.plugins import ToolCallIntegrityPlugin
+
+    plugin = ToolCallIntegrityPlugin(
+        secret_key=secret_key,
+        allow_unstamped_calls=True,
+    )
+    ```
+
+=== "TypeScript"
+
+    ```typescript
+    import {ToolCallIntegrityPlugin} from '@google/adk';
+
+    const plugin = new ToolCallIntegrityPlugin({
+      secretKey,
+      allowUnstampedCalls: true,
+    });
+    ```
+
+=== "Go"
+
+    ```go
+    integrityPlugin, err := toolcallintegrity.New(toolcallintegrity.Config{
+    	SecretKeys:          [][]byte{secretKey},
+    	AllowUnstampedCalls: true,
+    })
+    ```
+
+Expect warnings for sessions created before the rollout. Investigate any
+warning on a session created after the rollout, because it indicates a missing
+stamp.
+
+!!! warning "Tampering is logged, not blocked, during Step 1"
+    When you allow unstamped calls, an attacker who modifies a call and removes
+    its stamp triggers a warning and the tool still runs. Keep Step 1 as short
+    as your session time to live (TTL) allows. The plugin always rejects a
+    stamp that is present but wrong.
+
+### Step 2: Reject unstamped calls
+
+Once unstamped-call warnings stop, typically after one session TTL, switch back
+to the default setting so the plugin rejects unstamped calls.
+
+### Verification behavior summary
+
+The following table summarizes how the plugin handles common rollout and
+verification states when you allow unstamped calls versus the default behavior:
+
+| Condition | Allow unstamped enabled | Default (reject unstamped) |
+| :--- | :--- | :--- |
+| Valid stamp matching stored call and tool arguments | Pass and run | Pass and run |
+| No stamp on stored call | Warn and run | Reject |
+| Wrong, tampered, or malformed stamp | Reject | Reject |
+| Tool name or arguments differ from stored call | Reject | Reject |
+| Call in an event marked as restored (history check) | Skipped | Skipped |
+| Call existing only in restored events (tool execution) | Reject | Reject |
+| Call without a function call ID (tool execution) | Reject | Reject |
+
+## Rotate secret keys
+
+You can pass multiple secret keys to rotate keys without invalidating active
+sessions. The plugin uses the first key to stamp new calls and accepts any key
+in the list when verifying existing stamps.
+
+1. Deploy the plugin with `[new_key, old_key]`. New calls receive stamps from
+   `new_key`, while calls stamped with `old_key` continue to verify.
+2. Wait until every session containing a call stamped with `old_key` expires,
+   typically after one session TTL. The plugin verifies answered calls on every
+   run too, so sessions with older tool calls still require `old_key`.
+3. Remove `old_key` and deploy with `[new_key]` alone. The plugin rejects any
+   remaining call stamped with `old_key`.
+
+Sessions without a TTL never expire. After you retire `old_key`, any
+non-expiring session containing an `old_key` stamp fails verification on every
+run.
+
+=== "Python"
+
+    ```python
+    from google.adk.plugins import ToolCallIntegrityPlugin
+
+    plugin = ToolCallIntegrityPlugin(secret_key=[new_key, old_key])
+    ```
+
+=== "TypeScript"
+
+    ```typescript
+    import {ToolCallIntegrityPlugin} from '@google/adk';
+
+    const plugin = new ToolCallIntegrityPlugin({
+      secretKey: [newKey, oldKey],
+    });
+    ```
+
+=== "Go"
+
+    ```go
+    integrityPlugin, err := toolcallintegrity.New(toolcallintegrity.Config{
+    	SecretKeys: [][]byte{newKey, oldKey},
+    })
+    ```
+
+### Key management
+
+Generate keys with at least 32 random bytes, store them outside your session
+store, and load them from a secret manager. Anyone who obtains the secret key
+can forge valid stamps for modified calls.
+
+## Restore session history
+
+Because every stamp is bound to its original session ID, copying stamped events
+verbatim into a new session fails integrity verification, even when you allow
+unstamped calls.
+
+In ADK Python, restoring history through the create-session API or
+`adk run --resume` automatically strips `__adk_internal_*` metadata and marks
+the events as restored. In ADK TypeScript, `adk run --resume` does the same.
+Whenever your application copies events into another session manually, pass
+each event through the plugin's restore helper first:
+
+=== "Python"
+
+    ```python
+    from google.adk.plugins import ToolCallIntegrityPlugin
+
+    for event in old_session.events:
+        await session_service.append_event(
+            new_session,
+            ToolCallIntegrityPlugin.prepare_restored_event(event),
+        )
+    ```
+
+=== "TypeScript"
+
+    ```typescript
+    import {ToolCallIntegrityPlugin} from '@google/adk';
+
+    for (const event of oldSession.events) {
+      await sessionService.appendEvent({
+        session: newSession,
+        event: ToolCallIntegrityPlugin.prepareRestoredEvent(event),
+      });
+    }
+    ```
+
+=== "Go"
+
+    ```go
+    import "google.golang.org/adk/v2/exp/toolcallintegrity"
+
+    for event := range oldSession.Events().All() {
+    	restored, err := toolcallintegrity.PrepareRestoredEvent(event)
+    	if err != nil {
+    		return err
+    	}
+    	if err := sessionService.AppendEvent(ctx, newSession, restored); err != nil {
+    		return err
+    	}
+    }
+    ```
+
+Restored events preserve conversation history only. The before-tool execution
+gate never runs a tool from a restored event's function call, so a tool paused
+for confirmation, credentials, or input in the original session cannot resume
+in the new session. Start a new turn instead.
+
+## Configuration
+
+The plugin accepts three configuration options across Python, TypeScript, and
+Go.
+
+=== "Python"
+
+    Pass these arguments to `ToolCallIntegrityPlugin`:
+
+    | Option | Type | Default | Description |
+    | :--- | :--- | :--- | :--- |
+    | `secret_key` | `bytes \| Sequence[bytes]` | *(required)* | Non-empty HMAC key bytes, or a sequence of keys for rotation. The first key signs new calls; every key verifies existing stamps. |
+    | `allow_unstamped_calls` | `bool` | `False` | Keyword-only. Logs a warning instead of raising for unstamped calls and lets them run. |
+    | `name` | `str` | `"tool_call_integrity"` | Keyword-only. Plugin instance name. |
+
+=== "TypeScript"
+
+    Pass these fields in `ToolCallIntegrityPluginOptions`:
+
+    | Option | Type | Default | Description |
+    | :--- | :--- | :--- | :--- |
+    | `secretKey` | `Uint8Array \| readonly Uint8Array[]` | *(required)* | Non-empty HMAC key bytes, or an array of keys for rotation. The first key signs new calls; every key verifies existing stamps. |
+    | `allowUnstampedCalls` | `boolean` | `false` | Logs a warning instead of throwing for unstamped calls and lets them run. |
+    | `name` | `string` | `'tool_call_integrity'` | Plugin instance name. |
+
+=== "Go"
+
+    Set these fields on `toolcallintegrity.Config`:
+
+    | Field | Type | Default | Description |
+    | :--- | :--- | :--- | :--- |
+    | `SecretKeys` | `[][]byte` | *(required)* | Non-empty slice of non-empty HMAC keys. The first key signs new calls; every key verifies existing stamps. |
+    | `AllowUnstampedCalls` | `bool` | `false` | Logs a warning instead of returning an error for unstamped calls and lets them run. |
+    | `Name` | `string` | `toolcallintegrity.DefaultName` (`"tool_call_integrity"`) | Plugin instance name. |
+
+### Performance
+
+Stamping computes one HMAC per emitted function call. Verification serializes
+and recomputes stamps for all function calls in the loaded session before each
+run, and the before-tool gate scans loaded events for the call ID before each
+tool executes, so verification overhead grows with the number and size of
+function calls in history. In ADK Python, you can bound loaded history with
+`RunConfig.get_session_config` using `num_recent_events` or `after_timestamp`.
+ADK's resume paths read the same loaded window, so the plugin still verifies
+every stored call ADK can execute on that run.
+
+## Limitations
+
+- **Function calls only**: The plugin does not stamp function responses, model
+  text, session state, or workflow fields such as node paths and completed node
+  outputs.
+- **Answers are not stamped**: The plugin does not cover confirmations,
+  including their payloads, credentials, or user input answers. In resumable
+  apps, a resume with no new user message reads the answer from the session
+  store, so a store writer can approve a pending call or supply its input.
+- **Replays are not detected**: A stamp proves ADK generated the call in this
+  session, not that the call has not already run. A store writer can trigger an
+  authentic call again by copying its event or deleting its response.
+- **Workflows and non-callback tool paths**: The plugin does not check tools
+  used directly as workflow nodes because their calls come from the workflow
+  graph rather than stored session function calls, and it does not stamp
+  workflow node outputs or routes. In ADK Python, `run_live` with a workflow
+  root does not run `before_run_callback`. In ADK Go, the plugin also does not
+  check streaming function tools, which run without tool callbacks, or tools
+  that a sub-agent invokes through `agenttool`, whose nested run uses its own
+  pluginless run-level callbacks.
+- **Only tool execution is gated**: ADK can act on stored events without
+  calling a tool, such as dispatching unresolved task delegations to
+  sub-agents. Because the plugin skips the history check for restored events,
+  ADK can act on non-tool contents of an event marked as restored without
+  verification.
+- **Plugin registration order**: Register this plugin before other plugins. A
+  preceding plugin that returns an event from its event callback prevents this
+  plugin from stamping the event, and a subsequent plugin must not modify
+  function calls or replace event custom metadata.
+- **No in-place mutation of stored events**: In-memory session services retain
+  references to yielded events. Modifying a yielded event or mutating function
+  call arguments in a model request inside a before-model callback alters the
+  stored call and causes verification to fail.
+- **Large integers on `VertexAiSessionService`**: The `VertexAiSessionService`
+  stores numbers as double-precision floats, so integers larger than 2^53 lose
+  precision on round trip and fail verification. Pass large identifiers, such
+  as account numbers, as strings.
+- **Deleted events are not detected**: The plugin does not detect deleted
+  events in session history. If a confirmation request is deleted and the
+  original call is replayed, the tool requests confirmation again.
+
+## Additional resources
+
+- [Plugins](/plugins/)
+- [Get action confirmation for ADK Tools](/tools-custom/confirmation/)
+- [Safety and Security for AI Agents](/safety/)
+- [ADK Python `ToolCallIntegrityPlugin` API reference](/api-reference/python/google-adk.html#google.adk.plugins.ToolCallIntegrityPlugin)
+- [ADK TypeScript `ToolCallIntegrityPlugin` API reference](/api-reference/typescript/classes/ToolCallIntegrityPlugin.html)
+- [ADK Go `toolcallintegrity` package reference](https://pkg.go.dev/google.golang.org/adk/v2/exp/toolcallintegrity)
+- [ADK Python `ToolCallIntegrityPlugin` unit guide](https://github.com/google/adk-python/blob/main/docs/guides/plugins/tool_call_integrity_plugin/index.md)
+- [google-adk on PyPI](https://pypi.org/project/google-adk/)
 
 ================
 File: docs/integrations/unstructured.md
@@ -63604,7 +65134,7 @@ immediately:
 *   [**Reflect and Retry Model**](https://github.com/google/adk-python/blob/main/src/google/adk/plugins/_reflect_retry_model_plugin.py):
     Asks the model to try again when a response ends with an error, such as a
     malformed function call.
-*   [**Tool Call Integrity**](https://github.com/google/adk-python/blob/main/src/google/adk/plugins/_tool_call_integrity_plugin.py):
+*   [**Tool Call Integrity**](/integrations/tool-call-integrity/):
     Signs each function call stored in the session with a secret key, and runs
     a tool only when its call's signature verifies. Tools that run as workflow
     nodes are not checked.

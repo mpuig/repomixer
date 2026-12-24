@@ -345,6 +345,8 @@ Await each update during the run. A successful call queues the event. Storage an
 
 ## Handle approvals and resume tasks
 
+The executor can resume tool approvals. If the model pauses at a [reasoning deadline](../running_agents.md#persistent-reasoning) or another checkpoint, the executor marks the task as failed. It doesn't send the checkpoint to the approval handler.
+
 For a tool that requires [human approval](../human_in_the_loop.md), supply `approvals=...` when constructing the executor. Without an approval handler, an interrupted run fails. Implement the two async methods of [`A2AApprovalHandler`](../ref/extensions/a2a/executor.md#agents.extensions.a2a.executor.A2AApprovalHandler).
 
 1. **Save the pause.** In `save(request, state)`, privately store the `RunState` with its authenticated owner, task, context, and approval generation. The executor reports `INPUT_REQUIRED` after saving succeeds.
@@ -11525,6 +11527,7 @@ Start with the simplest path that fits your setup:
 | If you are trying to... | Recommended path | Read more |
 | --- | --- | --- |
 | Use OpenAI models only | Use the default OpenAI provider with the Responses model path | [OpenAI models](#openai-models) |
+| Give an agent more time to try and verify a solution | Set a reasoning deadline on the Responses API | [Persistent reasoning](../running_agents.md#persistent-reasoning) |
 | Use OpenAI Responses API over websocket transport | Keep the Responses model path and enable websocket transport | [Responses WebSocket transport](#responses-websocket-transport) |
 | Use OpenAI-hosted subagents | Use the experimental hosted multi-agent model | [Hosted multi-agent](#hosted-multi-agent-experimental) |
 | Use one non-OpenAI provider | Start with the built-in provider integration points | [Non-OpenAI models](#non-openai-models) |
@@ -11840,6 +11843,8 @@ You can integrate other LLM providers with these built-in paths:
 2. [`ModelProvider`][agents.models.interface.ModelProvider] is at the `Runner.run` level. This lets you say "use a custom model provider for all agents in this run". See a configurable example in [examples/model_providers/custom_example_provider.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_provider.py).
 3. [`Agent.model`][agents.agent.Agent.model] lets you specify the model on a specific Agent instance. This enables you to mix and match different providers for different agents. See a configurable example in [examples/model_providers/custom_example_agent.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_agent.py).
 
+If your provider accepts [live input](../running_agents.md#send-input-to-an-active-run), [`Model.get_live_input_mode()`][agents.models.interface.Model.get_live_input_mode] tells the runner when to deliver it. The default, `"steer"`, allows the runner to interrupt a request after it checks the tools and conversation settings. Return `"queue"` if canceling a request could leave remote work running. Return `"defer"` while the provider needs other input first, such as a tool result.
+
 In cases where you do not have an API key from `platform.openai.com`, we recommend disabling tracing via `set_tracing_disabled()`, or setting up a [different tracing processor](../tracing.md).
 
 ``` python
@@ -11856,6 +11861,12 @@ agent = Agent(name="Helping Agent", instructions="You are a Helping Agent", mode
 !!! note
 
     In these examples, we use the Chat Completions API/model, because many LLM providers still do not support the Responses API. If your LLM provider does support it, we recommend using Responses.
+
+### Report progress or pause a run
+
+If you implement a custom [`Model`][agents.models.interface.Model], set `end_turn=False` on [`ModelResponse`][agents.items.ModelResponse] to request another turn after a progress message. To pause before the next model call, set `checkpoint_reason` to a reason your app can handle. Only return a checkpoint when you can replay the output and no action awaits execution.
+
+For a stream, validate the terminal event and yield the copy returned by [`Model.with_turn_decision()`][agents.models.interface.Model.with_turn_decision]. The runner uses the adapter's decision. Fields with the same names in the raw event don't control the run.
 
 ## Mixing models in one workflow
 
@@ -11927,6 +11938,16 @@ english_agent = Agent(
 ## Advanced OpenAI Responses settings
 
 When you are on the OpenAI Responses path and need more control, start with `ModelSettings`.
+
+### Reasoning deadlines
+
+Use [persistent reasoning](../running_agents.md#persistent-reasoning) to give the model time to check its work across multiple calls. To control how much reasoning the model uses on a request, set `reasoning.effort` instead. You can't combine the two settings.
+
+Use the standard OpenAI Responses model with a top-level agent. A parent can't resume a checkpoint from an [agent used as a tool](../agents.md#manager-agents-as-tools). Run that agent separately or leave the deadline off the child. A top-level agent with a deadline can still call ordinary tools.
+
+Leave `truncation` unset. The SDK reserves the `clock` namespace for the hosted tool. Persistent reasoning doesn't support Chat Completions, `conversation_id`, `OpenAIConversationsSession`, or [hosted multi-agent](#hosted-multi-agent-experimental). You can use local history or [chain stored responses](../results.md#server-managed-continuation) with `previous_response_id`.
+
+Check the worker's deadline setting before resuming an approved tool. After a deadline checkpoint or with a staged renewal, an [`OpenAIResponsesModel`][agents.models.openai_responses.OpenAIResponsesModel] instance lets the SDK check the setting before running the tool. With a model name or the default model, the tool can run first. If the SDK then reports a missing setting, correct it and resume from the updated `RunState` to keep the tool result.
 
 ### Common advanced `ModelSettings` options
 
@@ -17240,6 +17261,8 @@ The result of a voice pipeline run is a [`StreamedAudioResult`][agents.voice.res
 1. [`VoiceStreamEventAudio`][agents.voice.events.VoiceStreamEventAudio], which contains a chunk of audio.
 2. [`VoiceStreamEventLifecycle`][agents.voice.events.VoiceStreamEventLifecycle], which informs you of lifecycle events like a turn starting or ending.
 3. [`VoiceStreamEventError`][agents.voice.events.VoiceStreamEventError], which is an error event.
+
+If the model pauses at a checkpoint, `SingleAgentVoiceWorkflow` raises `UserError`. The user may already have heard part of the response. To [save and resume the run](../running_agents.md#resume-in-another-process), implement a custom [`VoiceWorkflowBase`][agents.voice.workflow.VoiceWorkflowBase].
 
 Terminal pipeline errors are raised while the application consumes [`StreamedAudioResult.stream()`][agents.voice.result.StreamedAudioResult.stream]. If the speech-to-text transcription session fails to close after an otherwise clean run, the stream raises that close error instead of waiting indefinitely. If the turn has already failed and closing the transcription session also fails, the stream preserves the original turn error as the primary error.
 
@@ -28528,8 +28551,8 @@ The most common properties of an agent are:
 | `tools` | no | Tools the agent can call. See [Tools](tools.md). |
 | `mcp_servers` | no | MCP servers that provide MCP-backed tools to the agent. See the [MCP guide](mcp.md). |
 | `mcp_config` | no | Fine-tune how MCP tools are prepared, such as converting their schemas to strict mode and formatting MCP failures. See the [MCP guide](mcp.md#agent-level-mcp-configuration). |
-| `input_guardrails` | no | Check input when this agent starts the run. To also check input when another agent hands off to this agent, enable [input guardrails after a handoff](guardrails.md#input-guardrails-after-a-handoff). |
-| `output_guardrails` | no | Guardrails that run on the final output for this agent. See [Guardrails](guardrails.md). |
+| `input_guardrails` | no | Check the initial request if this agent starts the run. Also check new input when this agent receives it. To check the destination agent's full input, enable [input guardrails after a handoff](guardrails.md#input-guardrails-after-a-handoff). |
+| `output_guardrails` | no | Check each answer this agent proposes. See [Guardrails](guardrails.md). |
 | `output_type` | no | Structured output type instead of plain text. See [Output types](#output-types). |
 | `hooks` | no | Agent-scoped lifecycle callbacks. See [Lifecycle events (hooks)](#lifecycle-events-hooks). |
 | `tool_use_behavior` | no | Control whether tool results loop back to the model or end the run. See [Tool use behavior](#tool-use-behavior). |
@@ -28718,9 +28741,10 @@ The callback context also changes depending on the event:
 
 Typical hook timing:
 
--   `on_agent_start`: when a specific agent begins running; `on_agent_end`: when that agent finishes producing a final output.
+-   `on_agent_start` runs when an agent starts.
+-   `on_agent_end` runs when the agent proposes an answer. With [live input](running_agents.md#send-input-to-an-active-run), this hook can run more than once. Wait for the [final output](results.md#final-output) before publishing an answer.
 -   `on_llm_start` / `on_llm_end`: immediately around each model call.
-- `on_tool_start` / `on_tool_end`: around each local tool invocation. For function tools, the hook `context` is typically a `ToolContext`, so you can inspect tool-call metadata such as `tool_call_id`.
+-   `on_tool_start` and `on_tool_end` track attempts to invoke a local tool. For function tools, the hook `context` is typically a `ToolContext`, so you can match events by `tool_call_id`. See [Count function executions](#count-function-executions).
 -   `on_handoff`: when control moves from one agent to another.
 
 `AgentHooks.on_handoff` runs on the agent handing off control. Its `agent` parameter is the receiving agent, and `source` is the sending agent that owns the hooks. For example, when Triage hands off to Billing, the SDK calls Triage's hook with `agent=Billing` and `source=Triage`.
@@ -28749,9 +28773,50 @@ print(result.final_output)
 
 For the full callback surface, see the [Lifecycle API reference](ref/lifecycle.md).
 
+### Count function executions
+
+For a function decorated with `@tool`, the SDK can call `on_tool_start` before it validates the arguments. If validation fails, the function never starts, but the default error handler still returns a result to `on_tool_end`. The error message is the same as when the function raises an exception.
+
+To count how often the function starts, record `ctx.tool_call_id` on its first line. This example passes a fresh list as the [run context](context.md) and uses a [scripted model](testing.md#test-a-tool-workflow) to make three calls without an API key.
+
+```python
+from agents import Agent, RunConfig, Runner
+from agents.decorators import tool
+from agents.testing import ScriptedModel, assistant_message, function_call
+from agents.tool_context import ToolContext
+
+
+@tool
+async def divide(ctx: ToolContext[list[str]], divisor: int) -> float:
+    ctx.context.append(ctx.tool_call_id)
+    return 10 / divisor
+
+
+calls = [
+    function_call("divide", {"divisor": 2}, call_id="valid"),
+    function_call("divide", {"divisor": "abc"}, call_id="invalid"),
+    function_call("divide", {"divisor": 0}, call_id="zero"),
+]
+model = ScriptedModel([calls, [assistant_message("Done.")]])
+agent = Agent[list[str]](name="Calculator", model=model, tools=[divide])
+started: list[str] = []
+Runner.run_sync(
+    agent,
+    "Divide 10 by each value.",
+    context=started,
+    run_config=RunConfig(tracing_disabled=True),
+)
+model.assert_complete()
+print(len(started))  # 2
+```
+
+If you attach both tool hooks, each runs three times. The function starts twice. The SDK rejects `"abc"` before calling `divide`. The call with `0` counts because `divide` records the call ID before it raises `ZeroDivisionError`.
+
+You can [customize how function tools handle errors](tools.md#handling-errors-in-function-tools). With `@tool(failure_error_function=None)`, the runner raises an error for either failure in this example and skips `on_tool_end` for the failed call.
+
 ## Guardrails
 
-Guardrails allow you to run checks/validations on user input in parallel to the agent running, and on the agent's output once it is produced. For example, you could screen the user's input and agent's output for relevance. Read more in the [guardrails](guardrails.md) documentation.
+Input guardrails can check the initial request while the agent runs. Output guardrails check the answer the agent proposes. For example, you could screen the user's input and agent's output for relevance. Read more in the [guardrails](guardrails.md) documentation.
 
 ## Cloning/copying agents
 
@@ -29341,15 +29406,15 @@ Guardrails enable you to do checks and validations of user input and agent outpu
 
 There are two kinds of guardrails:
 
-1. Input guardrails check the initial user input and can also check input after a handoff.
-2. Output guardrails run on the final agent output
+1. Input guardrails check the initial input and any new input you stage before resuming. You can also enable checks after a handoff.
+2. Output guardrails check the answer an agent proposes before the runner accepts it.
 
 ## Workflow boundaries
 
-Guardrails are attached to agents and tools, but they do not all run at the same points in a workflow:
+These defaults apply to a run with one user request. [Follow-ups during a run](#input-guardrails-for-live-messages) can trigger checks on other agents.
 
--   **Input guardrails** run only for the first agent by default. You can also [check the destination agent's input after each handoff](#input-guardrails-after-a-handoff).
--   **Output guardrails** run only for the agent that produces the final output.
+-   **Input guardrails** on the starting agent check the initial input. The active agent's guardrails check [input added before resuming](results.md#add-input-before-resuming). You can also [check the destination agent's input after each handoff](#input-guardrails-after-a-handoff).
+-   **Output guardrails** check a candidate answer on the agent that produced it.
 -   **Tool guardrails** run on every guarded function-tool invocation, including local MCP tools when their server configures guardrails, with input guardrails before execution and output guardrails after execution.
 
 If you need checks before and/or after each custom function-tool call in a workflow that includes managers, handoffs, or delegated specialists, use tool guardrails instead of relying only on agent-level input/output guardrails.
@@ -29360,9 +29425,11 @@ A guardrail can call an external classifier directly; it does not need to run an
 
 Input guardrails run in 3 steps:
 
-1. First, the guardrail receives the same input passed to the agent.
+1. The guardrail receives the initial input, a new batch of input, or the destination agent's input after a handoff.
 2. Next, the guardrail function runs to produce a [`GuardrailFunctionOutput`][agents.guardrail.GuardrailFunctionOutput], which is then wrapped in an [`InputGuardrailResult`][agents.guardrail.InputGuardrailResult]
 3. Finally, we check if [`.tripwire_triggered`][agents.guardrail.GuardrailFunctionOutput.tripwire_triggered] is true. If true, an [`InputGuardrailTripwireTriggered`][agents.exceptions.InputGuardrailTripwireTriggered] exception is raised, so you can appropriately respond to the user or handle the exception.
+
+Use `RunState.add_input()` to stage new input before resuming. Before the next model call, the runner waits for the input guardrails on the active agent and on `RunConfig`. If you only [renew a reasoning deadline](running_agents.md#resume-in-another-process), the guardrails receive a list with one `configuration_update`. A guardrail that requires a user message will block that renewal.
 
 ### Execution modes
 
@@ -29376,11 +29443,13 @@ An input guardrail can fail before it returns a verdict. For example, a service 
 
 For a [streaming run](streaming.md#choose-what-to-show-users), handle errors around the `async for` loop over `result.stream_events()`. With a parallel guardrail, you can receive text before the check fails. Set `run_in_parallel=False` on a check that must pass before the main agent starts. The check itself can still fail.
 
-If you pass a [session](sessions/index.md) to the runner, it saves the user input by default even if an input guardrail rejects it. This applies in both modes, with or without streaming. A later run with the same session can send the rejected input to the model. To keep that input out of session history, check it in your app and call the runner only if the check passes.
+If you pass a [session](sessions/index.md) to the runner, it saves the initial user input by default even if an input guardrail rejects it. This applies in both modes, with or without streaming. A later run with the same session can send that input to the model. To keep it out of session history, check the input in your app before calling the runner.
+
+For input staged on a `RunState`, the runner checks the new batch before saving it to the session. If these checks fail, [review the staged input](results.md#add-input-before-resuming) before retrying. A later handoff check can block a model call after the session has saved the batch.
 
 ### Input guardrails after a handoff
 
-To check what each destination agent receives, attach `input_guardrails` to those agents and pass `RunConfig(run_handoff_input_guardrails=True)` to the runner. After each handoff, the runner waits for the destination agent's checks to pass before making that agent's first model call, even for guardrails configured with `run_in_parallel=True`. The runner does not repeat `RunConfig.input_guardrails`.
+To check what each destination agent receives, attach `input_guardrails` to those agents and pass `RunConfig(run_handoff_input_guardrails=True)` to the runner. After each handoff, the runner waits for the destination agent's checks to pass before making that agent's first model call, even for guardrails configured with `run_in_parallel=True`. This handoff check doesn't repeat `RunConfig.input_guardrails`.
 
 A tripwire stops the destination model call. Tools on the source agent, handoff callbacks, and destination setup may already have run.
 
@@ -29390,7 +29459,18 @@ The runner does not fetch server history. A guarded handoff raises `UserError` i
 
 For runs that pause for approval, use local history and enable the option from the start and on every resume. If you omit it on resume, the runner raises `UserError`. Retry the same `RunState` with the option enabled. A checkpoint taken during a guarded handoff before the destination's first successful model response cannot be resumed.
 
+### Input guardrails for live messages
+
+The active agent checks [live messages](running_agents.md#send-input-to-an-active-run). After a handoff, the receiving agent can check a message twice.
+
+1. The runner checks the new batch with the active agent's input guardrails and those on `RunConfig`. These checks run even when `run_handoff_input_guardrails=False`. If they reject the batch, the live messages stay in the queue.
+2. If you enable [handoff checks](#input-guardrails-after-a-handoff), the receiving agent also checks its full input before its first model call. If this check fails, the queue can already be empty and the session can contain the messages.
+
+[Check where the messages are](results.md#add-input-before-resuming) before sending a replacement.
+
 ## Output guardrails
+
+With [live input](running_agents.md#send-input-to-an-active-run), a follow-up can start another turn after an answer. Each agent that produces a candidate answer runs its own output guardrails. For example, if a follow-up leads to a handoff, the runner can check the first agent's answer and then the receiving agent's answer.
 
 Output guardrails run in 3 steps:
 
@@ -29400,7 +29480,7 @@ Output guardrails run in 3 steps:
 
 !!! Note
 
-    Output guardrails are intended to run on the final agent output, so an agent's guardrails only run if the agent is the *last* agent. Similar to the input guardrails, we do this because guardrails tend to be related to the actual Agent - you'd run different guardrails for different agents, so colocating the code is useful for readability.
+    End hooks and output guardrails can run more than once. Wait for `Runner.run()` to return or finish consuming `result.stream_events()` before publishing the [final output](results.md#final-output).
 
     Output guardrails always run after the agent completes, so they don't support the `run_in_parallel` parameter.
 
@@ -29750,7 +29830,7 @@ If both the handoff and the active [`RunConfig.handoff_input_filter`][agents.run
 
 !!! note
 
-    Handoffs stay within a single run. By default, input guardrails apply only to the first agent. Set `RunConfig(run_handoff_input_guardrails=True)` to [check each destination agent's input](guardrails.md#input-guardrails-after-a-handoff) before its first model call. Output guardrails apply only to the agent that produces the final output. Use tool guardrails when you need checks around each custom function-tool call inside the workflow.
+    Handoffs stay within a single run. The starting agent's input guardrails check the initial request. If you add input later in the run, the active agent's input guardrails check it. Set `RunConfig(run_handoff_input_guardrails=True)` to [check each destination agent's input](guardrails.md#input-guardrails-after-a-handoff) before its first model call. Each agent's output guardrails check the answer it proposes. Use tool guardrails to check each custom function-tool call.
 
 There are some common patterns (for example removing all tool calls from the history), which are implemented for you in [`agents.extensions.handoff_filters`][]
 
@@ -29998,6 +30078,34 @@ To use streaming in a run that may pause for approvals, call `Runner.run_streame
 - **Sessions and memory**: Pass a session to `Runner.run` to preserve conversation history across turns, and use `RunState` to preserve approval decisions when resuming a paused run. SQLite and OpenAI Conversations session variants are in `examples/memory/memory_session_hitl_example.py` and `examples/memory/openai_session_hitl_example.py`.
 - **Realtime agents**: The realtime demo exposes WebSocket messages that approve or reject tool calls via `approve_tool_call` / `reject_tool_call` on the `RealtimeSession` (see `examples/realtime/app/server.py` for the server-side handlers and [Realtime guide](realtime/guide.md#tool-approvals) for the API surface).
 
+## Resume a run on a timer
+
+For a reminder, your app can use a tool approval to pause the run until the reminder is due. The worker can exit while your app waits. This pattern works without [persistent reasoning](running_agents.md#persistent-reasoning).
+
+Run the [scheduled wait example](https://github.com/openai/openai-agents-python/blob/main/examples/agent_patterns/scheduled_wait.py) from the repository root. It uses a scripted model and a simulated clock, so you don't need an API key.
+
+```bash
+uv run python examples/agent_patterns/scheduled_wait.py
+```
+
+The agent requests a six-hour wait. Two hours later, a second worker reads the saved wake time and prints `4 hours left.` The user says they already checked the report, so the worker cancels the reminder.
+
+Keep `wait_for` as the only tool on this agent. It requires approval. After the run pauses, call `schedule_wait(result.to_state(), now=...)`. For a [streamed run](streaming.md#streaming-and-approvals), finish reading the stream first.
+
+The example checks for one pending `wait_for` call, a duration of 1 to 86,400 seconds, and a remaining model turn. Save the returned `ScheduledWait` on the server. It holds the serialized state, tool call ID, and `wake_at` in Unix seconds. Set a timer for `wake_at`.
+
+| What arrives | What the worker does |
+| --- | --- |
+| A timer fires early | Keep the record and set the timer for the original wake time. Skip the model call. |
+| A user message arrives before the wake time | Claim the record, reject the wait, and add the message to the state. |
+| A timer or message arrives at or after the wake time | Claim the record, approve the wait, and add any message to the state. |
+
+The example uses in-memory dictionaries. In production, check ownership and claim the record in one transaction so only one worker can resume it. Keep the record until you save the result.
+
+Pass the same time and message to `claim_wait()` and `prepare_resume()`. Only the worker that claims the record should call `prepare_resume()`. Pass the returned `RunState` to the runner with the original guardrails, hooks, and session.
+
+If a guardrail blocks an early message, the session may already contain the rejection of the wait. [Check the saved outcome](#recovering-after-a-crash) before retrying. Never approve a call that already has a result.
+
 ## Long-running approvals
 
 `RunState` is designed to be durable. Use `state.to_json()` or `state.to_string()` to store pending work in a database or queue and recreate it later with `RunState.from_json(...)` or `RunState.from_string(...)`.
@@ -30042,6 +30150,8 @@ Serialized run state includes your app context plus SDK-managed runtime metadata
 ## Versioning pending tasks
 
 If approvals may sit for a while, store a version marker for your agent definitions or SDK alongside the serialized state. You can then route deserialization to the matching code path to avoid incompatibilities when models, prompts, or tool definitions change.
+
+Snapshots with model checkpoints, turn decisions, provider timing records, or saved reasoning effort updates require a worker that can read `RunState` schema `1.29`. This also applies when a nested run needs that schema. Older workers reject the snapshot.
 
 During a rolling upgrade, update the workers that read checkpoints before enabling new writers, or route checkpoints to compatible workers. For example, SDK `0.26.2` can read schema `1.22` from `0.26.1`, but every save with `0.26.2` writes schema `1.26`, even when you load and save an older checkpoint without changing any approvals. If you roll back to `0.26.1`, those workers cannot resume the newly saved checkpoints.
 
@@ -31327,6 +31437,8 @@ if __name__ == "__main__":
 
 To end this chat session, simply type `quit` or `exit` (and press Enter) or use the `Ctrl-D` keyboard shortcut.
 
+The demo stops at a model checkpoint and doesn't save the run. To [resume after a reasoning deadline](running_agents.md#resume-in-another-process), use `Runner` directly.
+
 ================
 File: docs/results.md
 ================
@@ -31352,6 +31464,7 @@ Most applications only need a few result properties or helpers:
 | Rich run items with agent, tool, handoff, and approval metadata | `new_items` |
 | The agent that should usually handle the next user turn | `last_agent` |
 | OpenAI Responses API chaining with `previous_response_id` | `last_response_id` |
+| Why the model paused and how to resume the run | [`checkpoint_reason`][agents.result.RunResultBase.checkpoint_reason] and `to_state()` |
 | Pending approvals and a resumable snapshot | `interruptions` and `to_state()` |
 | Metadata about the current nested `Agent.as_tool()` invocation | `agent_tool_invocation` |
 | Raw model calls or guardrail diagnostics | `raw_responses` and the guardrail result arrays |
@@ -31362,7 +31475,7 @@ The [`final_output`][agents.result.RunResultBase.final_output] property contains
 
 -   a `str`, if the last agent did not have an `output_type` defined
 -   an object of type `last_agent.output_type`, if the model produced the final answer and the last agent had an output type defined
--   `None`, if the run stopped before a final output was produced, for example because it paused on an approval interruption
+-   `None`, if the run stopped before producing a final output, for example at a checkpoint or a tool approval
 
 If [tool use behavior](agents.md#tool-use-behavior) ends the run with a tool result, for example with `stop_on_first_tool`, the SDK skips the model step that parses the answer using `output_type`. For a custom `output_type`, validate the tool result yourself before treating `final_output` as that type.
 
@@ -31372,7 +31485,15 @@ Output guardrails run before the run finishes. If an output guardrail expects a 
 
     `final_output` is typed as `Any`. Handoffs can change which agent finishes the run, so the SDK cannot statically know the full set of possible output types.
 
-For a streamed run, finish consuming `stream_events()` and check for pending approvals before you read `final_output`. See [Choose what to show users](streaming.md#choose-what-to-show-users).
+For a streamed run, finish consuming [`stream_events()`](streaming.md#choose-what-to-show-users) first. Check why the run stopped before you display an answer.
+
+| What you see | What to do |
+| --- | --- |
+| `result.checkpoint_reason == "reasoning_deadline_exceeded"` | Save `result.to_state()`. The model paused, and `interruptions` is empty. [Renew the deadline](running_agents.md#resume-in-another-process) if you want the agent to continue and it has turns left. |
+| `result.interruptions` contains tool calls | [Review the calls](#interruptions-and-run-state) and approve or reject each one on the saved state. |
+| The agent finished with an answer | Use `result.final_output`. Earlier messages can describe work in progress. |
+
+Custom models can supply other checkpoint reasons. Follow the model's instructions for resuming. After cancellation, [check where the run stopped](streaming.md#cancel-streaming-after-the-current-turn) before starting another turn.
 
 ## Choose which messages to show in chat
 
@@ -31459,8 +31580,9 @@ Resubmitting computer-tool items as conversation input uses the raw Responses pa
 
 [`new_items`][agents.result.RunResultBase.new_items] gives you the richest view of what happened during the run. Common item types are:
 
--   [`InputItem`][agents.items.InputItem] for input admitted from `RunState.pending_input` immediately before a resumed model call
+-   [`InputItem`][agents.items.InputItem] for input the runner accepts from [a live queue](running_agents.md#send-input-to-an-active-run) or from `RunState.pending_input` before a model call
 -   [`MessageOutputItem`][agents.items.MessageOutputItem] for assistant messages
+-   [`ProviderItem`][agents.items.ProviderItem] for provider output the SDK keeps for replay, such as the reasoning deadline and hosted clock calls
 -   [`ReasoningItem`][agents.items.ReasoningItem] for reasoning items
 -   [`ToolSearchCallItem`][agents.items.ToolSearchCallItem] and [`ToolSearchOutputItem`][agents.items.ToolSearchOutputItem] for Responses tool search requests and loaded tool-search results
 -   [`ToolCallItem`][agents.items.ToolCallItem] and [`ToolCallOutputItem`][agents.items.ToolCallOutputItem] for tool calls and their results
@@ -31535,6 +31657,12 @@ This recovery does not apply after the run has accepted a final output, complete
 
 #### Add input before resuming
 
+If the run is still active, use [`RunInputQueue`](running_agents.md#send-input-to-an-active-run). After a [guardrail blocks a follow-up](guardrails.md#input-guardrails-for-live-messages), wait for the run to stop. Check `updates.pending_input`, `state.pending_input` if you have a saved state, and any session history before retrying.
+
+To replace a message still in the queue, call `updates.take_pending_input()`. Queue the replacement and any other messages you want to keep. `state.clear_pending_input()` only clears input on the state.
+
+If you steer a run that uses `previous_response_id`, `state.pending_input` can contain the original task. Keep that task when you replace the correction. If a request times out, check whether the provider received the task before sending it again. If the SDK can't restore a hosted tool approval, review the action again before you approve it.
+
 Use [`RunState.add_input()`][agents.run_state.RunState.add_input] when new user input arrives after a run pauses or stops after a completed turn, but before the unfinished run reaches its next model call. A string becomes a user message, and multiple calls preserve insertion order. The staged input is part of serialized `RunState`, so it survives `to_json()` / `from_json()` and `to_string()` / `from_string()` round trips.
 
 If a tool call needs approval, review its arguments before you approve it. Staging a message does not change those arguments. For example, you can ask for a shorter summary without changing how the tool generates the report.
@@ -31559,7 +31687,7 @@ When a client-managed [`Session`][agents.memory.session.Session] is configured, 
 
 `RunState.add_input()` rejects a terminal state, a state with no remaining model turns, a state in which an accepted model response is awaiting local processing, and an interrupted state whose pending tool result may end the run before another model call. In those cases, finish the current run and start a new user turn instead.
 
-For streaming runs, finish consuming [`stream_events()`][agents.result.RunResultStreaming.stream_events] first, then inspect `result.interruptions` and resume from `result.to_state()`. For the full approval flow, see [Human-in-the-loop](human_in_the_loop.md).
+For streaming runs, finish consuming [`stream_events()`][agents.result.RunResultStreaming.stream_events] first. Check [why the run stopped](#final-output) before resuming from `result.to_state()`. For the full approval flow, see [Human-in-the-loop](human_in_the_loop.md).
 
 ### Server-managed continuation
 
@@ -31587,14 +31715,14 @@ If you also need the parsed structured input for that nested run, read `context_
 
 -   [`stream_events()`][agents.result.RunResultStreaming.stream_events] to consume semantic stream events
 -   [`current_agent`][agents.result.RunResultStreaming.current_agent] to track the active agent mid-run
--   [`is_complete`][agents.result.RunResultStreaming.is_complete] to see whether the streamed run has fully finished
+-   [`is_complete`][agents.result.RunResultStreaming.is_complete] to see whether the stream has ended, including at a checkpoint or approval
 -   [`cancel(...)`][agents.result.RunResultStreaming.cancel] to stop the run immediately or after the current turn
 
 Keep consuming `stream_events()` until the async iterator finishes. A streaming run is not complete until that iterator ends, and summary properties such as `final_output`, `interruptions`, `raw_responses`, and session-persistence side effects may still be settling after the last visible token arrives.
 
 If you call `cancel()`, continue consuming `stream_events()` so cancellation and cleanup can finish correctly.
 
-Python does not expose a separate streamed `completed` promise or `error` property. Streaming failures that terminate the run are raised by `stream_events()`, and `is_complete` reflects whether the run has reached its terminal state.
+Python does not expose a separate streamed `completed` promise or `error` property. `stream_events()` raises errors that terminate the run.
 
 ### Raw responses
 
@@ -31662,18 +31790,17 @@ When you call any of the three `Runner` methods above, you pass in a starting ag
 -   a list of input items in the OpenAI Responses API format, or
 -   a [`RunState`][agents.run_state.RunState] when resuming a paused run or a run stopped with `cancel(mode="after_turn")`. The state can also carry [input staged for the next resumed model call](results.md#add-input-before-resuming).
 
-The runner then runs a loop:
+By default, the runner calls the current agent's model and uses its response to decide what to do next.
 
-1. We call the LLM for the current agent, with the current input.
-2. The LLM produces its output.
-    1. If the runner classifies the LLM's output as final output, the loop ends and we return the result.
-    2. If the LLM requests a handoff, we update the current agent and input, and re-run the loop.
-    3. If the LLM produces tool calls, we run those tool calls, append the results, and re-run the loop.
-3. If another turn would exceed `max_turns`, the runner raises [`MaxTurnsExceeded`][agents.exceptions.MaxTurnsExceeded]. You can [inspect completed work](#inspect-completed-work-after-a-turn-limit) or pass `max_turns=None` to disable this limit.
+| Model response | What the runner does |
+| --- | --- |
+| Final answer | Checks the output guardrails and returns the [result](results.md#final-output). |
+| Handoff | Switches to the receiving agent and calls its model. |
+| Tool calls | Calls the tools or pauses for [approval](human_in_the_loop.md). By default, the runner sends the tool results back to the model. |
+| Progress update with `end_turn=False` | Calls the model again. With [persistent reasoning](#persistent-reasoning), the model can keep working even after it sends a message with no tool calls. |
+| Checkpoint | Pauses and returns a result you can [save and resume](#resume-in-another-process), for example when the model reaches a reasoning deadline. |
 
-!!! note
-
-    The rule for whether the LLM output is considered as a "final output" is that it produces text output with the desired type, and there are no tool calls.
+If another turn would exceed `max_turns`, the runner raises [`MaxTurnsExceeded`][agents.exceptions.MaxTurnsExceeded] by default. You can [inspect completed work](#inspect-completed-work-after-a-turn-limit) or pass `max_turns=None` to disable this limit.
 
 ### Streaming
 
@@ -31772,6 +31899,7 @@ Use `RunConfig` to override behavior for a single run without changing each agen
 
 ##### Guardrails, handoffs, and model input shaping
 
+-   [`input_queue`][agents.run.RunConfig.input_queue] lets a user [add a follow-up or correct an active run](#send-input-to-an-active-run).
 -   [`input_guardrails`][agents.run.RunConfig.input_guardrails], [`output_guardrails`][agents.run.RunConfig.output_guardrails]: A list of input or output guardrails to include on all runs.
 -   [`run_handoff_input_guardrails`][agents.run.RunConfig.run_handoff_input_guardrails] (default `False`): Wait for the destination agent's input guardrails before its first model call after each handoff. See [Input guardrails after a handoff](guardrails.md#input-guardrails-after-a-handoff) for history and resume requirements.
 -   [`handoff_input_filter`][agents.run.RunConfig.handoff_input_filter]: A global input filter to apply to all handoffs, if the handoff doesn't already have one. The input filter allows you to edit the inputs that are sent to the new agent. See the documentation in [`Handoff.input_filter`][agents.handoffs.Handoff.input_filter] for more details.
@@ -31903,6 +32031,206 @@ Scope notes:
 -   It does not rewrite user-supplied initial input items.
 -   `call_model_input_filter` can still intentionally reintroduce reasoning IDs after this policy is applied.
 
+## Persistent reasoning
+
+Use [persistent reasoning](https://developers.openai.com/api/docs/guides/persistent-reasoning) for tasks that can take many attempts. The [agent loop](#the-agent-loop) already lets the model call tools repeatedly. With persistent reasoning, the model can manage its time across those calls. Give the agent a way to check each change and tell it when to stop.
+
+| Task | How the agent checks its work |
+| --- | --- |
+| Migrate an API client | Update one package at a time. Run its tests, then run the full suite to find callers that still use the old API. |
+| Fix a checkout bug | Reproduce the failure on a test site. After each fix, retry checkout in a desktop and a mobile browser. |
+| Reconcile two reports | Match records by ID, investigate differences, and list any entries that still don't match. |
+
+If time runs out, the runner can return a **checkpoint**. You can save the unfinished run and give the agent more time without starting over. If you only need a reminder at a specific time, [schedule a wait](human_in_the_loop.md#resume-a-run-on-a-timer).
+
+Persistent reasoning is in beta on the Responses API. Before you run the example, [set your API key](quickstart.md#set-an-openai-api-key) and set [`OPENAI_DEFAULT_MODEL`](models/index.md#default-model) to a supported model such as `gpt-6.3-astra`. Use `openai` 3.67.0 or another version of the Python client that includes `ResponseReasoningDeadline`.
+
+Set `reasoning.experimental.persistent.deadline` to `"24h"`, the only supported value. Leave `reasoning.effort` unset. The SDK adds the hosted `clock` tool and requests encrypted reasoning for later calls. See [which settings you can combine](models/index.md#reasoning-deadlines).
+
+### Migrate an API client
+
+An export job calls `fetch()` to get a list of users. After an API change, `fetch()` returns a dictionary with two keys, `items` and `next_cursor`. The old code now loops over the keys, so `user["id"]` raises a `TypeError`.
+
+The script runs two regression tests and sends the failures to the agent. The agent can call the `run_tests` [function tool](tools.md#function-tools) after each edit. In this example, the second test catches a fix that silently drops users.
+
+| What `export_ids` does | One page | Two pages |
+| --- | --- | --- |
+| Loops over `fetch()` | `TypeError` | `TypeError` |
+| Reads `fetch()["items"]` | Passes | Returns `[101]` instead of `[101, 102]`. |
+| Passes `next_cursor` to `fetch()` until the cursor is `None` | Passes | Passes |
+
+The agent might fix both failures on its first try. If the runner returns a checkpoint after the second test fails, the saved run includes the proposed code and the test report. The agent can use both to decide what to change next.
+
+Start Docker and install the SDK with [Docker support](sandbox/clients.md#local-clients). The tool tests each version in a fresh container with networking disabled. It uses sample data and leaves your project files alone.
+
+```bash
+pip install "openai-agents[docker]"
+docker pull python:3.14-slim
+```
+
+Save the following helper as `export_tests.py`. It prints each version of the function and sends the test report to the agent. If the code keeps fetching the same page, the tool can report a timeout after 10 seconds. The agent can try another edit within the same reasoning deadline.
+
+??? example "Test helper and regression tests (export_tests.py)"
+
+    ```python
+    from contextlib import closing
+
+    from docker import from_env  # type: ignore[import-untyped]
+
+    from agents.sandbox import ExecTimeoutError, Manifest
+    from agents.sandbox.entries import File
+    from agents.sandbox.sandboxes.docker import DockerSandboxClient, DockerSandboxClientOptions
+
+    original = """def export_ids(fetch):
+        return [user["id"] for user in fetch()]
+    """
+
+    tests = """import unittest
+    from export import export_ids
+
+
+    class ExportTests(unittest.TestCase):
+        def test_one_page(self):
+            def fetch(cursor=None):
+                return {"items": [{"id": 101}], "next_cursor": None}
+
+            self.assertEqual(export_ids(fetch), [101])
+
+        def test_two_pages(self):
+            pages = {
+                None: {"items": [{"id": 101}], "next_cursor": "abc"},
+                "abc": {"items": [{"id": 102}], "next_cursor": None},
+            }
+            self.assertEqual(export_ids(lambda cursor=None: pages[cursor]), [101, 102])
+    """
+
+
+    async def run_tests(source: str) -> str:
+        """Run both tests against the complete source of export.py."""
+        manifest = Manifest(
+            entries={
+                "export.py": File(content=source.encode()),
+                "test_export.py": File(content=tests.encode()),
+            }
+        )
+        with closing(from_env()) as docker:
+            client = DockerSandboxClient(docker)
+            session = await client.create(
+                manifest=manifest,
+                options=DockerSandboxClientOptions(image="python:3.14-slim", network_mode="none"),
+            )
+            try:
+                async with session:
+                    try:
+                        result = await session.exec("python -m unittest -v", timeout=10)
+                    except ExecTimeoutError:
+                        report = "Tests timed out after 10 seconds. Check that the cursor advances."
+                    else:
+                        output = result.stderr.decode(errors="replace")
+                        report = f"Exit code {result.exit_code}\n{output}"
+            finally:
+                await client.delete(session)
+        print(source, report, sep="\n")
+        return report
+    ```
+
+### Start a run and renew the deadline once
+
+This example can finish in a few turns. A migration across many packages may need more time. The 24-hour deadline includes time spent waiting for tools. A step in progress can finish after the deadline. Your client, proxy, or [model-call timeout](models/index.md#model-call-timeouts) can end a request sooner.
+
+Each turn counts toward `max_turns` (10 by default), even if the model only reports progress. Renewing the deadline keeps the original turn count and limit. A longer run can cost more.
+
+Save this script as `migration.py` next to `export_tests.py`. The script allows 12 model turns in total and at most one renewal. It keeps the checkpoint in memory.
+
+```python
+import asyncio
+
+from export_tests import original, run_tests
+
+from agents import Agent, ModelSettings, OpenAIResponsesModel, Runner, RunState
+from agents.decorators import tool
+
+
+async def migration_task() -> str:
+    failures = await run_tests(original)
+    return f"""Migrate export_ids(fetch) to the new API. fetch(cursor=None) returns
+a page with items and next_cursor. Keep every user ID in the original order.
+Call run_tests with the full source after each edit. Use the failures to guide
+your next change. When both tests pass, summarize the fix. If you get stuck,
+report the remaining failure.
+
+Original export.py:
+{original}
+Test results:
+{failures}"""
+
+
+def make_agent() -> Agent:
+    return Agent(
+        name="Migration assistant",
+        tools=[tool(run_tests)],
+        model_settings=ModelSettings(
+            reasoning={"experimental": {"persistent": {"deadline": "24h"}}},
+        ),
+    )
+
+
+async def migrate():
+    task = await migration_task()
+    result = await Runner.run(make_agent(), task, max_turns=12)
+    if result.checkpoint_reason == "reasoning_deadline_exceeded":
+        saved = result.to_state().to_string()
+
+        # Another process can start here with the same agent definition.
+        agent = make_agent()
+        state = await RunState.from_string(agent, saved)
+        if state.has_remaining_turns:
+            state.add_input([OpenAIResponsesModel.persistent_reasoning_update()])
+            result = await Runner.run(agent, state)
+    return result
+
+
+if __name__ == "__main__":
+    result = asyncio.run(migrate())
+    if result.checkpoint_reason or result.interruptions:
+        saved_state = result.to_state().to_string()
+        print("The run paused for review.")
+    else:
+        print(result.final_output)
+```
+
+Run `python migration.py`. The first report shows two errors. Look for `Ran 2 tests` and `OK` below the version that passes. Review that code before you use it. If the run pauses again or has no turns left at the deadline, the script prints a pause message.
+
+To try a renewal without Docker, an API key, or a 24-hour wait, run the [reasoning deadlines example](https://github.com/openai/openai-agents-python/blob/main/examples/agent_patterns/reasoning_deadlines.py) from the repository root.
+
+```bash
+uv run python examples/agent_patterns/reasoning_deadlines.py
+```
+
+The example simulates a deadline and resumes a report review. It prints a shortfall of 30 units. Pass `max_renewals=0` to the example's `main()` to see the pause instead. Your app decides how many renewals to allow.
+
+### Resume in another process
+
+When `result.checkpoint_reason` is `"reasoning_deadline_exceeded"`, the model has paused. `result.final_output` is `None` and `result.interruptions` is empty. For a [streamed run](streaming.md#streaming-and-reasoning-deadlines), finish reading the stream first.
+
+1. Save `result.to_state().to_string()` in [trusted server storage](human_in_the_loop.md#keep-approval-state-on-the-server). A session or `previous_response_id` alone can't restore the turn count.
+2. Let one process claim the checkpoint. Make sure it uses a [compatible SDK version](human_in_the_loop.md#versioning-pending-tasks). Restore the state with `RunState.from_string()` and the same agent definition, including instructions, tools, and deadline.
+3. Check `state.has_remaining_turns`. If the deadline expired on the last turn, keep the checkpoint for review. If turns remain, record the renewal attempt and previous deadline before sending the request.
+4. Stage a [configuration update][agents.models.openai_responses.OpenAIResponsesModel.persistent_reasoning_update] with `state.add_input()`. Setting `"24h"` on the agent keeps the same deadline. The update requests another 24 hours.
+5. Pass the state to `Runner.run()` or `Runner.run_streamed()` with the original guardrails, hooks, and [session](sessions/index.md#resuming-interrupted-runs-with-the-same-session). The runner checks the update with the [input guardrails](guardrails.md#input-guardrails) before sending it. Check the [new result](results.md#final-output) before showing an answer.
+
+If the model asks to keep working with `end_turn=False` on the last turn, the runner raises [`MaxTurnsExceeded`][agents.exceptions.MaxTurnsExceeded] by default.
+
+### Check whether a renewal succeeded
+
+Before a second renewal, check that the service extended the deadline. The [reasoning deadlines example](https://github.com/openai/openai-agents-python/blob/main/examples/agent_patterns/reasoning_deadlines.py) looks in `result.raw_responses` for a `reasoning_deadline` item with `reason="updated"` and a different `deadline`. After [compaction](models/index.md#advanced-openai-responses-settings), the API can send `reason="activated"` with the same deadline. That doesn't grant more time.
+
+If a request times out, you may have no result to inspect. Keep the attempt on record. Don't send another renewal until you know what happened to the previous request.
+
+!!! warning "A tool finishes after the deadline"
+
+    You can only use the renewal code above if the runner returns a checkpoint. If you send a tool result alone after the deadline, the API can return HTTP 400 before you get a checkpoint. To continue that turn through the Responses API, send the tool result followed by a `configuration_update` in the same request. See [Handle an expired deadline](https://developers.openai.com/api/docs/guides/persistent-reasoning#handle-an-expired-deadline).
+
 ## State and conversation management
 
 ### Choose a memory strategy
@@ -31924,9 +32252,78 @@ There are four common ways to carry state into the next turn:
     (`conversation_id`, `previous_response_id`, or `auto_previous_response_id`) in the
     same run. Choose one approach per call.
 
+### Send input to an active run
+
+Suppose a user asks for a meeting announcement, then changes the time while the agent is writing. Pass a [`RunInputQueue`][agents.run_config.RunInputQueue] to the runner so the user can correct the time without starting a second run. You can use the queue with `Runner.run()` or `Runner.run_streamed()` without enabling persistent reasoning.
+
+| What the user wants | What to call | What happens |
+| --- | --- | --- |
+| Add a detail | `updates.add_input("Include Room 2.")` | The current request can finish. The runner can send the follow-up on the next model call, even after an answer. |
+| Correct a mistake | `updates.steer("Start at 7 PM instead.")` | The runner interrupts an open request if it can safely repeat it. Otherwise, it queues the correction. |
+| Stop after the current turn | [`result.cancel(mode="after_turn")`](streaming.md#cancel-streaming-after-the-current-turn) | The streamed run stops after the turn. Check the queue for messages the runner didn't take. |
+
+Create a queue for one active run. An input handler on the same event loop can call either queue method as soon as `Runner.run_streamed()` returns. Both methods take a string and return immediately. This example uses your [OpenAI API key](quickstart.md#set-an-openai-api-key).
+
+```python
+import asyncio
+
+from agents import Agent, RunInputQueue, Runner
+
+
+async def main():
+    updates = RunInputQueue()
+    result = Runner.run_streamed(
+        Agent(name="Editor"),
+        "Announce that book club starts at 6 PM.",
+        run_config={"input_queue": updates},
+    )
+
+    # Simulate a correction from the user.
+    updates.steer("Start at 7 PM instead.")
+    async for _event in result.stream_events():
+        pass
+
+    if result.checkpoint_reason or result.interruptions:
+        print("The run paused for review.")
+    else:
+        print(result.final_output)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Here the correction arrives before the first request starts, so the runner sends both messages in one turn. Once the runner sends a request, it counts toward `max_turns` even if steering interrupts it. Retries share that turn. A provider can charge for an interrupted request without reporting token usage.
+
+Steering never stops a tool that has started. With hosted tools or a mutable conversation, the runner can queue the correction to avoid repeating work.
+
+After a [handoff](handoffs.md), the receiving agent can see the follow-up. Its [input guardrails](guardrails.md#input-guardrails-for-live-messages) check the new messages. Nested [agents used as tools](agents.md#manager-agents-as-tools) don't inherit the queue.
+
+Check who can send messages and limit each sender's rate. The queue holds up to 64 pending messages and 64 KiB of UTF-8 text in total. Messages awaiting a model response still count. If a message would exceed either limit, both methods raise `UserError` before adding it or interrupting the request.
+
+To try `add_input()` without an API key, run the [live input example](https://github.com/openai/openai-agents-python/blob/main/examples/agent_patterns/live_input.py) from the repository root.
+
+```bash
+uv run python examples/agent_patterns/live_input.py
+```
+
+The example adds a room as the first answer arrives. The end hook runs twice. The app prints only the last answer, which includes Room 2.
+
+#### Keep messages when a run stops
+
+The queue lives in your process. `RunState` doesn't save messages still in the queue. If a process can restart, save user messages in your app before queuing them. Track which messages the agent has already received so you can avoid sending them twice.
+
+Check `updates.pending_input` after the run stops, even if you got a final answer. It returns a copy of the messages the runner hasn't taken. For example, the agent can answer on its last turn and leave a follow-up in the queue. Save that message for the next user turn.
+
+If the run paused, you can pass the same queue when you resume. To transfer messages to another worker, call `updates.take_pending_input()` after the run stops. It removes and returns the messages in order. Calling it during an active run raises `UserError`.
+
+For a reasoning deadline, call `state = result.to_state()` and check `state.has_remaining_turns`. If turns remain and you want to renew, call `state.add_input([OpenAIResponsesModel.persistent_reasoning_update()])` first. Then [call `state.add_input(text)`](results.md#add-input-before-resuming) for each message. Preserve any input already in `state.pending_input`. Keep the messages until you save the updated state.
+
+For an approval, check whether the tool result can end the run. If it can, `state.add_input()` can raise `UserError` even with turns left. Keep the message separately for the next user turn. Adding input never approves a tool.
+
 ### Conversations/chat threads
 
-Calling any of the run methods can result in one or more agents running (and hence one or more LLM calls), but it represents a single logical turn in a chat conversation. For example:
+By default, a run represents one turn in a chat conversation. Several agents and model calls can contribute to that turn. For example:
 
 1. User turn: user enters text
 2. Runner run: first agent calls LLM, runs tools, does a handoff to a second agent, second agent runs more tools, and then produces an output.
@@ -32326,7 +32723,7 @@ The SDK raises exceptions in certain cases. The full list is in [`agents.excepti
 -   [`ModelBehaviorError`][agents.exceptions.ModelBehaviorError]: This exception occurs when the underlying model (LLM) produces unexpected or invalid outputs. This can include:
     -   Malformed JSON: When the model provides a malformed JSON structure for tool calls or in its direct output, especially if a specific `output_type` is defined.
     -   Unexpected tool-related failures: When the model fails to use tools in an expected manner
-    -   Failed or incomplete non-streaming Responses calls: `OpenAIResponsesModel` and the Responses path in `AnyLLMModel` raise this exception when the returned response has terminal status `failed` or `incomplete`. The exception identifies the terminal status and includes available error or incomplete details from the response.
+    -   `OpenAIResponsesModel` and the Responses path in `AnyLLMModel` raise this exception for failed or incomplete non-streaming responses. The exception includes the status and available details. With [persistent reasoning](#persistent-reasoning), `OpenAIResponsesModel` can return a checkpoint for `reasoning_deadline_exceeded` if the SDK can safely replay the output. A partial tool call or a different cutoff, such as `max_output_tokens`, still raises an error.
 -   [`ToolTimeoutError`][agents.exceptions.ToolTimeoutError]: This exception is raised when a function tool call exceeds its configured timeout and the tool uses `timeout_behavior="raise_exception"`.
 -   [`UserError`][agents.exceptions.UserError]: This exception is raised when you (the person writing code using the SDK) make an error while using the SDK. This typically results from incorrect code implementation, invalid configuration, or misuse of the SDK's API.
 -   [`InputGuardrailTripwireTriggered`][agents.exceptions.InputGuardrailTripwireTriggered], [`OutputGuardrailTripwireTriggered`][agents.exceptions.OutputGuardrailTripwireTriggered]: `InputGuardrailTripwireTriggered` is raised when an input guardrail's conditions are met, and `OutputGuardrailTripwireTriggered` is raised when an output guardrail's conditions are met. Input guardrails check incoming messages before processing, while output guardrails check the agent's final response before delivery.
@@ -32466,7 +32863,9 @@ A `message_output_created` event means the agent finished one message. The agent
 
 In a single run with a handoff, you can receive text from the first agent and then from the specialist. If your app runs a router and a specialist separately, each run can have its own final output. [Choose which messages to show in chat](results.md#choose-which-messages-to-show-in-chat) before you send them to the client.
 
-If your UI needs only the final answer, wait for `result.stream_events()` to finish successfully and check for [pending approvals](#streaming-and-approvals) before reading `result.final_output`. For structured output, select the fields you want to display from the validated object. Text deltas can split a JSON field across events or contain parts of several fields.
+If your UI needs only the final answer, wait for `result.stream_events()` to finish successfully. Check [`result.checkpoint_reason`](results.md#final-output) and [`result.interruptions`](#streaming-and-approvals) before reading `result.final_output`. A stream can end with `is_complete=True` while the agent is paused.
+
+For structured output, select the fields you want to display from the validated object. Text deltas can split a JSON field across events or contain parts of several fields.
 
 Keep SDK events on the server. Raw events can contain fragments of tool arguments, and run items can contain the full arguments or tool results. [Trace settings](tracing.md#sensitive-data) such as `trace_include_sensitive_data=False` leave the event stream unchanged. Even a text delta can repeat private data. Send only content your application has checked for the current user.
 
@@ -32515,6 +32914,42 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
+## Streaming and reasoning deadlines
+
+With [persistent reasoning](running_agents.md#persistent-reasoning), a raw `response.incomplete` event can signal a deadline. Let the runner check whether it can resume the run. If the stream raises an error, handle the error before using the result.
+
+To stream the [API client migration](running_agents.md#migrate-an-api-client), save this script as `stream_migration.py` next to `export_tests.py` and `migration.py`. Start Docker and run `python stream_migration.py`. The test helper prints each revision and its test report. The script prints the UTC deadline when it arrives, then the final answer or a pause message when the stream ends.
+
+```python
+import asyncio
+
+from migration import make_agent, migration_task
+
+from agents import ProviderItem, Runner
+
+
+async def main():
+    task = await migration_task()
+    result = Runner.run_streamed(make_agent(), task, max_turns=12)
+    async for event in result.stream_events():
+        if event.type == "run_item_stream_event" and isinstance(event.item, ProviderItem):
+            item = event.item.raw_item
+            if item["type"] == "reasoning_deadline":
+                print("Deadline (UTC)", item["deadline"])
+    return result
+
+
+if __name__ == "__main__":
+    result = asyncio.run(main())
+    if result.checkpoint_reason or result.interruptions:
+        saved = result.to_state().to_string()
+        print("The run paused for review.")
+    else:
+        print(result.final_output)
+```
+
+If `result.checkpoint_reason == "reasoning_deadline_exceeded"`, [restore `saved` and stage a renewal](running_agents.md#resume-in-another-process). If a tool needs approval, [review its arguments](#streaming-and-approvals). You can switch between `Runner.run()` and `Runner.run_streamed()` when you resume.
+
 ## Streaming and approvals
 
 Streaming is compatible with runs that pause for tool approval. If a tool requires approval, `result.stream_events()` finishes and pending approvals are exposed in [`RunResultStreaming.interruptions`][agents.result.RunResultStreaming.interruptions]. Convert the result to a [`RunState`][agents.run_state.RunState] with `result.to_state()`, approve or reject the interruption, and then resume with `Runner.run_streamed(...)`.
@@ -32537,7 +32972,11 @@ For a full pause/resume walkthrough, see the [human-in-the-loop guide](human_in_
 
 ## Cancel streaming after the current turn
 
+To correct a request while the agent keeps working, [steer the run](running_agents.md#send-input-to-an-active-run). If steering interrupts the request, the runner drops unread events from that request. Your UI may already show earlier text. Treat it as a draft until the stream ends.
+
 If you need to stop a streaming run in the middle, call [`result.cancel()`][agents.result.RunResultStreaming.cancel]. By default this stops the run immediately. To let the current turn finish cleanly before stopping, call `result.cancel(mode="after_turn")` instead.
+
+If you cancel while the runner prepares a follow-up, it skips input guardrails that haven't started for that follow-up. A local session write that has already started can delay cancellation. Set a timeout on your session client. After the stream ends, [check for pending messages](running_agents.md#keep-messages-when-a-run-stops).
 
 A streamed run is not complete until `result.stream_events()` finishes. The SDK may still be persisting session items, finalizing approval state, or compacting history after the last visible token.
 
@@ -32592,12 +33031,15 @@ This example assumes one consumer and cooperative asynchronous tools. A further 
 -   `tool_search_called`
 -   `tool_search_output_created`
 -   `tool_output`
+-   `provider_item_created`
 -   `reasoning_item_created`
 -   `mcp_approval_requested`
 -   `mcp_approval_response`
 -   `mcp_list_tools`
 
 `handoff_occured` is intentionally misspelled for backward compatibility.
+
+`provider_item_created` carries a [`ProviderItem`][agents.items.ProviderItem]. For example, `event.item.raw_item["type"]` can be `reasoning_deadline`, `current_time_reminder`, `clock_call`, or `clock_call_output`. The Responses API runs the clock. You don't need to send a tool result.
 
 A handoff call is emitted only as `handoff_requested`; it is not also emitted as `tool_called`. Ordinary function tool calls in the same turn still emit `tool_called`.
 
