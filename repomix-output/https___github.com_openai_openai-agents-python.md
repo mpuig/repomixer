@@ -12567,6 +12567,10 @@ Provider-marked unsafe failures are also blocked by default. For a non-streaming
 
 Stateful follow-up requests using `previous_response_id` or `conversation_id` fail closed when replay safety is unknown. For those requests, non-provider predicates such as `network_error()` or `http_status([500])` are not enough by themselves. Include a replay-safe approval from the provider, typically via `retry_policies.provider_suggested()`, or explicitly approve a non-streaming failure that the provider marked unsafe as described above.
 
+A request can trigger remote work if it offers a hosted MCP tool or forwards an MCP approval response. The runner blocks retries for these requests when replay safety is unknown. If a Responses WebSocket request times out after the runner sends it, the tool may already have run. A missing result can mean the service is still processing the action or the lookup is out of date.
+
+If the service prevents duplicates with an idempotency key, reuse the same key and action parameters while that guarantee remains valid. Otherwise, retry only after the service confirms that earlier attempts did not perform the action and can no longer do so. See [Recovering after a crash](../human_in_the_loop.md#recovering-after-a-crash).
+
 ### Runner and agent merge behavior
 
 `retry` and `retry.backoff` merge field by field. Each non-`None` field in `RunConfig.model_settings` takes precedence over the same field in `Agent.model_settings`. Agent fields remain in effect when the corresponding run-level fields are unset.
@@ -16508,7 +16512,11 @@ Use this when sandbox state lives in your own storage or job system and you want
 
 Session-state serialization omits native `host_path` values. To resume host-backed grants, provide the current trusted manifest through `SandboxRunConfig.manifest` or `agent.default_manifest`; otherwise resume fails before the sandbox starts. Never derive host paths from serialized or other untrusted input.
 
-Session-state and `RunState` serialization also remove cloud mount credentials, credential-bearing helper configuration, and in-container credential-exposure acknowledgements. For a backend that supports resuming mounted sessions, provide the current trusted manifest through `SandboxRunConfig.manifest` or `agent.default_manifest` when the state contains redacted mount authority. When the mount entry named `"data"` needs mount-scoped acknowledgement, retain the copied manifest with `trusted_manifest = trusted_manifest.with_in_container_mount_credential_exposure_acknowledged("data")` before resuming. Use `trusted_manifest = trusted_manifest.with_in_container_mount_broad_credential_exposure_acknowledged("data")` for broad authority, and call both methods when the mount uses both authority classes. Pass every exact mount path that needs an acknowledgement. The Agents SDK restores credentials only when the current trusted manifest has exactly the same credential-free mount topology as the persisted state. Missing or mismatched trusted configuration causes resume to fail before the sandbox starts; serialized state never grants authority by itself. `VercelSandboxClient` cannot resume a mounted session, so start a new sandbox with the trusted manifest instead.
+The SDK omits cloud mount credentials and any helper settings that contain them from saved session state and `RunState`. It also omits acknowledgements for exposing credentials inside the sandbox. Saved state alone cannot grant access. To restore those credentials, pass the current trusted manifest through `SandboxRunConfig.manifest` or `agent.default_manifest`. The mount configuration must match the saved configuration exactly after the SDK removes credentials. If the manifest is missing or the mounts differ, the SDK stops before the sandbox starts.
+
+For each mount that requires an acknowledgement, pass its exact path. Keep the copy of the manifest that each method returns. For a mount at `"data"`, use `trusted_manifest = trusted_manifest.with_in_container_mount_credential_exposure_acknowledged("data")` for credentials scoped to that mount. For broader access, use `trusted_manifest = trusted_manifest.with_in_container_mount_broad_credential_exposure_acknowledged("data")`. Call both methods if the mount needs both acknowledgements.
+
+To remove a mount or change its path or source, start a new session with the trusted manifest. Some providers cannot reuse a persistent mount after the SDK restores credentials from the trusted manifest. If the provider rejects the mount, start a new session even if the credentials have not changed. `VercelSandboxClient` always requires a new session for mounted sandboxes.
 
 ### Start from a snapshot
 
@@ -16530,6 +16538,8 @@ run_config = RunConfig(
 ```
 
 Use this when a run that creates a fresh sandbox session should start from saved workspace contents rather than only `agent.default_manifest`. See [examples/sandbox/memory.py](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/memory.py) for a local snapshot flow and [examples/sandbox/sandbox_agent_with_remote_snapshot.py](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/sandbox_agent_with_remote_snapshot.py) for a remote snapshot client.
+
+The SDK excludes mount paths from workspace tar archives, even for mounts with `ephemeral=False`. If an older archive contains a mount path or files under it, the SDK can reject the restore. Rebuild the archive from workspace files only and configure the mounts in the trusted manifest.
 
 ### Load skills from Git
 
@@ -17344,6 +17354,17 @@ session = EncryptedSession(
     session_id="user-123", underlying_session=underlying, encryption_key=encryption_key
 )
 ```
+
+### With Redis sessions
+
+When `EncryptedSession` wraps a [`RedisSession`](index.md#redis-sessions), `pop_item()` checks the newest encrypted item before removing it. If the encryption key cannot authenticate the item, `pop_item()` raises `InvalidToken` and leaves that item in place.
+
+Grant the Redis client permission to run the commands for its connection type.
+
+- **Pooled standalone clients** use `WATCH` and `LINDEX`, then run `LTRIM` in a transaction (`MULTI` and `EXEC`). The client can also send `UNWATCH` if the item changes before the transaction starts.
+- **Redis Cluster clients** and **dedicated standalone clients** (`single_connection_client=True`) run a single-key `EVAL` script that calls `LINDEX` and `RPOP`.
+
+The built-in `RedisSession` supports reading and popping items on Redis Cluster. Appending items, clearing history, and replacing history during compaction require standalone Redis.
 
 ### With SQLAlchemy sessions
 
@@ -30317,6 +30338,16 @@ Input guardrails run in 3 steps:
 2. Next, the guardrail function runs to produce a [`GuardrailFunctionOutput`][agents.guardrail.GuardrailFunctionOutput], which is then wrapped in an [`InputGuardrailResult`][agents.guardrail.InputGuardrailResult]
 3. Finally, we check if [`.tripwire_triggered`][agents.guardrail.GuardrailFunctionOutput.tripwire_triggered] is true. If true, an [`InputGuardrailTripwireTriggered`][agents.exceptions.InputGuardrailTripwireTriggered] exception is raised, so you can appropriately respond to the user or handle the exception.
 
+Use `RunConfig.input_guardrail_input_format` to choose how the starting agent's guardrails and run-level guardrails receive an initial string. For example, the runner can pass `"Hello"` directly or wrap it in a list as `[{"role": "user", "content": "Hello"}]`.
+
+| Setting | `Runner.run()` and `Runner.run_sync()` | `Runner.run_streamed()` |
+| --- | --- | --- |
+| `None` (default) | String | List |
+| `"preserve"` | String | String |
+| `"input_items"` | List | List |
+
+All three settings preserve lists, including input the runner has combined with session history. This option affects only the initial guardrail checks. It leaves the model input and checks on resume or after a handoff unchanged.
+
 Use `RunState.add_input()` to stage new input before resuming. Before the next model call, the runner waits for the input guardrails on the active agent and on `RunConfig`. If you only [renew a reasoning deadline](running_agents.md#resume-in-another-process), the guardrails receive a list with one `configuration_update`. A guardrail that requires a user message will block that renewal.
 
 ### Execution modes
@@ -31039,7 +31070,7 @@ Serialized run state includes your app context plus SDK-managed runtime metadata
 
 If approvals may sit for a while, store a version marker for your agent definitions or SDK alongside the serialized state. You can then route deserialization to the matching code path to avoid incompatibilities when models, prompts, or tool definitions change.
 
-Snapshots with model checkpoints, turn decisions, provider timing records, or saved reasoning effort updates require a worker that can read `RunState` schema `1.29`. This also applies when a nested run needs that schema. Older workers reject the snapshot.
+A snapshot requires `RunState` schema `1.29` if it contains new approval requests that still await their first session write. Model checkpoints, turn decisions, provider timing records, and saved reasoning effort updates also require `1.29`. If a nested run requires `1.29`, so does the entire snapshot. Workers running SDK `0.29.0` can read up to schema `1.28` and reject these snapshots.
 
 During a rolling upgrade, update the workers that read checkpoints before enabling new writers, or route checkpoints to compatible workers. For example, SDK `0.26.2` can read schema `1.22` from `0.26.1`, but every save with `0.26.2` writes schema `1.26`, even when you load and save an older checkpoint without changing any approvals. If you roll back to `0.26.1`, those workers cannot resume the newly saved checkpoints.
 
@@ -35939,6 +35970,17 @@ To customize this default setup, to send traces to alternative or additional bac
 1. [`add_trace_processor()`][agents.tracing.add_trace_processor] lets you add an **additional** trace processor that will receive traces and spans as they are ready. This lets you do your own processing in addition to sending traces to OpenAI's backend.
 2. [`set_trace_processors()`][agents.tracing.set_trace_processors] lets you **replace** the default processors with your own trace processors. This means traces will not be sent to the OpenAI backend unless you include a `TracingProcessor` that does so.
 
+### Count model calls and tool attempts
+
+With tracing enabled, override these methods on a `TracingProcessor` subclass to track each agent's work.
+
+- `on_agent_run_start(span)` lets you initialize counters for the agent, even if it makes no calls.
+- `on_model_call_start(span)` runs once per model call. Retries do not trigger another start callback.
+- `on_model_call_end(span, usage)` receives the usage the runner records, even when a call fails. A failed call without recorded usage has no end callback.
+- `on_local_tool_start(span)` runs after the tool's start hooks succeed. Count this as an attempt. Argument validation can still prevent the function from running.
+
+To count successful actions, record each action when your application confirms it succeeded.
+
 ### Redaction before export
 
 Trace processors are independent observers. The default provider catches a processor's callback exceptions and continues calling the other registered processors. A redaction processor registered before an exporter therefore does not prevent that exporter from receiving data if redaction fails. Adding a processor with `add_trace_processor()` also leaves the default OpenAI exporter registered.
@@ -36025,7 +36067,7 @@ The integration maintainers provide support for their integrations. Inclusion in
 -   [Datadog](https://docs.datadoghq.com/llm_observability/instrumentation/auto_instrumentation/?tab=python#openai-agents)
 -   [Latitude](https://docs.latitude.so/telemetry/frameworks/openai-agents)
 -   [DProvenanceKit](https://dprovenance.dev/openai-agents/)
--   [Tuning Engines](https://github.com/cerebrixos-org/tuning-engines-cli/tree/main/packages/tuning-agents#openai-agents-sdk)
+-   [Tuning Engines](https://pypi.org/project/tuning-engines/#description)
 -   [Laminar](https://laminar.sh/docs/tracing/integrations/openai-agents-sdk)
 -   [Noveum](https://github.com/Noveum/noveum-trace/blob/main/docs/OPENAI_AGENTS_INTEGRATION.md)
 
