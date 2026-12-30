@@ -16171,9 +16171,7 @@ If you also need file-level sharing rules, combine users with manifest groups an
 
 ### SnapshotSpec
 
-`SnapshotSpec` tells a fresh sandbox session where saved workspace contents should be restored from and persisted back to. It is the snapshot policy for the sandbox workspace, while `session_state` is the serialized connection state for resuming a specific sandbox backend.
-
-Use `LocalSnapshotSpec` for local durable snapshots and `RemoteSnapshotSpec` when your app provides a remote snapshot client. A no-op snapshot is used as a fallback when local snapshot setup is unavailable, and advanced callers can use one explicitly when they do not want workspace snapshot persistence.
+Use `LocalSnapshotSpec` to save each session's workspace in a local directory or `RemoteSnapshotSpec` to save it through a remote snapshot client that your app provides. With either spec, the built-in sandbox clients assign a new snapshot ID to each fresh session. Reusing the same spec keeps the snapshots separate.
 
 ```python
 from pathlib import Path
@@ -16190,9 +16188,11 @@ run_config = RunConfig(
 )
 ```
 
-When the runner creates a fresh sandbox session, the sandbox client builds a snapshot instance for that session. On start, if the snapshot is restorable, the sandbox restores saved workspace contents before the run continues. On cleanup, runner-owned sandbox sessions archive the workspace and persist it back through the snapshot.
+To [start a fresh session from saved files](#start-from-a-snapshot), pass a `LocalSnapshot` or `RemoteSnapshot` with the saved snapshot ID. To [resume a specific session](#resume-from-session-state), pass `session_state` instead.
 
-If you omit `snapshot`, the runtime tries to use a default local snapshot location when it can. If that cannot be set up, it falls back to a no-op snapshot. Mounted and ephemeral paths are not copied into snapshots as durable workspace contents.
+If you already have a `LocalSnapshotSpec` or `RemoteSnapshotSpec`, pass `snapshot=spec.build(saved_id)` to reuse a saved snapshot. If your application manages the original session, get `saved_id` from `session.state.snapshot.id` and wait for the session to save the workspace before starting a fresh session. When the runner manages the fresh session, it saves changes back to the same snapshot ID during cleanup.
+
+If you omit `snapshot`, the runtime tries to use a default local snapshot location when it can. If that cannot be set up, it falls back to a no-op snapshot. You can also pass a no-op snapshot explicitly to disable persistence. Mounted and ephemeral paths are not copied into snapshots as durable workspace contents.
 
 ### Sandbox lifecycle
 
@@ -16520,24 +16520,29 @@ To remove a mount or change its path or source, start a new session with the tru
 
 ### Start from a snapshot
 
-Seed a new sandbox from saved files and artifacts:
+To start a fresh session from a local archive, pass the directory and snapshot ID that identify the archive. For example, use `id="my-project"` for `my-project.tar`.
 
 ```python
 from pathlib import Path
 
 from agents.run import RunConfig
-from agents.sandbox import LocalSnapshotSpec, SandboxRunConfig
+from agents.sandbox import LocalSnapshot, SandboxRunConfig
 from agents.sandbox.sandboxes.unix_local import UnixLocalSandboxClient
 
 run_config = RunConfig(
     sandbox=SandboxRunConfig(
         client=UnixLocalSandboxClient(),
-        snapshot=LocalSnapshotSpec(base_path=Path("/tmp/my-sandbox-snapshot")),
+        snapshot=LocalSnapshot(
+            id="my-project",
+            base_path=Path.home() / ".my-app" / "snapshots",
+        ),
     ),
 )
 ```
 
-Use this when a run that creates a fresh sandbox session should start from saved workspace contents rather than only `agent.default_manifest`. See [examples/sandbox/memory.py](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/memory.py) for a local snapshot flow and [examples/sandbox/sandbox_agent_with_remote_snapshot.py](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/sandbox_agent_with_remote_snapshot.py) for a remote snapshot client.
+If the archive does not exist yet, the first run starts from the manifest. During cleanup, the runner saves the workspace to `my-project.tar`. Each subsequent fresh run with the same configuration restores the files before the agent starts and updates the same archive during cleanup.
+
+For remote storage, pass `RemoteSnapshot(id="my-project", client_dependency_key="store")` and register your snapshot client under the same dependency key. The [remote snapshot example](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/sandbox_agent_with_remote_snapshot.py) shows how to register the client. Both that example and the [local memory example](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/memory.py) use `client.resume(sandbox.state)` to continue a session.
 
 The SDK excludes mount paths from workspace tar archives, even for mounts with `ephemeral=False`. If an older archive contains a mount path or files under it, the SDK can reject the restore. Rebuild the archive from workspace files only and configure the mounts in the trusted manifest.
 
@@ -17040,21 +17045,37 @@ One of the key features of AdvancedSQLiteSession is the ability to create conver
 
 ### Creating branches
 
+When you create a branch, `AdvancedSQLiteSession` copies only the messages before the selected user turn and switches to the new branch. To create another branch from the same turn, switch back to the source branch first.
+
+In this example, the first user message containing `"weather"` is turn 2 on `main`. Each of the three new branches starts with only turn 1. Both turns remain on `main`.
+
 ```python
-# Get available turns for branching
+from agents.extensions.memory import AdvancedSQLiteSession
+
+session = AdvancedSQLiteSession(session_id="branch_demo", create_tables=True)
+await session.add_items(
+    [
+        {"role": "user", "content": "Where is Paris?"},
+        {"role": "user", "content": "What is the weather there?"},
+    ]
+)
+
+# List the available turns on main.
 turns = await session.get_conversation_turns()
 for turn in turns:
     print(f"Turn {turn['turn']}: {turn['content']}")
     print(f"Can branch: {turn['can_branch']}")
 
-# Create a branch from turn 2
+# Create a branch with an automatically generated name.
 branch_id = await session.create_branch_from_turn(2)
 print(f"Created branch: {branch_id}")
 
-# Create a branch with custom name
+# Create a named branch from the same turn.
+await session.switch_to_branch("main")
 branch_id = await session.create_branch_from_turn(2, branch_name="alternative_path")
 
-# Create branch by searching for content
+# Find the same turn by searching user messages.
+await session.switch_to_branch("main")
 branch_id = await session.create_branch_from_content("weather", branch_name="weather_focus")
 ```
 
@@ -17080,6 +17101,8 @@ await session.delete_branch(branch_id, force=True)  # force=True allows deleting
 ```
 
 ### Branch workflow example
+
+Start this example with a fresh session so the weather question is turn 2 and the branch name `weather_focus` is available.
 
 ```python
 # Original conversation
@@ -33264,7 +33287,11 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-Here the correction arrives before the first request starts, so the runner sends both messages in one turn. Once the runner sends a request, it counts toward `max_turns` even if steering interrupts it. Retries share that turn. A provider can charge for an interrupted request without reporting token usage.
+In this example, you call `updates.steer()` after `Runner.run_streamed()` returns and before the runner sends the first model request. The run is already active, so the runner includes both messages in that request. Calling `updates.steer()` before starting the run only queues the correction. The agent can call a tool before the model sees the correction.
+
+If the model needs the correction on the first request, include it in the initial input. If all queued messages belong in the initial input, call `updates.take_pending_input()` before starting the run and append each returned string as a user message. Copying `updates.pending_input` leaves the messages in the queue, so the model can receive them twice.
+
+Once the runner sends a request, it counts toward `max_turns` even if steering interrupts it. Retries share that turn. A provider can charge for an interrupted request without reporting token usage.
 
 Steering never stops a tool that has started. With hosted tools or a mutable conversation, the runner can queue the correction to avoid repeating work.
 
